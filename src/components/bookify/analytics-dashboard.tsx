@@ -101,7 +101,7 @@ function StatCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay }}
     >
-      <Card className="relative overflow-hidden border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5 gradient-border">
+      <Card className="relative overflow-hidden border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5 card-glow gradient-border">
         <div className={`absolute inset-0 ${gradient} opacity-[0.07]`} />
         <CardContent className="relative p-6">
           <div className="flex items-start justify-between">
@@ -417,8 +417,42 @@ export function AnalyticsDashboard() {
 
   if (isLoading) {
     return (
-      <div className="flex h-96 items-center justify-center">
-        <Loader2 className="size-8 animate-spin text-emerald-500" />
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="h-8 w-36 rounded skeleton-shimmer" />
+            <div className="h-4 w-56 rounded skeleton-shimmer mt-2" />
+          </div>
+          <div className="h-10 w-[160px] rounded-lg skeleton-shimmer" />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Card key={i} className="border-0 shadow-lg">
+              <CardContent className="p-6">
+                <div className="flex items-start justify-between">
+                  <div className="space-y-3">
+                    <div className="h-4 w-24 rounded skeleton-shimmer" />
+                    <div className="h-8 w-16 rounded skeleton-shimmer" />
+                    <div className="h-3 w-20 rounded skeleton-shimmer" />
+                  </div>
+                  <div className="size-11 rounded-xl skeleton-shimmer" />
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+        <div className="grid gap-6 lg:grid-cols-3">
+          <Card className="lg:col-span-2 border-0 shadow-lg">
+            <CardContent className="p-6">
+              <div className="h-64 rounded skeleton-shimmer" />
+            </CardContent>
+          </Card>
+          <Card className="border-0 shadow-lg">
+            <CardContent className="p-6">
+              <div className="h-64 rounded skeleton-shimmer" />
+            </CardContent>
+          </Card>
+        </div>
       </div>
     );
   }
@@ -490,7 +524,7 @@ export function AnalyticsDashboard() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.15 }}
         >
-          <Card className="relative overflow-hidden border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5">
+          <Card className="relative overflow-hidden border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5 card-glow">
             <div className="absolute inset-0 bg-gradient-to-br from-amber-500 to-amber-600 opacity-[0.07]" />
             <CardContent className="relative p-6">
               <div className="flex items-start justify-between">
@@ -531,7 +565,7 @@ export function AnalyticsDashboard() {
           transition={{ duration: 0.4, delay: 0.2 }}
           className="lg:col-span-2"
         >
-          <Card className="border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5">
+          <Card className="border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5 card-glow">
             <CardHeader className="pb-2">
               <div className="flex items-center justify-between">
                 <div>
@@ -544,7 +578,7 @@ export function AnalyticsDashboard() {
                 </div>
                 <Badge
                   variant="secondary"
-                  className="bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/15"
+                  className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/15"
                 >
                   <Activity className="mr-1 size-3" />
                   Live
@@ -564,16 +598,18 @@ export function AnalyticsDashboard() {
                         <stop offset="95%" stopColor="#10B981" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
+                    <CartesianGrid strokeDasharray="3 3" className="stroke-border" vertical={false} />
                     <XAxis
                       dataKey="date"
                       tickFormatter={formatXAxis}
-                      tick={{ fontSize: 11, fill: '#9ca3af' }}
-                      axisLine={{ stroke: '#e5e7eb' }}
+                      tick={{ fontSize: 11 }}
+                      className="text-muted-foreground"
+                      axisLine={{ className: 'stroke-border' }}
                       tickLine={false}
                     />
                     <YAxis
-                      tick={{ fontSize: 11, fill: '#9ca3af' }}
+                      tick={{ fontSize: 11 }}
+                      className="text-muted-foreground"
                       axisLine={false}
                       tickLine={false}
                       allowDecimals={false}
@@ -601,7 +637,7 @@ export function AnalyticsDashboard() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.25 }}
         >
-          <Card className="h-full border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5">
+          <Card className="h-full border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5 card-glow">
             <CardHeader className="pb-2">
               <CardTitle className="text-base font-semibold">
                 By Event Type
@@ -667,7 +703,7 @@ export function AnalyticsDashboard() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.3 }}
         >
-          <Card className="border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5">
+          <Card className="border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5 card-glow">
             <CardHeader className="pb-2">
               <CardTitle className="text-base font-semibold">
                 Booking Status
@@ -682,15 +718,17 @@ export function AnalyticsDashboard() {
               ) : (
                 <ResponsiveContainer width="100%" height={280}>
                   <BarChart data={statusBreakdown} barSize={48}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
+                    <CartesianGrid strokeDasharray="3 3" className="stroke-border" vertical={false} />
                     <XAxis
                       dataKey="name"
-                      tick={{ fontSize: 12, fill: '#9ca3af' }}
-                      axisLine={{ stroke: '#e5e7eb' }}
+                      tick={{ fontSize: 12 }}
+                      className="text-muted-foreground"
+                      axisLine={{ className: 'stroke-border' }}
                       tickLine={false}
                     />
                     <YAxis
-                      tick={{ fontSize: 11, fill: '#9ca3af' }}
+                      tick={{ fontSize: 11 }}
+                      className="text-muted-foreground"
                       axisLine={false}
                       tickLine={false}
                       allowDecimals={false}
@@ -719,7 +757,7 @@ export function AnalyticsDashboard() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.35 }}
         >
-          <Card className="border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5">
+          <Card className="border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5 card-glow">
             <CardHeader className="pb-2">
               <CardTitle className="text-base font-semibold">
                 Popular Time Slots
@@ -734,16 +772,18 @@ export function AnalyticsDashboard() {
               ) : (
                 <ResponsiveContainer width="100%" height={280}>
                   <BarChart data={popularTimeSlots} barSize={16}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
+                    <CartesianGrid strokeDasharray="3 3" className="stroke-border" vertical={false} />
                     <XAxis
                       dataKey="hour"
-                      tick={{ fontSize: 10, fill: '#9ca3af' }}
-                      axisLine={{ stroke: '#e5e7eb' }}
+                      tick={{ fontSize: 10 }}
+                      className="text-muted-foreground"
+                      axisLine={{ className: 'stroke-border' }}
                       tickLine={false}
                       interval={2}
                     />
                     <YAxis
-                      tick={{ fontSize: 11, fill: '#9ca3af' }}
+                      tick={{ fontSize: 11 }}
+                      className="text-muted-foreground"
                       axisLine={false}
                       tickLine={false}
                       allowDecimals={false}
@@ -770,7 +810,7 @@ export function AnalyticsDashboard() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.4 }}
       >
-        <Card className="border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5">
+        <Card className="border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5 card-glow">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <div>
@@ -781,13 +821,13 @@ export function AnalyticsDashboard() {
                   This week vs last week by day
                 </CardDescription>
               </div>
-              <div className="flex items-center gap-4 text-xs\">
+              <div className="flex items-center gap-4 text-xs">
                 <div className="flex items-center gap-1.5">
                   <div className="size-2.5 rounded-full bg-emerald-500" />
                   <span className="text-muted-foreground">This Week</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <div className="size-2.5 rounded-full bg-slate-300" />
+                  <div className="size-2.5 rounded-full bg-slate-300 dark:bg-slate-600" />
                   <span className="text-muted-foreground">Last Week</span>
                 </div>
               </div>
@@ -799,15 +839,17 @@ export function AnalyticsDashboard() {
             ) : (
               <ResponsiveContainer width="100%" height={280}>
                 <BarChart data={weeklyComparison} barSize={28} barGap={4}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-border" vertical={false} />
                   <XAxis
                     dataKey="day"
-                    tick={{ fontSize: 12, fill: '#9ca3af' }}
-                    axisLine={{ stroke: '#e5e7eb' }}
+                    tick={{ fontSize: 12 }}
+                    className="text-muted-foreground"
+                    axisLine={{ className: 'stroke-border' }}
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fontSize: 11, fill: '#9ca3af' }}
+                    tick={{ fontSize: 11 }}
+                    className="text-muted-foreground"
                     axisLine={false}
                     tickLine={false}
                     allowDecimals={false}
@@ -815,7 +857,7 @@ export function AnalyticsDashboard() {
                   <RechartsTooltip content={<CustomTooltip />} />
                   <Bar
                     dataKey="lastWeek"
-                    fill="#cbd5e1"
+                    fill="oklch(0.7 0 0)"
                     radius={[4, 4, 0, 0]}
                     animationDuration={1000}
                     name="Last Week"

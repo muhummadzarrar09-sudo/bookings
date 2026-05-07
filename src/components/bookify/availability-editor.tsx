@@ -326,7 +326,7 @@ export function AvailabilityEditor({ userId }: AvailabilityEditorProps) {
         transition={{ delay: 0.1 }}
         className="flex items-center gap-2"
       >
-        <Globe className="size-4 text-emerald-600" />
+        <Globe className="size-4 text-emerald-600 dark:text-emerald-400" />
         <span className="text-sm text-muted-foreground">Timezone:</span>
         <Badge variant="secondary" className="font-mono text-xs">
           {userTimezone}
@@ -344,11 +344,9 @@ export function AvailabilityEditor({ userId }: AvailabilityEditorProps) {
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: dayIndex * 0.04 }}
           >
-            <Card
-              className={`transition-all duration-200 ${
-                !day.enabled ? 'border-dashed opacity-50' : 'border-emerald-100 hover:shadow-md hover:border-emerald-200'
-              }`}
-            >
+      <Card className={`transition-all duration-200 card-glow ${
+                !day.enabled ? 'border-dashed opacity-50' : 'border-emerald-100 dark:border-emerald-900/50 hover:shadow-md hover:border-emerald-200 dark:hover:border-emerald-800/50'
+              }`}>
               <CardContent className="p-4">
                 <div className="space-y-3">
                   {/* Day header row */}
@@ -466,7 +464,7 @@ export function AvailabilityEditor({ userId }: AvailabilityEditorProps) {
                           <Button
                             variant="outline"
                             size="sm"
-                            className="h-7 gap-1 text-xs text-emerald-600 hover:text-emerald-700 hover:border-emerald-300"
+                            className="h-7 gap-1 text-xs text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 hover:border-emerald-300 dark:hover:border-emerald-700"
                             onClick={() => addSlot(day.dayOfWeek)}
                           >
                             <Plus className="size-3" />
@@ -500,7 +498,7 @@ export function AvailabilityEditor({ userId }: AvailabilityEditorProps) {
         <Button
           onClick={handleSave}
           disabled={saving || !hasChanges}
-          className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
+          className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-200 dark:shadow-emerald-900/30"
         >
           {saving ? (
             <Loader2 className="size-4 animate-spin" />

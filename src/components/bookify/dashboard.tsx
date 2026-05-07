@@ -83,7 +83,7 @@ function StatCard({
   const animatedValue = useAnimatedCounter(value);
   return (
     <motion.div variants={item}>
-      <Card className="relative overflow-hidden border-0 bg-white/80 backdrop-blur-sm shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+      <Card className="relative overflow-hidden border-0 bg-card/80 backdrop-blur-sm shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
         <div className="absolute inset-0 opacity-[0.04]" style={{ background: `radial-gradient(circle at top right, ${color}, transparent 70%)` }} />
         <CardContent className="relative p-5">
           <div className="flex items-start justify-between">
@@ -111,15 +111,15 @@ function StatusBadge({ status }: { status: Booking['status'] }) {
   const config = {
     confirmed: {
       label: 'Confirmed',
-      className: 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-50',
+      className: 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-50 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/25',
     },
     cancelled: {
       label: 'Cancelled',
-      className: 'bg-red-50 text-red-700 border-red-200 hover:bg-red-50',
+      className: 'bg-red-50 text-red-700 border-red-200 hover:bg-red-50 dark:bg-red-500/15 dark:text-red-400 dark:border-red-500/25',
     },
     pending: {
       label: 'Pending',
-      className: 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-50',
+      className: 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-50 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-500/25',
     },
   };
   const c = config[status];
@@ -333,17 +333,17 @@ function BookingLinkCard({ userSlug }: { userSlug: string }) {
         <CardContent className="p-5">
           <div className="flex items-start gap-4">
             {/* QR Code Placeholder */}
-            <div className="flex size-20 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-50 to-slate-100 border border-slate-200/80">
+            <div className="flex size-20 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-800 dark:to-slate-800/80 border border-slate-200/80 dark:border-slate-700/50">
               <div className="flex flex-col items-center gap-0.5">
-                <QrCode className="size-8 text-slate-400" />
-                <span className="text-[8px] font-medium text-slate-400">QR CODE</span>
+                <QrCode className="size-8 text-slate-400 dark:text-slate-500" />
+                <span className="text-[8px] font-medium text-slate-400 dark:text-slate-500">QR CODE</span>
               </div>
             </div>
 
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <h3 className="text-sm font-semibold">Your Booking Link</h3>
-                <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] font-semibold px-1.5 relative">
+                <Badge className="bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/50 text-[10px] font-semibold px-1.5 relative">
                   <span className="relative flex h-2 w-2 mr-1">
                     <span className="animate-pulse-ring absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                     <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
@@ -376,7 +376,7 @@ function BookingLinkCard({ userSlug }: { userSlug: string }) {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-7 text-xs border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                  className="h-7 text-xs border-emerald-200 dark:border-emerald-800/50 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:text-emerald-800"
                   onClick={handleCopy}
                 >
                   <Copy className="size-3" />
@@ -385,7 +385,7 @@ function BookingLinkCard({ userSlug }: { userSlug: string }) {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-7 text-xs border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                  className="h-7 text-xs border-emerald-200 dark:border-emerald-800/50 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:text-emerald-800"
                   onClick={handlePreview}
                 >
                   <ExternalLink className="size-3" />
@@ -477,11 +477,11 @@ function RecentActivityTimeline({ bookings }: { bookings: Booking[] }) {
   };
 
   return (
-    <Card className="border-0 shadow-sm">
+    <Card className="border-0 shadow-sm card-glow">
       <CardHeader className="pb-2">
         <div className="flex items-center gap-2">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-violet-50">
-            <Activity className="size-4 text-violet-600" />
+          <div className="flex size-8 items-center justify-center rounded-lg bg-violet-50 dark:bg-violet-500/15">
+            <Activity className="size-4 text-violet-600 dark:text-violet-400" />
           </div>
           <div>
             <CardTitle className="text-base font-semibold">Recent Activity</CardTitle>
@@ -509,7 +509,7 @@ function RecentActivityTimeline({ bookings }: { bookings: Booking[] }) {
                   )}
                   {/* Icon dot */}
                   <div
-                    className="relative z-10 flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-white shadow-sm"
+                    className="relative z-10 flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-background shadow-sm"
                     style={{ backgroundColor: `${activity.color}20` }}
                   >
                     <Icon
@@ -613,12 +613,12 @@ export function BookifyDashboard() {
     <div className="relative min-h-screen overflow-hidden">
       {/* Gradient mesh background */}
       <div className="absolute inset-0 -z-10 noise-overlay">
-        <div className="absolute inset-0 bg-gradient-to-br from-slate-50 via-white to-emerald-50/30" />
-        <div className="absolute -top-24 -right-24 h-96 w-96 rounded-full bg-emerald-100/40 blur-3xl" />
-        <div className="absolute top-1/3 -left-20 h-72 w-72 rounded-full bg-teal-100/30 blur-3xl" />
-        <div className="absolute -bottom-20 right-1/4 h-64 w-64 rounded-full bg-violet-100/20 blur-3xl" />
-        <div className="absolute top-1/2 right-1/3 h-48 w-48 rounded-full bg-amber-100/15 blur-3xl" />
-        <div className="absolute bottom-1/4 left-1/3 h-56 w-56 rounded-full bg-emerald-100/10 blur-3xl" />
+        <div className="absolute inset-0 bg-gradient-to-br from-background via-background to-emerald-50/30 dark:to-emerald-950/20" />
+        <div className="absolute -top-24 -right-24 h-96 w-96 rounded-full bg-emerald-100/40 dark:bg-emerald-900/20 blur-3xl" />
+        <div className="absolute top-1/3 -left-20 h-72 w-72 rounded-full bg-teal-100/30 dark:bg-teal-900/15 blur-3xl" />
+        <div className="absolute -bottom-20 right-1/4 h-64 w-64 rounded-full bg-violet-100/20 dark:bg-violet-900/10 blur-3xl" />
+        <div className="absolute top-1/2 right-1/3 h-48 w-48 rounded-full bg-amber-100/15 dark:bg-amber-900/10 blur-3xl" />
+        <div className="absolute bottom-1/4 left-1/3 h-56 w-56 rounded-full bg-emerald-100/10 dark:bg-emerald-900/5 blur-3xl" />
       </div>
 
       <ScrollArea className="h-screen">
@@ -709,16 +709,16 @@ export function BookifyDashboard() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2, duration: 0.4 }}
             >
-              <Card className="border-0 shadow-sm bg-gradient-to-r from-emerald-50 to-teal-50 overflow-hidden relative">
-                <div className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-emerald-200/30 blur-xl" />
+              <Card className="border-0 shadow-sm bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/30 dark:to-teal-950/20 overflow-hidden relative">
+                <div className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-emerald-200/30 dark:bg-emerald-800/20 blur-xl" />
                 <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between relative">
                   <div className="flex items-center gap-3">
-                    <div className="flex size-10 items-center justify-center rounded-lg bg-emerald-100">
-                      <Sparkles className="size-5 text-emerald-600" />
+                    <div className="flex size-10 items-center justify-center rounded-lg bg-emerald-100 dark:bg-emerald-900/50">
+                      <Sparkles className="size-5 text-emerald-600 dark:text-emerald-400" />
                     </div>
                     <div>
-                      <p className="text-sm font-semibold text-emerald-900">Quick Actions</p>
-                      <p className="text-xs text-emerald-700/70">
+                      <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">Quick Actions</p>
+                      <p className="text-xs text-emerald-700/70 dark:text-emerald-300/70">
                         Create events or manage your schedule
                       </p>
                     </div>
@@ -728,7 +728,7 @@ export function BookifyDashboard() {
                       variant="outline"
                       size="sm"
                       onClick={() => navigateToEventType(null)}
-                      className="border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                      className="border-emerald-200 bg-white dark:bg-background text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:text-emerald-800"
                     >
                       <CalendarPlus className="size-3.5" />
                       New Event Type
@@ -737,7 +737,7 @@ export function BookifyDashboard() {
                       variant="outline"
                       size="sm"
                       onClick={() => setView('bookings')}
-                      className="border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                      className="border-emerald-200 bg-white dark:bg-background text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:text-emerald-800"
                     >
                       <Users className="size-3.5" />
                       View Bookings
@@ -775,7 +775,7 @@ export function BookifyDashboard() {
                       variant="ghost"
                       size="sm"
                       onClick={() => setView('bookings')}
-                      className="text-xs text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
+                      className="text-xs text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50"
                     >
                       View all
                       <ArrowRight className="size-3.5" />
@@ -799,7 +799,7 @@ export function BookifyDashboard() {
                           variant="outline"
                           size="sm"
                           onClick={() => navigateToEventType(null)}
-                          className="border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                          className="border-emerald-200 dark:border-emerald-800/50 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50"
                         >
                           <CalendarPlus className="size-3.5" />
                           Create an event type
@@ -896,7 +896,7 @@ export function BookifyDashboard() {
                       variant="ghost"
                       size="sm"
                       onClick={() => setView('event-types')}
-                      className="text-xs text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
+                      className="text-xs text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50"
                     >
                       View all
                       <ArrowRight className="size-3.5" />
@@ -920,7 +920,7 @@ export function BookifyDashboard() {
                           variant="outline"
                           size="sm"
                           onClick={() => navigateToEventType(null)}
-                          className="border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                          className="border-emerald-200 dark:border-emerald-800/50 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50"
                         >
                           <CalendarPlus className="size-3.5" />
                           Create event type

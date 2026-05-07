@@ -94,15 +94,15 @@ function EventTypesListSkeleton() {
       {Array.from({ length: 4 }).map((_, i) => (
         <Card key={i} className="overflow-hidden">
           <div className="flex items-stretch">
-            <Skeleton className="w-1.5 shrink-0" />
+            <div className="w-1.5 shrink-0 skeleton-shimmer rounded-l-xl" />
             <div className="flex-1 p-6 space-y-3">
               <div className="flex items-center justify-between">
-                <Skeleton className="h-6 w-48" />
-                <Skeleton className="h-5 w-10" />
+                <div className="h-6 w-48 rounded skeleton-shimmer" />
+                <div className="h-5 w-10 rounded skeleton-shimmer" />
               </div>
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-4 w-64" />
-              <Skeleton className="h-4 w-52" />
+              <div className="h-4 w-32 rounded skeleton-shimmer" />
+              <div className="h-4 w-64 rounded skeleton-shimmer" />
+              <div className="h-4 w-52 rounded skeleton-shimmer" />
             </div>
           </div>
         </Card>
@@ -184,14 +184,17 @@ function EventTypeCard({
         exit={{ opacity: 0, y: -12 }}
         transition={{ duration: 0.25 }}
       >
-        <Card className="overflow-hidden group transition-all duration-200 hover:shadow-lg hover:shadow-emerald-500/5 border border-transparent hover:border-emerald-200/50">
+        <Card className="overflow-hidden group transition-all duration-200 hover:shadow-lg hover:shadow-emerald-500/5 dark:hover:shadow-emerald-500/10 border border-transparent hover:border-emerald-200/50 dark:hover:border-emerald-700/50 card-glow">
           <div className="flex items-stretch">
             {/* Gradient color indicator */}
             <div
-              className="w-1.5 shrink-0 rounded-l-xl transition-all duration-200 group-hover:w-2"
+              className="w-1.5 shrink-0 rounded-l-xl transition-all duration-200 group-hover:w-2 group-hover:shadow-[0_0_8px]"
               style={{
                 background: `linear-gradient(to bottom, ${eventType.color}, ${eventType.color}90, ${eventType.color}40)`,
+                boxShadow: undefined,
               }}
+              onMouseEnter={(e) => { e.currentTarget.style.boxShadow = `0 0 12px ${eventType.color}40`; }}
+              onMouseLeave={(e) => { e.currentTarget.style.boxShadow = 'none'; }}
             />
 
             <div className="flex-1">
@@ -217,7 +220,7 @@ function EventTypeCard({
                         {!eventType.active && (
                           <Badge
                             variant="secondary"
-                            className="text-xs bg-muted text-muted-foreground"
+                            className="text-xs bg-muted text-muted-foreground dark:bg-slate-800 dark:text-slate-400"
                           >
                             Inactive
                           </Badge>
@@ -254,7 +257,7 @@ function EventTypeCard({
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-8 w-8 text-muted-foreground hover:text-emerald-600 hover:bg-emerald-50"
+                            className="h-8 w-8 text-muted-foreground hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50"
                             onClick={() => onView(eventType.slug)}
                           >
                             <Eye className="h-4 w-4" />
@@ -287,7 +290,7 @@ function EventTypeCard({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8"
+                      className="h-8 w-8 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:text-emerald-600 dark:hover:text-emerald-400"
                       onClick={() => onEdit(eventType.id)}
                     >
                       <Pencil className="h-4 w-4" />
@@ -299,7 +302,7 @@ function EventTypeCard({
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8"
+                          className="h-8 w-8 hover:bg-emerald-50 dark:hover:bg-emerald-950/50"
                         >
                           <MoreHorizontal className="h-4 w-4" />
                           <span className="sr-only">More options</span>

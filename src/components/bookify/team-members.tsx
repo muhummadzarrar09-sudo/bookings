@@ -82,13 +82,13 @@ function getInitials(name: string): string {
 function roleBadgeConfig(role: string) {
   switch (role) {
     case 'Admin':
-      return { className: 'bg-emerald-100 text-emerald-700 border-emerald-200', icon: Shield };
+      return { className: 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/25', icon: Shield };
     case 'Member':
-      return { className: 'bg-teal-100 text-teal-700 border-teal-200', icon: Users };
+      return { className: 'bg-teal-100 text-teal-700 border-teal-200 dark:bg-teal-500/15 dark:text-teal-400 dark:border-teal-500/25', icon: Users };
     case 'Viewer':
-      return { className: 'bg-slate-100 text-slate-600 border-slate-200', icon: Eye };
+      return { className: 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700', icon: Eye };
     default:
-      return { className: 'bg-slate-100 text-slate-600 border-slate-200', icon: Eye };
+      return { className: 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700', icon: Eye };
   }
 }
 
@@ -174,7 +174,7 @@ function TeamMemberCard({
               {member.role}
             </Badge>
             <span className={`text-[11px] font-medium flex items-center gap-1 ${
-              member.status === 'online' ? 'text-green-600' : 'text-slate-400'
+              member.status === 'online' ? 'text-green-600 dark:text-green-400' : 'text-slate-400 dark:text-slate-500'
             }`}>
               <Circle className={`size-2 ${member.status === 'online' ? 'fill-green-500' : 'fill-slate-400'}`} />
               {member.status === 'online' ? 'Online' : 'Offline'}
@@ -192,7 +192,7 @@ function TeamMemberCard({
                   <Badge
                     key={event}
                     variant="secondary"
-                    className="text-[11px] bg-emerald-50 text-emerald-700 border-emerald-100 hover:bg-emerald-100"
+                    className="text-[11px] bg-emerald-50 text-emerald-700 border-emerald-100 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-800/50 dark:hover:bg-emerald-500/15"
                   >
                     <Clock className="size-2.5 mr-1" />
                     {event}
@@ -204,7 +204,7 @@ function TeamMemberCard({
 
           {member.events.length === 0 && (
             <div className="mt-3 pt-3 border-t">
-              <p className="text-[11px] text-muted-foreground italic">No event types assigned</p>
+              <p className="text-[11px] text-muted-foreground italic dark:text-muted-foreground/70">No event types assigned</p>
             </div>
           )}
         </CardContent>
@@ -420,7 +420,7 @@ export function TeamMembers() {
         </Card>
         <Card className="border-0 shadow-sm">
           <CardContent className="p-4 text-center">
-            <p className="text-2xl font-bold text-emerald-600">
+            <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
               {members.filter((m) => m.status === 'online').length}
             </p>
             <p className="text-xs text-muted-foreground mt-0.5">Online Now</p>
@@ -428,7 +428,7 @@ export function TeamMembers() {
         </Card>
         <Card className="border-0 shadow-sm">
           <CardContent className="p-4 text-center">
-            <p className="text-2xl font-bold text-teal-600">
+            <p className="text-2xl font-bold text-teal-600 dark:text-teal-400">
               {members.filter((m) => m.role === 'Admin').length}
             </p>
             <p className="text-xs text-muted-foreground mt-0.5">Admins</p>
@@ -540,17 +540,17 @@ export function TeamMembers() {
 
             {/* Feature preview items */}
             <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="flex items-center gap-2.5 p-2.5 rounded-lg bg-gradient-to-br from-violet-50 to-purple-50 border border-violet-100">
+              <div className="flex items-center gap-2.5 p-2.5 rounded-lg bg-gradient-to-br from-violet-50 to-purple-50 border border-violet-100 dark:from-violet-500/10 dark:to-purple-500/10 dark:border-violet-800/30">
                 <ArrowRight className="size-3.5 text-violet-500 shrink-0" />
-                <span className="text-xs font-medium text-violet-700">Auto-distribute bookings</span>
+                <span className="text-xs font-medium text-violet-700 dark:text-violet-300">Auto-distribute bookings</span>
               </div>
-              <div className="flex items-center gap-2.5 p-2.5 rounded-lg bg-gradient-to-br from-purple-50 to-fuchsia-50 border border-purple-100">
+              <div className="flex items-center gap-2.5 p-2.5 rounded-lg bg-gradient-to-br from-purple-50 to-fuchsia-50 border border-purple-100 dark:from-purple-500/10 dark:to-fuchsia-500/10 dark:border-purple-800/30">
                 <ArrowRight className="size-3.5 text-purple-500 shrink-0" />
-                <span className="text-xs font-medium text-purple-700">Workload balancing</span>
+                <span className="text-xs font-medium text-purple-700 dark:text-purple-300">Workload balancing</span>
               </div>
-              <div className="flex items-center gap-2.5 p-2.5 rounded-lg bg-gradient-to-br from-fuchsia-50 to-pink-50 border border-fuchsia-100">
+              <div className="flex items-center gap-2.5 p-2.5 rounded-lg bg-gradient-to-br from-fuchsia-50 to-pink-50 border border-fuchsia-100 dark:from-fuchsia-500/10 dark:to-pink-500/10 dark:border-fuchsia-800/30">
                 <ArrowRight className="size-3.5 text-fuchsia-500 shrink-0" />
-                <span className="text-xs font-medium text-fuchsia-700">Custom routing rules</span>
+                <span className="text-xs font-medium text-fuchsia-700 dark:text-fuchsia-300">Custom routing rules</span>
               </div>
             </div>
           </CardContent>

@@ -287,9 +287,9 @@ export function NotificationsPage() {
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.3, delay: 0.1 }}
         >
-          <Card className="border-dashed">
+          <Card className="border-dashed card-glow">
             <CardContent className="flex flex-col items-center justify-center py-16">
-              <div className="mb-4 flex size-16 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800">
+              <div className="flex size-16 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 animate-float">
                 <Inbox className="size-8 text-slate-400 dark:text-slate-500" />
               </div>
               <h3 className="mb-1 text-lg font-semibold text-slate-900 dark:text-slate-100">
@@ -335,10 +335,10 @@ export function NotificationsPage() {
                     >
                       <Card
                         className={`
-                          group cursor-pointer transition-all duration-200 hover:shadow-md
+                          group cursor-pointer transition-all duration-200 hover:shadow-md dark:hover:shadow-emerald-500/5
                           border-l-[3px] ${borderColor}
                           ${!notification.read ? bgColor : ''}
-                          hover:-translate-y-0.5
+                          hover:-translate-y-0.5 card-glow
                         `}
                         onClick={() => handleNotificationClick(notification)}
                       >

@@ -161,9 +161,9 @@ function BookingCalendar({
                 ${!isCurrentMonth ? 'text-muted-foreground/30' : ''}
                 ${isCurrentMonth && isPast ? 'text-muted-foreground/40 line-through' : ''}
                 ${isCurrentMonth && !isPast && !isAvailable ? 'text-muted-foreground/40' : ''}
-                ${isAvailable && isCurrentMonth ? 'text-foreground font-medium hover:bg-emerald-50 hover:shadow-sm cursor-pointer' : ''}
-                ${isSelected ? 'bg-emerald-500 text-white font-semibold hover:bg-emerald-600 shadow-sm shadow-emerald-200' : ''}
-                ${isTodayDate && !isSelected ? 'ring-1 ring-emerald-400 shadow-sm shadow-emerald-100' : ''}
+                ${isAvailable && isCurrentMonth ? 'text-foreground font-medium hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:shadow-sm cursor-pointer' : ''}
+                ${isSelected ? 'bg-emerald-500 text-white font-semibold hover:bg-emerald-600 shadow-sm shadow-emerald-200 dark:shadow-emerald-800/50' : ''}
+                ${isTodayDate && !isSelected ? 'ring-1 ring-emerald-400 shadow-sm shadow-emerald-100 dark:shadow-emerald-900/50' : ''}
                 disabled:cursor-default
               `}
             >
@@ -205,7 +205,7 @@ function SlotGroup({
             variant="outline"
             size="sm"
             onClick={() => onSelectSlot(slot)}
-            className="justify-center text-sm font-medium hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 hover:shadow-sm transition-all duration-200 active:scale-95"
+            className="justify-center text-sm font-medium hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:border-emerald-300 dark:hover:border-emerald-700 hover:text-emerald-700 dark:hover:text-emerald-400 hover:shadow-sm transition-all duration-200 active:scale-95"
           >
             {format(parseISO(slot.startTime), 'h:mm a')}
           </Button>
@@ -327,38 +327,27 @@ export default function BookingPage() {
     return () => { cancelled = true; };
   }, [bookingEventTypeSlug]);
 
-  // ── Fetch available dates for the current month ─────────────────────────
+  // ── Fetch available dates for the current month (batch API) ──────────────
   useEffect(() => {
     if (!eventType || !host) return;
     let cancelled = false;
 
     async function fetchDatesForMonth() {
       try {
-        const monthStart = startOfMonth(currentMonth);
-        const monthEnd = endOfMonth(currentMonth);
-        const dateSet = new Set<string>();
+        const monthStr = format(currentMonth, 'yyyy-MM');
+        const res = await fetch(
+          `/api/slots/batch?eventTypeId=${eventType.id}&month=${monthStr}&userId=${host.id}`
+        );
+        if (!res.ok) throw new Error('Batch fetch failed');
+        const data: { date: string; hasSlots: boolean; slotCount: number }[] = await res.json();
 
-        // Fetch slots for each day in the month to determine which dates have availability
-        const days = eachDayOfInterval({ start: monthStart, end: monthEnd });
-        const today = startOfDay(new Date());
-
-        // Batch fetch: get all days, but limit to reasonable range
-        const fetchPromises = days
-          .filter((d) => !isBefore(d, today))
-          .map(async (day) => {
-            const dateStr = format(day, 'yyyy-MM-dd');
-            try {
-              const daySlots = await getAvailableSlots(eventType.id, dateStr, host.id);
-              if (!cancelled && daySlots.some((s) => s.available)) {
-                dateSet.add(dateStr);
-              }
-            } catch {
-              // Skip errored dates
-            }
-          });
-
-        await Promise.all(fetchPromises);
-        if (!cancelled) setAvailableDates(dateSet);
+        if (!cancelled) {
+          const dateSet = new Set<string>();
+          for (const day of data) {
+            if (day.hasSlots) dateSet.add(day.date);
+          }
+          setAvailableDates(dateSet);
+        }
       } catch {
         // Silently fail
       }
@@ -571,7 +560,7 @@ export default function BookingPage() {
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.4, delay: 0.1 }}
-            className="flex-1 bg-white p-6 lg:p-8"
+            className="flex-1 bg-card p-6 lg:p-8"
           >
             <AnimatePresence mode="wait">
               {/* ── Step 1: Select Date & Time ──────────────────────────── */}
@@ -651,7 +640,7 @@ export default function BookingPage() {
 
                   {/* Selected date/time display */}
                   {bookingSlot && selectedDate && (
-                    <div className="mb-6 p-4 rounded-xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-100 shadow-sm shadow-emerald-100">
+                    <div className="mb-6 p-4 rounded-xl bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-950/30 dark:to-teal-950/20 border border-emerald-100 dark:border-emerald-800/30 shadow-sm shadow-emerald-100 dark:shadow-emerald-950/20">
                       <div className="flex items-center gap-3">
                         <div
                           className="size-10 rounded-full flex items-center justify-center text-white font-bold text-sm shrink-0"

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import {
   CheckCircle2,
@@ -11,6 +11,7 @@ import {
   Mail,
   FileText,
   ExternalLink,
+  CalendarPlus,
 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,40 @@ import { Badge } from '@/components/ui/badge';
 import { useAppStore } from '@/lib/store';
 import { getBooking, getEventType } from '@/lib/api';
 import type { Booking, EventType } from '@/lib/types';
+
+// ── Confetti Particles ──────────────────────────────────────────────────────
+function ConfettiParticles() {
+  const particles = useMemo(() =>
+    Array.from({ length: 20 }).map((_, i) => ({
+      id: i,
+      x: Math.random() * 100,
+      delay: Math.random() * 0.5,
+      duration: 1 + Math.random() * 0.8,
+      color: ['#10B981', '#14B8A6', '#6EE7B7', '#F59E0B', '#A7F3D0'][i % 5],
+      size: 4 + Math.random() * 6,
+    })), []);
+
+  return (
+    <div className="absolute inset-0 pointer-events-none overflow-hidden">
+      {particles.map((p) => (
+        <div
+          key={p.id}
+          className="absolute animate-confetti-particle rounded-sm"
+          style={{
+            left: `${p.x}%`,
+            bottom: '30%',
+            animationDelay: `${p.delay}s`,
+            animationDuration: `${p.duration}s`,
+            backgroundColor: p.color,
+            width: p.size,
+            height: p.size,
+            borderRadius: p.size > 6 ? '50%' : '2px',
+          }}
+        />
+      ))}
+    </div>
+  );
+}
 
 export default function BookingConfirmation() {
   const { selectedBookingId, bookingSlot, bookingDate, bookingEventTypeSlug } = useAppStore();
@@ -114,7 +149,8 @@ export default function BookingConfirmation() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-emerald-50/50 via-white to-background flex items-center justify-center p-4 relative overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-b from-emerald-50/50 dark:from-emerald-950/20 via-background to-background flex items-center justify-center p-4 relative overflow-hidden">
+      <ConfettiParticles />
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -144,7 +180,7 @@ export default function BookingConfirmation() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.5 }}
-            className="text-3xl font-bold bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent mt-4"
+            className="text-3xl font-bold bg-gradient-to-r from-emerald-600 to-teal-600 dark:from-emerald-400 dark:to-teal-400 bg-clip-text text-transparent mt-4"
           >
             You&apos;re booked!
           </motion.h1>
@@ -165,7 +201,7 @@ export default function BookingConfirmation() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.7 }}
         >
-          <Card className="overflow-hidden shadow-lg border-0 gradient-border">
+          <Card className="overflow-hidden shadow-lg border-0 gradient-border bg-card">
             {/* Color accent bar */}
             <div className="h-1.5" style={{ backgroundColor: displayColor }} />
 
@@ -248,21 +284,16 @@ export default function BookingConfirmation() {
                     variant="outline"
                     size="sm"
                     onClick={() => window.open(googleCalendarUrl(), '_blank')}
-                    className="gap-2 transition-all duration-200 hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-700 hover:shadow-sm"
+                    className="gap-2 transition-all duration-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:border-emerald-200 dark:hover:border-emerald-700 hover:text-emerald-700 dark:hover:text-emerald-400 hover:shadow-sm"
                   >
-                    <svg className="size-4" viewBox="0 0 24 24">
-                      <path
-                        d="M18.316 5.684L24 12l-5.684 6.316-1.684-1.684L20.632 12l-4-4.632-1.684 1.684zM5.684 18.316L0 12l5.684-6.316 1.684 1.684L3.368 12l4 4.632 1.684-1.684z"
-                        fill="currentColor"
-                      />
-                    </svg>
+                    <CalendarPlus className="size-3.5" />
                     Google Calendar
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => window.open(outlookCalendarUrl(), '_blank')}
-                    className="gap-2 transition-all duration-200 hover:bg-teal-50 hover:border-teal-200 hover:text-teal-700 hover:shadow-sm"
+                    className="gap-2 transition-all duration-200 hover:bg-teal-50 dark:hover:bg-teal-950/50 hover:border-teal-200 dark:hover:border-teal-700 hover:text-teal-700 dark:hover:text-teal-400 hover:shadow-sm"
                   >
                     <ExternalLink className="size-3.5" />
                     Outlook
@@ -282,7 +313,7 @@ export default function BookingConfirmation() {
         >
           <p className="text-xs text-muted-foreground">
             Need to make changes?{' '}
-            <button className="text-emerald-600 hover:text-emerald-700 underline underline-offset-2 font-medium">
+            <button className="text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 underline underline-offset-2 font-medium transition-colors">
               Cancel or Reschedule
             </button>
           </p>

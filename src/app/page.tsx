@@ -19,6 +19,7 @@ import { IntegrationsPanel } from '@/components/bookify/integrations-panel';
 import { AnalyticsDashboard } from '@/components/bookify/analytics-dashboard';
 import { NotificationsPage } from '@/components/bookify/notifications-page';
 import { TeamMembers } from '@/components/bookify/team-members';
+import { AIChat } from '@/components/bookify/ai-chat';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
 export default function Home() {
@@ -85,18 +86,21 @@ export default function Home() {
 
   if (isFullPageView) {
     return (
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={currentView}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-          className="min-h-screen"
-        >
-          {renderView()}
-        </motion.div>
-      </AnimatePresence>
+      <>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentView}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="min-h-screen"
+          >
+            {renderView()}
+          </motion.div>
+        </AnimatePresence>
+        <AIChat />
+      </>
     );
   }
 
@@ -120,6 +124,7 @@ export default function Home() {
           </div>
         </ScrollArea>
       </main>
+      <AIChat />
     </div>
   );
 }

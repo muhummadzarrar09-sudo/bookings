@@ -26,6 +26,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAppStore } from '@/lib/store';
 import { getUser, getEventTypes } from '@/lib/api';
 import { NotificationBell } from '@/components/bookify/notification-bell';
+import { ThemeToggle } from '@/components/bookify/theme-toggle';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
@@ -108,13 +109,13 @@ export function BookifySidebar() {
       initial={false}
       animate={{ width: sidebarCollapsed ? 72 : 256 }}
       transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-      className="relative flex h-screen flex-col bg-slate-900 text-white select-none"
+      className="relative flex h-screen flex-col bg-slate-900 dark:bg-slate-950 text-white select-none"
       style={{ minWidth: sidebarCollapsed ? 72 : 256 }}
     >
       {/* Logo Section with Glow */}
       <div className="relative flex h-16 items-center gap-3 px-4">
         {/* Glow effect behind logo */}
-        <div className="absolute left-4 top-1/2 -translate-y-1/2 size-9 rounded-lg bg-emerald-500/30 blur-lg" />
+        <div className="absolute left-4 top-1/2 -translate-y-1/2 size-9 rounded-lg bg-emerald-500/30 dark:bg-emerald-500/20 blur-lg" />
         <div className="relative flex size-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-400 to-emerald-600 shadow-lg shadow-emerald-500/25 animate-gradient-shift">
           <Calendar className="size-5 text-white" />
         </div>
@@ -290,10 +291,13 @@ export function BookifySidebar() {
 
       <Separator className="bg-slate-700/60" />
 
-      {/* User Section with Notification Bell and Pro Badge */}
+      {/* User Section with Notification Bell, Theme Toggle and Pro Badge */}
       <div className="flex items-center gap-2 px-3 py-3">
         {/* Notification Bell */}
         <NotificationBell />
+
+        {/* Theme Toggle */}
+        <ThemeToggle />
 
         <Avatar className="size-9 shrink-0 border-2 border-slate-700">
           <AvatarImage src={user?.avatarUrl ?? ''} alt={userName} />
@@ -338,7 +342,7 @@ export function BookifySidebar() {
       {/* Collapse Toggle Button */}
       <button
         onClick={toggleSidebar}
-        className="absolute -right-3 top-7 z-10 flex size-6 items-center justify-center rounded-full border border-slate-700 bg-slate-800 text-slate-400 shadow-md transition-colors hover:bg-slate-700 hover:text-white"
+        className="absolute -right-3 top-7 z-10 flex size-6 items-center justify-center rounded-full border border-slate-700 dark:border-slate-600 bg-slate-800 dark:bg-slate-700 text-slate-400 shadow-md transition-colors hover:bg-slate-700 dark:hover:bg-slate-600 hover:text-white"
       >
         {sidebarCollapsed ? (
           <ChevronRight className="size-3.5" />

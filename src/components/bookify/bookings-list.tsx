@@ -50,14 +50,14 @@ function statusConfig(status: string) {
       return {
         label: 'Confirmed',
         variant: 'default' as const,
-        className: 'bg-emerald-100 text-emerald-700 border-emerald-200',
+        className: 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/25',
         icon: CheckCircle2,
       };
     case 'cancelled':
       return {
         label: 'Cancelled',
         variant: 'destructive' as const,
-        className: 'bg-red-100 text-red-700 border-red-200',
+        className: 'bg-red-100 text-red-700 border-red-200 dark:bg-red-500/15 dark:text-red-400 dark:border-red-500/25',
         icon: CancelIcon,
       };
     case 'pending':
@@ -65,7 +65,7 @@ function statusConfig(status: string) {
       return {
         label: 'Pending',
         variant: 'secondary' as const,
-        className: 'bg-amber-100 text-amber-700 border-amber-200',
+        className: 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-500/25',
         icon: Timer,
       };
   }
@@ -94,7 +94,7 @@ function BookingCard({
       exit={{ opacity: 0, y: -8 }}
       transition={{ duration: 0.2 }}
     >
-      <Card className="hover:shadow-md transition-all duration-200 cursor-pointer group border-l-[3px] hover:-translate-y-0.5" onClick={onViewDetails} style={{ borderLeftColor: eventColor }}>
+      <Card className="hover:shadow-md transition-all duration-200 cursor-pointer group border-l-[3px] hover:-translate-y-0.5 dark:hover:shadow-emerald-500/5 card-glow" onClick={onViewDetails} style={{ borderLeftColor: eventColor }}>
         <CardContent className="p-4">
           <div className="flex items-start gap-4">
             {/* Avatar */}
@@ -207,7 +207,7 @@ function EmptyState({ tab }: { tab: string }) {
 
   return (
     <div className="flex flex-col items-center justify-center py-16 text-center">
-      <div className="size-16 rounded-full bg-muted/50 flex items-center justify-center mb-4">
+      <div className="size-16 rounded-full bg-muted/50 dark:bg-muted/30 flex items-center justify-center mb-4 animate-float">
         <Inbox className="size-8 text-muted-foreground/50" />
       </div>
       <h3 className="text-sm font-semibold text-foreground">{msg.title}</h3>
@@ -355,7 +355,7 @@ export default function BookingsList() {
               placeholder="Search bookings..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 w-full sm:w-64 transition-all duration-200 focus:w-72"
+              className="pl-9 w-full sm:w-64 transition-all duration-200 focus:w-72 dark:bg-card"
             />
           </div>
           <Select value={filterEventType} onValueChange={setFilterEventType}>
@@ -435,7 +435,7 @@ export default function BookingsList() {
                       size="sm"
                       disabled={page === 1}
                       onClick={() => setPage((p) => p - 1)}
-                      className="transition-all duration-200 hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-700 disabled:opacity-50"
+                      className="transition-all duration-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:border-emerald-200 dark:hover:border-emerald-800/50 hover:text-emerald-700 dark:hover:text-emerald-400 disabled:opacity-50"
                     >
                       Previous
                     </Button>
@@ -447,7 +447,7 @@ export default function BookingsList() {
                       size="sm"
                       disabled={page === totalPages}
                       onClick={() => setPage((p) => p + 1)}
-                      className="transition-all duration-200 hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-700 disabled:opacity-50"
+                      className="transition-all duration-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:border-emerald-200 dark:hover:border-emerald-800/50 hover:text-emerald-700 dark:hover:text-emerald-400 disabled:opacity-50"
                     >
                       Next
                     </Button>
