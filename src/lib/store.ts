@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { AppView, TimeSlot, Notification } from './types';
+import type { AppView, TimeSlot, Notification, BrandingSettings } from './types';
 
 interface AppStore {
   currentView: AppView;
@@ -9,8 +9,11 @@ interface AppStore {
   bookingDate: string | null;
   bookingSlot: TimeSlot | null;
   sidebarCollapsed: boolean;
+  mobileMenuOpen: boolean;
   userId: string | null;
   notifications: Notification[];
+  branding: BrandingSettings;
+  onboardingCompleted: boolean;
 
   setView: (view: AppView) => void;
   setSelectedEventTypeId: (id: string | null) => void;
@@ -19,6 +22,7 @@ interface AppStore {
   setBookingDate: (date: string | null) => void;
   setBookingSlot: (slot: TimeSlot | null) => void;
   toggleSidebar: () => void;
+  setMobileMenuOpen: (open: boolean) => void;
   setUserId: (id: string | null) => void;
   navigateToEventType: (id: string | null) => void;
   navigateToBooking: (id: string) => void;
@@ -27,6 +31,8 @@ interface AppStore {
   markAllAsRead: () => void;
   addNotification: (notification: Notification) => void;
   setNotifications: (notifications: Notification[]) => void;
+  setBranding: (branding: Partial<BrandingSettings>) => void;
+  setOnboardingCompleted: (completed: boolean) => void;
 }
 
 export const useAppStore = create<AppStore>((set) => ({
@@ -37,10 +43,21 @@ export const useAppStore = create<AppStore>((set) => ({
   bookingDate: null,
   bookingSlot: null,
   sidebarCollapsed: false,
+  mobileMenuOpen: false,
   userId: null,
   notifications: [],
+  branding: {
+    primaryColor: '#10B981',
+    secondaryColor: '#14B8A6',
+    fontFamily: 'Inter',
+    welcomeMessage: 'Welcome! Pick a time that works for you.',
+    logoUrl: null,
+    hideBookifyBranding: false,
+    customCss: '',
+  },
+  onboardingCompleted: true,
 
-  setView: (view) => set({ currentView: view }),
+  setView: (view) => set({ currentView: view, mobileMenuOpen: false }),
 
   setSelectedEventTypeId: (id) => set({ selectedEventTypeId: id }),
 
@@ -53,6 +70,8 @@ export const useAppStore = create<AppStore>((set) => ({
   setBookingSlot: (slot) => set({ bookingSlot: slot }),
 
   toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
+
+  setMobileMenuOpen: (open) => set({ mobileMenuOpen: open }),
 
   setUserId: (id) => set({ userId: id }),
 
@@ -83,4 +102,11 @@ export const useAppStore = create<AppStore>((set) => ({
     })),
 
   setNotifications: (notifications) => set({ notifications }),
+
+  setBranding: (branding) =>
+    set((state) => ({
+      branding: { ...state.branding, ...branding },
+    })),
+
+  setOnboardingCompleted: (completed) => set({ onboardingCompleted: completed }),
 }));

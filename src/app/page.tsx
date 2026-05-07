@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
+import { Menu, Calendar } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { seedDatabase } from '@/lib/api';
 import { BookifySidebar } from '@/components/bookify/sidebar';
@@ -20,10 +21,15 @@ import { AnalyticsDashboard } from '@/components/bookify/analytics-dashboard';
 import { NotificationsPage } from '@/components/bookify/notifications-page';
 import { TeamMembers } from '@/components/bookify/team-members';
 import { AIChat } from '@/components/bookify/ai-chat';
+import { BrandingPage } from '@/components/bookify/branding-page';
+import { QuestionsManager } from '@/components/bookify/questions-manager';
+import { OnboardingWizard } from '@/components/bookify/onboarding-wizard';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import { Button } from '@/components/ui/button';
 
 export default function Home() {
-  const { currentView, userId, setUserId, setView } = useAppStore();
+  const { currentView, userId, setUserId, setView, onboardingCompleted, mobileMenuOpen, setMobileMenuOpen } = useAppStore();
 
   // Seed the database on first load
   const { data: seedData } = useQuery({
@@ -46,6 +52,11 @@ export default function Home() {
       setView('dashboard');
     }
   }, [userId, currentView, setView]);
+
+  // Show onboarding for first-time users
+  if (userId && !onboardingCompleted) {
+    return <OnboardingWizard />;
+  }
 
   const renderView = () => {
     switch (currentView) {
@@ -74,6 +85,10 @@ export default function Home() {
         return <BookingPage />;
       case 'booking-confirmation':
         return <BookingConfirmation />;
+      case 'branding':
+        return <BrandingPage />;
+      case 'questions':
+        return <QuestionsManager />;
       case 'settings':
         return userId ? <Settings userId={userId} /> : null;
       default:
@@ -106,10 +121,40 @@ export default function Home() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
-      <BookifySidebar />
+      {/* Desktop sidebar - hidden on mobile */}
+      <div className="hidden md:flex">
+        <BookifySidebar />
+      </div>
+
+      {/* Mobile sidebar drawer */}
+      <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+        <SheetContent side="left" className="w-[280px] p-0 bg-slate-900 dark:bg-slate-950 border-none">
+          <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
+          <BookifySidebar />
+        </SheetContent>
+      </Sheet>
+
+      {/* Main content */}
       <main className="flex-1 overflow-hidden">
-        <ScrollArea className="h-screen">
-          <div className="p-6 lg:p-8">
+        {/* Mobile top bar */}
+        <div className="md:hidden flex items-center gap-3 px-4 py-3 border-b border-border/50 bg-background/80 backdrop-blur-sm sticky top-0 z-10">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="shrink-0 hover:bg-emerald-50 dark:hover:bg-emerald-950/50"
+            onClick={() => setMobileMenuOpen(true)}
+          >
+            <Menu className="size-5" />
+          </Button>
+          <div className="flex items-center gap-2">
+            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-emerald-400 to-emerald-600">
+              <Calendar className="size-4 text-white" />
+            </div>
+            <span className="text-sm font-bold tracking-tight">Bookify</span>
+          </div>
+        </div>
+        <ScrollArea className="h-[calc(100vh-56px)] md:h-screen">
+          <div className="p-4 md:p-6 lg:p-8">
             <AnimatePresence mode="wait">
               <motion.div
                 key={currentView}

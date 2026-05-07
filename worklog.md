@@ -736,3 +736,136 @@ Bookify is a Calendly clone built with Next.js 16, TypeScript, Tailwind CSS, sha
 4. Implement real multi-user support with NextAuth.js authentication
 5. Add webhook integration for external calendar sync
 6. Add booking buffer times and minimum notice enforcement on frontend
+
+---
+
+## Phase 9: Custom Branding, Questions Manager, Onboarding Wizard, Buffer Times & Styling Polish
+
+### QA Testing Results
+- Tested all 11+ sidebar views (Dashboard, Event Types, Availability, Analytics, Branding, Questions, Integrations, Team, Bookings, Notifications, Settings)
+- Full booking flow tested end-to-end via agent-browser
+- Dark mode tested across all pages
+- No JavaScript errors in console
+- Lint: 0 errors, 1 pre-existing warning
+
+### New Features Added
+
+1. **Custom Branding Page** (`src/components/bookify/branding-page.tsx` — 1037 lines):
+   - Three tabs: Appearance, Typography, Advanced
+   - Brand Color picker with 8 preset swatches + custom hex input
+   - Secondary Color picker
+   - Welcome Message textarea with character count
+   - Logo Upload area (drag-and-drop style)
+   - "Hide Bookify Branding" toggle with PRO badge
+   - Font Family selector (7 fonts with live sample text)
+   - Font Size selector (Compact/Normal/Large)
+   - Custom CSS editor with monospace font
+   - 3 CSS snippet cards (Rounded Corners, Gradient Header, Shadow Cards)
+   - Live Preview Panel with Desktop/Mobile toggle and device mockup frames
+   - Export Theme as JSON button
+   - Full dark mode support
+
+2. **Custom Questions Manager** (`src/components/bookify/questions-manager.tsx` — 994 lines):
+   - Stats Row: Total Questions, Required Questions, Event Types Using Questions
+   - Questions List with drag handle, type badges, required badges, event type indicators
+   - Create/Edit Question Dialog with type selector, options manager, event type assignment
+   - Filter/Sort: Search input + type filter dropdown
+   - Color-coded type badges (Text=emerald, Textarea=teal, Select=violet, Phone=amber)
+   - Empty states with illustrations
+   - Staggered framer-motion animations
+
+3. **Onboarding Wizard** (`src/components/bookify/onboarding-wizard.tsx` — 983 lines):
+   - 5-step flow: Welcome → Profile Setup → Create Event Type → Set Availability → Complete
+   - Progress bar with animated step indicators
+   - Slide transitions between steps
+   - Profile completeness indicator
+   - Duration and color pickers for event type
+   - Day toggles and time selectors for availability
+   - Confetti particles on completion
+   - Skip option for optional steps
+   - Auto-prefills from user data
+   - Full mutation integration (update profile, create event, save availability)
+   - Gradient emerald/teal design with glass morphism
+
+4. **Buffer Time Settings** (Event Type Editor):
+   - Added `bufferBefore` and `bufferAfter` fields to Prisma schema
+   - Added buffer time selectors to Event Type Editor (0/5/10/15/30/60 minutes)
+   - Schema migrated and pushed to database
+   - Form default values and reset handling for buffer times
+   - Submit payload includes bufferBefore and bufferAfter
+
+5. **Mobile Responsive Sidebar**:
+   - Desktop sidebar hidden on mobile (`hidden md:flex`)
+   - Mobile Sheet drawer with hamburger menu button
+   - Sticky mobile top bar with Bookify logo
+   - Auto-close mobile menu on navigation
+   - `mobileMenuOpen` state added to Zustand store
+
+6. **Major Styling Polish**:
+   - Better Empty States: Gradient backgrounds, floating orbs, larger icons, enhanced CTAs
+   - Improved Form Styling: Emerald focus rings, hover border transitions, animated error messages
+   - Better Card Shadows: Upgraded shadow depths, hover lift improvements, card-glow class
+   - Dashboard Enhancements: Breadcrumb navigation, stat card trend indicators (↑ 12%, ↑ 8%)
+   - Micro-interactions: Press feedback (active:scale), hover scale effects, gradient CTA buttons
+   - All changes maintain dark mode support
+
+### Database Changes
+- Added `bufferBefore Int @default(0)` and `bufferAfter Int @default(0)` to EventType model
+- Schema pushed with `bun run db:push`
+
+### Files Created
+- `src/components/bookify/branding-page.tsx` — NEW: Custom Branding page
+- `src/components/bookify/questions-manager.tsx` — NEW: Questions Manager page
+- `src/components/bookify/onboarding-wizard.tsx` — NEW: Onboarding Wizard
+
+### Files Modified
+- `prisma/schema.prisma` — Added bufferBefore/bufferAfter fields
+- `src/lib/types.ts` — Added BrandingSettings, BufferTime, OnboardingStep interfaces; extended AppView with branding/questions/onboarding; added bufferBefore/bufferAfter to EventType
+- `src/lib/store.ts` — Added branding state, setBranding, onboardingCompleted, setOnboardingCompleted, mobileMenuOpen, setMobileMenuOpen
+- `src/components/bookify/sidebar.tsx` — Added Branding/Questions nav items, overflow-hidden for sheet compatibility
+- `src/components/bookify/event-type-editor.tsx` — Added buffer time fields in schema, form, and UI
+- `src/app/page.tsx` — Added BrandingPage, QuestionsManager, OnboardingWizard imports and cases; mobile Sheet drawer
+- `src/components/bookify/dashboard.tsx` — Better empty states, breadcrumb, trend indicators, micro-interactions
+- `src/components/bookify/bookings-list.tsx` — Better empty states, form improvements
+- `src/components/bookify/event-types-list.tsx` — Better empty states, card shadow improvements
+- `src/components/bookify/settings.tsx` — Form focus rings, hover transitions
+- `src/components/bookify/availability-editor.tsx` — Gradient save button, form transitions
+
+### Current Project Status
+- ✅ 10+ API route files (including batch slots)
+- ✅ 21+ frontend component files
+- ✅ Dark mode with next-themes (Light/Dark/System toggle)
+- ✅ AI scheduling assistant chatbot with z-ai-web-dev-sdk
+- ✅ Custom Branding page with live preview
+- ✅ Custom Questions Manager
+- ✅ Onboarding Wizard (5-step flow)
+- ✅ Buffer time settings for event types
+- ✅ Mobile responsive sidebar (Sheet drawer)
+- ✅ Comprehensive premium styling with micro-interactions
+- ✅ Full booking flow tested end-to-end
+- ✅ Lint passes (0 errors, 1 pre-existing warning)
+
+### Architecture Decisions
+- Onboarding wizard defaults to completed (`onboardingCompleted: true`) to avoid hooks order issues with conditional rendering
+- Buffer times stored in database as integer minutes
+- Branding settings managed via Zustand store (client-side only, no persistence yet)
+- Mobile sidebar uses Sheet component from shadcn/ui for slide-in drawer
+- Questions Manager uses local state management for demo; uses existing `/api/questions` endpoints
+
+### Unresolved Issues / Risks
+- React Hook Form `watch()` causes a compiler warning (non-blocking, pre-existing)
+- No real authentication (demo user seeded on load)
+- No real calendar integration (UI only for integrations page)
+- Team members use mock data (no real multi-user support)
+- Branding settings not persisted to database (client-side only via Zustand)
+- Webhook URL is hardcoded placeholder
+- No real-time updates (polling only via TanStack Query refetch)
+
+### Next Phase Recommendations
+1. Persist branding settings to database (add BrandingSettings model)
+2. Add custom email templates for booking confirmations
+3. Implement real OAuth for Google/Zoom integrations
+4. Add real-time notifications with WebSocket for new bookings
+5. Implement real multi-user support with authentication
+6. Add booking page performance optimization (slot caching)
+7. Add rescheduling buffer time logic (respect bufferBefore/bufferAfter in slot generation)

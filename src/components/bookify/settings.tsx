@@ -243,7 +243,7 @@ export function Settings({ userId }: SettingsProps) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
           >
-            <Card className="relative overflow-hidden">
+            <Card className="relative overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300">
               <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-emerald-400 to-teal-500" />
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg">
@@ -284,7 +284,7 @@ export function Settings({ userId }: SettingsProps) {
                     <FormItem>
                       <FormLabel>Display Name</FormLabel>
                       <FormControl>
-                        <Input placeholder="Your display name" {...field} />
+                        <Input placeholder="Your display name" {...field} className="transition-all duration-200 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 dark:focus:ring-emerald-500/30 dark:focus:border-emerald-600 hover:border-emerald-200 dark:hover:border-emerald-800" />
                       </FormControl>
                       <FormDescription>
                         This is how your name appears to others.
@@ -304,7 +304,7 @@ export function Settings({ userId }: SettingsProps) {
                       <FormControl>
                         <Textarea
                           placeholder="Tell people a little about yourself..."
-                          className="min-h-[80px] resize-none"
+                          className="min-h-[80px] resize-none transition-all duration-200 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 dark:focus:ring-emerald-500/30 dark:focus:border-emerald-600 hover:border-emerald-200 dark:hover:border-emerald-800"
                           {...field}
                         />
                       </FormControl>
@@ -330,7 +330,7 @@ export function Settings({ userId }: SettingsProps) {
                         </div>
                         <FormControl>
                           <Input
-                            className="rounded-l-none font-mono"
+                            className="rounded-l-none font-mono transition-all duration-200 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 dark:focus:ring-emerald-500/30 dark:focus:border-emerald-600 hover:border-emerald-200 dark:hover:border-emerald-800"
                             placeholder="your-slug"
                             {...field}
                           />
@@ -353,11 +353,11 @@ export function Settings({ userId }: SettingsProps) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.15 }}
           >
-            <Card className="relative overflow-hidden">
+            <Card className="relative overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300">
               <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-emerald-400 to-teal-500" />
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg">
-                  <Globe className="size-5 text-emerald-600" />
+                  <Globe className="size-5 text-emerald-600 dark:text-emerald-400" />
                   Timezone
                 </CardTitle>
                 <CardDescription>
@@ -373,7 +373,7 @@ export function Settings({ userId }: SettingsProps) {
                       <FormLabel>Select Timezone</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
-                          <SelectTrigger className="w-full">
+                          <SelectTrigger className="w-full transition-all duration-200 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 dark:focus:ring-emerald-500/30 dark:focus:border-emerald-600">
                             <SelectValue placeholder="Select timezone" />
                           </SelectTrigger>
                         </FormControl>
@@ -406,7 +406,7 @@ export function Settings({ userId }: SettingsProps) {
             <Button
               type="submit"
               disabled={saving}
-              className="gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-md shadow-emerald-200 dark:shadow-emerald-900/30 hover:shadow-lg transition-all duration-200"
+              className="gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-md shadow-emerald-200 dark:shadow-emerald-900/30 hover:shadow-lg hover:scale-[1.01] active:scale-[0.99] transition-all duration-200"
             >
               {saving ? (
                 <Loader2 className="size-4 animate-spin" />
@@ -423,7 +423,7 @@ export function Settings({ userId }: SettingsProps) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.25 }}
           >
-            <Card className="border-red-200 dark:border-red-900/50 relative overflow-hidden">
+            <Card className="border-red-200 dark:border-red-900/50 relative overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300">
               <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-red-500 to-rose-600" />
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg text-red-600 dark:text-red-400">

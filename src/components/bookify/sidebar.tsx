@@ -20,6 +20,8 @@ import {
   ExternalLink,
   Sparkles,
   Bell,
+  Palette,
+  HelpCircle,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -45,6 +47,8 @@ const navItems: NavItem[] = [
   { label: 'Event Types', icon: Clock, view: 'event-types' },
   { label: 'Availability', icon: CalendarDays, view: 'availability' },
   { label: 'Analytics', icon: BarChart3, view: 'analytics' },
+  { label: 'Branding', icon: Palette, view: 'branding' },
+  { label: 'Questions', icon: HelpCircle, view: 'questions' },
   { label: 'Integrations', icon: Puzzle, view: 'integrations' },
   { label: 'Team', icon: Users, view: 'team' },
   { label: 'Bookings', icon: CalendarCheck, view: 'bookings' },
@@ -101,6 +105,8 @@ export function BookifySidebar() {
     if (view === 'team' && currentView === 'team') return true;
     if (view === 'notifications' && currentView === 'notifications') return true;
     if (view === 'settings' && currentView === 'settings') return true;
+    if (view === 'branding' && currentView === 'branding') return true;
+    if (view === 'questions' && currentView === 'questions') return true;
     return false;
   };
 
@@ -109,8 +115,8 @@ export function BookifySidebar() {
       initial={false}
       animate={{ width: sidebarCollapsed ? 72 : 256 }}
       transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-      className="relative flex h-screen flex-col bg-slate-900 dark:bg-slate-950 text-white select-none"
-      style={{ minWidth: sidebarCollapsed ? 72 : 256 }}
+      className="relative flex h-screen flex-col bg-slate-900 dark:bg-slate-950 text-white select-none overflow-hidden"
+      style={{ minWidth: sidebarCollapsed ? 72 : 256, maxWidth: 280 }}
     >
       {/* Logo Section with Glow */}
       <div className="relative flex h-16 items-center gap-3 px-4">
@@ -150,7 +156,7 @@ export function BookifySidebar() {
                 className={`
                   group relative flex w-full items-center gap-3 rounded-lg px-3 py-2.5
                   text-sm font-medium transition-all duration-200
-                  hover:scale-[1.02] hover:shadow-sm
+                  hover:scale-[1.02] hover:shadow-sm active:scale-[0.98]
                   ${
                     active
                       ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-400 shadow-sm shadow-emerald-500/10'
@@ -339,10 +345,10 @@ export function BookifySidebar() {
         </AnimatePresence>
       </div>
 
-      {/* Collapse Toggle Button */}
+      {/* Collapse Toggle Button - hidden on mobile (sheet context) */}
       <button
         onClick={toggleSidebar}
-        className="absolute -right-3 top-7 z-10 flex size-6 items-center justify-center rounded-full border border-slate-700 dark:border-slate-600 bg-slate-800 dark:bg-slate-700 text-slate-400 shadow-md transition-colors hover:bg-slate-700 dark:hover:bg-slate-600 hover:text-white"
+        className="hidden md:flex absolute -right-3 top-7 z-10 size-6 items-center justify-center rounded-full border border-slate-700 dark:border-slate-600 bg-slate-800 dark:bg-slate-700 text-slate-400 shadow-md transition-colors hover:bg-slate-700 dark:hover:bg-slate-600 hover:text-white"
       >
         {sidebarCollapsed ? (
           <ChevronRight className="size-3.5" />

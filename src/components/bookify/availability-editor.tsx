@@ -498,7 +498,7 @@ export function AvailabilityEditor({ userId }: AvailabilityEditorProps) {
         <Button
           onClick={handleSave}
           disabled={saving || !hasChanges}
-          className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-200 dark:shadow-emerald-900/30"
+          className="gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-md shadow-emerald-200 dark:shadow-emerald-900/30 hover:shadow-lg hover:scale-[1.01] active:scale-[0.99] transition-all duration-200"
         >
           {saving ? (
             <Loader2 className="size-4 animate-spin" />
@@ -512,7 +512,7 @@ export function AvailabilityEditor({ userId }: AvailabilityEditorProps) {
           variant="outline"
           onClick={handleReset}
           disabled={saving || !hasChanges}
-          className="gap-2"
+          className="gap-2 transition-all duration-200 hover:border-emerald-200 dark:hover:border-emerald-800"
         >
           <RotateCcw className="size-4" />
           Reset

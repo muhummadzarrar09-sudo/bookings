@@ -119,25 +119,35 @@ function EmptyState({ onCreate }: { onCreate: () => void }) {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
-      className="flex flex-col items-center justify-center py-20 text-center"
+      className="relative flex flex-col items-center justify-center py-24 text-center overflow-hidden rounded-2xl"
     >
-      <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/40 animate-float">
-        <CalendarPlus className="h-10 w-10 text-emerald-500" />
+      {/* Gradient background */}
+      <div className="absolute inset-0 bg-gradient-to-br from-emerald-50/60 via-teal-50/40 to-violet-50/30 dark:from-emerald-950/30 dark:via-teal-950/20 dark:to-violet-950/10" />
+      <div className="absolute inset-0 noise-overlay" />
+      {/* Decorative floating orbs */}
+      <div className="absolute top-8 left-1/4 size-10 rounded-full bg-emerald-200/40 dark:bg-emerald-800/20 blur-sm animate-float" />
+      <div className="absolute bottom-10 right-1/4 size-8 rounded-full bg-teal-200/40 dark:bg-teal-800/20 blur-sm animate-float" style={{ animationDelay: '1s' }} />
+      <div className="absolute top-1/2 right-6 size-5 rounded-full bg-violet-200/30 dark:bg-violet-800/15 blur-sm animate-float" style={{ animationDelay: '2s' }} />
+
+      <div className="relative z-10">
+        <div className="mx-auto mb-6 flex size-24 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-900/50 dark:to-teal-900/40 shadow-xl shadow-emerald-200/30 dark:shadow-emerald-900/30 animate-float">
+          <CalendarPlus className="size-12 text-emerald-600 dark:text-emerald-400" />
+        </div>
+        <h3 className="text-xl font-semibold text-foreground mb-2">
+          Create your first event type
+        </h3>
+        <p className="text-muted-foreground max-w-md mb-8 leading-relaxed">
+          Event types let you define different meetings you offer. Set the
+          duration, location, and availability for each one.
+        </p>
+        <Button
+          onClick={onCreate}
+          className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white shadow-lg shadow-emerald-200/40 dark:shadow-emerald-900/30 hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
+        >
+          <Plus className="mr-2 h-4 w-4" />
+          New Event Type
+        </Button>
       </div>
-      <h3 className="text-xl font-semibold text-foreground mb-2">
-        Create your first event type
-      </h3>
-      <p className="text-muted-foreground max-w-md mb-6">
-        Event types let you define different meetings you offer. Set the
-        duration, location, and availability for each one.
-      </p>
-      <Button
-        onClick={onCreate}
-        className="bg-emerald-500 hover:bg-emerald-600 text-white"
-      >
-        <Plus className="mr-2 h-4 w-4" />
-        New Event Type
-      </Button>
     </motion.div>
   );
 }
@@ -184,7 +194,7 @@ function EventTypeCard({
         exit={{ opacity: 0, y: -12 }}
         transition={{ duration: 0.25 }}
       >
-        <Card className="overflow-hidden group transition-all duration-200 hover:shadow-lg hover:shadow-emerald-500/5 dark:hover:shadow-emerald-500/10 border border-transparent hover:border-emerald-200/50 dark:hover:border-emerald-700/50 card-glow">
+        <Card className="overflow-hidden group transition-all duration-300 hover:shadow-xl hover:shadow-emerald-500/5 dark:hover:shadow-emerald-500/10 border border-transparent hover:border-emerald-200/50 dark:hover:border-emerald-700/50 card-glow">
           <div className="flex items-stretch">
             {/* Gradient color indicator */}
             <div
@@ -257,7 +267,7 @@ function EventTypeCard({
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-8 w-8 text-muted-foreground hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50"
+                            className="h-8 w-8 text-muted-foreground hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition-all duration-200 hover:scale-110 active:scale-95"
                             onClick={() => onView(eventType.slug)}
                           >
                             <Eye className="h-4 w-4" />
@@ -290,7 +300,7 @@ function EventTypeCard({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:text-emerald-600 dark:hover:text-emerald-400"
+                      className="h-8 w-8 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:text-emerald-600 dark:hover:text-emerald-400 transition-all duration-200 hover:scale-110 active:scale-95"
                       onClick={() => onEdit(eventType.id)}
                     >
                       <Pencil className="h-4 w-4" />
@@ -302,7 +312,7 @@ function EventTypeCard({
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8 hover:bg-emerald-50 dark:hover:bg-emerald-950/50"
+                          className="h-8 w-8 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition-all duration-200 hover:scale-110 active:scale-95"
                         >
                           <MoreHorizontal className="h-4 w-4" />
                           <span className="sr-only">More options</span>
@@ -506,7 +516,7 @@ export function EventTypesList() {
         </div>
         <Button
           onClick={() => navigateToEventType(null)}
-          className="bg-emerald-500 hover:bg-emerald-600 text-white"
+          className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white shadow-sm shadow-emerald-200/40 dark:shadow-emerald-900/30 hover:shadow-lg hover:scale-[1.01] active:scale-[0.99] transition-all duration-200"
         >
           <Plus className="mr-2 h-4 w-4" />
           <span className="hidden sm:inline">New Event Type</span>

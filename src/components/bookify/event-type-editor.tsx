@@ -126,6 +126,8 @@ const eventTypeSchema = z
       ),
     secret: z.boolean(),
     minNotice: z.coerce.number(),
+    bufferBefore: z.coerce.number(),
+    bufferAfter: z.coerce.number(),
     questions: z.array(questionSchema).optional(),
   })
   .refine(
@@ -355,6 +357,8 @@ export function EventTypeEditor() {
       slug: '',
       secret: false,
       minNotice: 0,
+      bufferBefore: 0,
+      bufferAfter: 0,
       questions: [],
     },
   });
@@ -408,6 +412,8 @@ export function EventTypeEditor() {
         slug: existingEventType.slug,
         secret: existingEventType.secret,
         minNotice: existingEventType.minNotice,
+        bufferBefore: existingEventType.bufferBefore ?? 0,
+        bufferAfter: existingEventType.bufferAfter ?? 0,
         questions: existingQuestions.map((q: BookingQuestion) => ({
           id: q.id,
           label: q.label,
@@ -526,6 +532,8 @@ export function EventTypeEditor() {
       slug: data.slug,
       secret: data.secret,
       minNotice: data.minNotice,
+      bufferBefore: data.bufferBefore,
+      bufferAfter: data.bufferAfter,
       maxBookings: 1,
       active: true,
     };
@@ -593,7 +601,7 @@ export function EventTypeEditor() {
 
           {/* Title */}
           <div className="space-y-1.5">
-            <Label htmlFor="title">
+            <Label htmlFor="title" className="transition-colors duration-200 peer-focus:text-emerald-600 dark:peer-focus:text-emerald-400">
               Event Title <span className="text-destructive">*</span>
             </Label>
             <Input
@@ -602,10 +610,10 @@ export function EventTypeEditor() {
               {...register('title', {
                 onChange: (e) => handleTitleChange(e.target.value),
               })}
-              className={errors.title ? 'border-destructive' : ''}
+              className={`transition-all duration-200 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 dark:focus:ring-emerald-500/30 dark:focus:border-emerald-600 hover:border-emerald-200 dark:hover:border-emerald-800 ${errors.title ? 'border-destructive focus:ring-destructive/20 focus:border-destructive' : ''}`}
             />
             {errors.title && (
-              <p className="text-sm text-destructive">{errors.title.message}</p>
+              <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="text-sm text-destructive">{errors.title.message}</motion.p>
             )}
           </div>
 
@@ -624,7 +632,7 @@ export function EventTypeEditor() {
                 >
                   <SelectTrigger
                     id="duration"
-                    className={`w-48 ${errors.duration ? 'border-destructive' : ''}`}
+                    className={`w-48 transition-all duration-200 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 dark:focus:ring-emerald-500/30 dark:focus:border-emerald-600 ${errors.duration ? 'border-destructive' : ''}`}
                   >
                     <SelectValue placeholder="Select duration" />
                   </SelectTrigger>
@@ -647,13 +655,13 @@ export function EventTypeEditor() {
 
           {/* Description */}
           <div className="space-y-1.5">
-            <Label htmlFor="description">Description</Label>
+            <Label htmlFor="description" className="transition-colors duration-200">Description</Label>
             <Textarea
               id="description"
               placeholder="Describe what this event is about..."
               rows={3}
               {...register('description')}
-              className={errors.description ? 'border-destructive' : ''}
+              className={`transition-all duration-200 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 dark:focus:ring-emerald-500/30 dark:focus:border-emerald-600 hover:border-emerald-200 dark:hover:border-emerald-800 resize-none ${errors.description ? 'border-destructive' : ''}`}
             />
             {errors.description && (
               <p className="text-sm text-destructive">
@@ -668,18 +676,18 @@ export function EventTypeEditor() {
               URL Slug <span className="text-destructive">*</span>
             </Label>
             <div className="flex items-center gap-0">
-              <span className="inline-flex items-center h-9 px-3 rounded-l-md border border-r-0 bg-muted text-sm text-muted-foreground">
+              <span className="inline-flex items-center h-9 px-3 rounded-l-md border border-r-0 bg-muted text-sm text-muted-foreground transition-colors duration-200">
                 bookify.com/alex-johnson/
               </span>
               <Input
                 id="slug"
                 placeholder="quick-chat"
                 {...register('slug')}
-                className={`rounded-l-none ${errors.slug ? 'border-destructive' : ''}`}
+                className={`rounded-l-none font-mono transition-all duration-200 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 dark:focus:ring-emerald-500/30 dark:focus:border-emerald-600 hover:border-emerald-200 dark:hover:border-emerald-800 ${errors.slug ? 'border-destructive focus:ring-destructive/20 focus:border-destructive' : ''}`}
               />
             </div>
             {errors.slug && (
-              <p className="text-sm text-destructive">{errors.slug.message}</p>
+              <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="text-sm text-destructive">{errors.slug.message}</motion.p>
             )}
           </div>
 
@@ -810,8 +818,66 @@ export function EventTypeEditor() {
             />
           </div>
 
+          {/* Buffer Time */}
+          <div className="space-y-3">
+            <Label>Buffer Time</Label>
+            <p className="text-xs text-muted-foreground -mt-1">Add time before or after events to prepare or wrap up.</p>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="bufferBefore" className="text-xs text-muted-foreground">Before event</Label>
+                <Controller
+                  name="bufferBefore"
+                  control={control}
+                  render={({ field }) => (
+                    <Select
+                      value={String(field.value)}
+                      onValueChange={(val) => field.onChange(Number(val))}
+                    >
+                      <SelectTrigger id="bufferBefore" className="w-full">
+                        <SelectValue placeholder="No buffer" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="0">No buffer</SelectItem>
+                        <SelectItem value="5">5 minutes</SelectItem>
+                        <SelectItem value="10">10 minutes</SelectItem>
+                        <SelectItem value="15">15 minutes</SelectItem>
+                        <SelectItem value="30">30 minutes</SelectItem>
+                        <SelectItem value="60">1 hour</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="bufferAfter" className="text-xs text-muted-foreground">After event</Label>
+                <Controller
+                  name="bufferAfter"
+                  control={control}
+                  render={({ field }) => (
+                    <Select
+                      value={String(field.value)}
+                      onValueChange={(val) => field.onChange(Number(val))}
+                    >
+                      <SelectTrigger id="bufferAfter" className="w-full">
+                        <SelectValue placeholder="No buffer" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="0">No buffer</SelectItem>
+                        <SelectItem value="5">5 minutes</SelectItem>
+                        <SelectItem value="10">10 minutes</SelectItem>
+                        <SelectItem value="15">15 minutes</SelectItem>
+                        <SelectItem value="30">30 minutes</SelectItem>
+                        <SelectItem value="60">1 hour</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </div>
+            </div>
+          </div>
+
           {/* Secret Event Toggle */}
-          <div className="flex items-center justify-between rounded-lg border p-4">
+          <div className="flex items-center justify-between rounded-xl border border-emerald-100 dark:border-emerald-900/50 bg-emerald-50/30 dark:bg-emerald-950/20 p-4 transition-colors duration-200 hover:border-emerald-200 dark:hover:border-emerald-800/50">
             <div className="space-y-0.5">
               <Label className="text-base">Secret Event</Label>
               <p className="text-sm text-muted-foreground">
@@ -884,11 +950,14 @@ export function EventTypeEditor() {
                 ))}
               </div>
             ) : (
-              <div className="text-center py-8 rounded-lg border border-dashed">
-                <p className="text-sm text-muted-foreground">
-                  No custom questions yet. Add questions to collect more
-                  information from invitees.
-                </p>
+              <div className="relative text-center py-10 rounded-xl border border-dashed border-emerald-200 dark:border-emerald-800/50 overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-br from-emerald-50/40 to-teal-50/30 dark:from-emerald-950/20 dark:to-teal-950/10" />
+                <div className="relative z-10">
+                  <p className="text-sm text-muted-foreground">
+                    No custom questions yet. Add questions to collect more
+                    information from invitees.
+                  </p>
+                </div>
               </div>
             )}
           </AnimatePresence>
@@ -903,13 +972,14 @@ export function EventTypeEditor() {
             variant="outline"
             onClick={handleCancel}
             disabled={isSaving}
+            className="transition-all duration-200 hover:border-emerald-200 dark:hover:border-emerald-800 hover:scale-[1.01] active:scale-[0.99]"
           >
             Cancel
           </Button>
           <Button
             type="submit"
             disabled={isSaving}
-            className="bg-emerald-500 hover:bg-emerald-600 text-white min-w-[120px]"
+            className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white min-w-[120px] shadow-lg shadow-emerald-200/40 dark:shadow-emerald-900/30 hover:shadow-xl hover:scale-[1.01] active:scale-[0.99] transition-all duration-200"
           >
             {isSaving ? (
               <>

@@ -23,6 +23,8 @@ export interface EventType {
   locationUrl: string | null;
   minNotice: number;
   maxBookings: number;
+  bufferBefore: number;
+  bufferAfter: number;
   secret: boolean;
   userId: string;
   createdAt: string;
@@ -96,7 +98,10 @@ export type AppView =
   | 'booking-form'
   | 'booking-confirmation'
   | 'notifications'
-  | 'settings';
+  | 'settings'
+  | 'branding'
+  | 'questions'
+  | 'onboarding';
 
 export interface Notification {
   id: string;
@@ -107,6 +112,28 @@ export interface Notification {
   read: boolean;
   bookingId?: string;
   eventTypeId?: string;
+}
+
+export interface BrandingSettings {
+  primaryColor: string;
+  secondaryColor: string;
+  fontFamily: string;
+  welcomeMessage: string;
+  logoUrl: string | null;
+  hideBookifyBranding: boolean;
+  customCss: string;
+}
+
+export interface BufferTime {
+  before: number; // minutes
+  after: number;  // minutes
+}
+
+export interface OnboardingStep {
+  id: string;
+  title: string;
+  description: string;
+  completed: boolean;
 }
 
 export interface AppState {

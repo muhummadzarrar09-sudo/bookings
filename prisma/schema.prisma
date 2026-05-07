@@ -39,6 +39,8 @@ model EventType {
   locationUrl   String?
   minNotice     Int       @default(1440) // minimum notice in minutes (default 24h)
   maxBookings   Int       @default(1) // max bookings per slot
+  bufferBefore  Int       @default(0) // buffer time before event in minutes
+  bufferAfter   Int       @default(0) // buffer time after event in minutes
   secret        Boolean   @default(false)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt

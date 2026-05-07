@@ -94,7 +94,7 @@ function BookingCard({
       exit={{ opacity: 0, y: -8 }}
       transition={{ duration: 0.2 }}
     >
-      <Card className="hover:shadow-md transition-all duration-200 cursor-pointer group border-l-[3px] hover:-translate-y-0.5 dark:hover:shadow-emerald-500/5 card-glow" onClick={onViewDetails} style={{ borderLeftColor: eventColor }}>
+      <Card className="hover:shadow-lg transition-all duration-300 cursor-pointer group border-l-[3px] hover:-translate-y-0.5 dark:hover:shadow-emerald-500/5 card-glow" onClick={onViewDetails} style={{ borderLeftColor: eventColor }}>
         <CardContent className="p-4">
           <div className="flex items-start gap-4">
             {/* Avatar */}
@@ -156,7 +156,7 @@ function BookingCard({
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-8"
+                className="size-8 transition-all duration-200 hover:scale-110 active:scale-95"
                 onClick={(e) => {
                   e.stopPropagation();
                   onViewDetails();
@@ -168,7 +168,7 @@ function BookingCard({
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-8 text-destructive hover:text-destructive"
+                  className="size-8 text-destructive hover:text-destructive transition-all duration-200 hover:scale-110 active:scale-95"
                   onClick={(e) => {
                     e.stopPropagation();
                     onCancel();
@@ -188,30 +188,43 @@ function BookingCard({
 // ── Empty State ─────────────────────────────────────────────────────────────
 
 function EmptyState({ tab }: { tab: string }) {
-  const messages: Record<string, { title: string; description: string }> = {
+  const messages: Record<string, { title: string; description: string; icon: React.ElementType }> = {
     upcoming: {
       title: 'No upcoming bookings',
-      description: 'When someone books a meeting, it will appear here.',
+      description: 'When someone books a meeting, it will appear here. Share your booking link to get started!',
+      icon: Calendar,
     },
     past: {
       title: 'No past bookings',
-      description: 'Past meetings will appear here once completed.',
+      description: 'Past meetings will appear here once completed. Keep scheduling to build your history!',
+      icon: Clock,
     },
     cancelled: {
       title: 'No cancelled bookings',
-      description: 'Cancelled bookings will appear here.',
+      description: 'Cancelled bookings will appear here. A clean slate is always good!',
+      icon: Inbox,
     },
   };
 
   const msg = messages[tab] || messages.upcoming;
+  const Icon = msg.icon;
 
   return (
-    <div className="flex flex-col items-center justify-center py-16 text-center">
-      <div className="size-16 rounded-full bg-muted/50 dark:bg-muted/30 flex items-center justify-center mb-4 animate-float">
-        <Inbox className="size-8 text-muted-foreground/50" />
+    <div className="relative flex flex-col items-center justify-center py-20 text-center overflow-hidden rounded-2xl">
+      {/* Gradient background */}
+      <div className="absolute inset-0 bg-gradient-to-br from-emerald-50/60 via-teal-50/40 to-violet-50/30 dark:from-emerald-950/30 dark:via-teal-950/20 dark:to-violet-950/10" />
+      <div className="absolute inset-0 noise-overlay" />
+      {/* Decorative orbs */}
+      <div className="absolute top-6 left-1/3 size-8 rounded-full bg-emerald-200/40 dark:bg-emerald-800/20 blur-sm animate-float" />
+      <div className="absolute bottom-8 right-1/3 size-6 rounded-full bg-teal-200/40 dark:bg-teal-800/20 blur-sm animate-float" style={{ animationDelay: '1s' }} />
+
+      <div className="relative z-10">
+        <div className="mx-auto mb-5 flex size-20 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-900/50 dark:to-teal-900/40 shadow-lg shadow-emerald-200/30 dark:shadow-emerald-900/30 animate-float">
+          <Icon className="size-10 text-emerald-600 dark:text-emerald-400" />
+        </div>
+        <h3 className="text-base font-semibold text-foreground">{msg.title}</h3>
+        <p className="mt-2 max-w-xs text-sm text-muted-foreground leading-relaxed">{msg.description}</p>
       </div>
-      <h3 className="text-sm font-semibold text-foreground">{msg.title}</h3>
-      <p className="text-xs text-muted-foreground mt-1 max-w-xs">{msg.description}</p>
     </div>
   );
 }
@@ -355,11 +368,11 @@ export default function BookingsList() {
               placeholder="Search bookings..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 w-full sm:w-64 transition-all duration-200 focus:w-72 dark:bg-card"
+              className="pl-9 w-full sm:w-64 transition-all duration-200 focus:w-72 dark:bg-card focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 dark:focus:ring-emerald-500/30 dark:focus:border-emerald-600 hover:border-emerald-200 dark:hover:border-emerald-800"
             />
           </div>
           <Select value={filterEventType} onValueChange={setFilterEventType}>
-            <SelectTrigger className="w-full sm:w-44">
+            <SelectTrigger className="w-full sm:w-44 transition-all duration-200 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 dark:focus:ring-emerald-500/30 dark:focus:border-emerald-600">
               <SelectValue placeholder="Event type" />
             </SelectTrigger>
             <SelectContent>
@@ -435,7 +448,7 @@ export default function BookingsList() {
                       size="sm"
                       disabled={page === 1}
                       onClick={() => setPage((p) => p - 1)}
-                      className="transition-all duration-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:border-emerald-200 dark:hover:border-emerald-800/50 hover:text-emerald-700 dark:hover:text-emerald-400 disabled:opacity-50"
+                      className="transition-all duration-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:border-emerald-200 dark:hover:border-emerald-800/50 hover:text-emerald-700 dark:hover:text-emerald-400 disabled:opacity-50 hover:scale-[1.02] active:scale-[0.98]"
                     >
                       Previous
                     </Button>
@@ -447,7 +460,7 @@ export default function BookingsList() {
                       size="sm"
                       disabled={page === totalPages}
                       onClick={() => setPage((p) => p + 1)}
-                      className="transition-all duration-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:border-emerald-200 dark:hover:border-emerald-800/50 hover:text-emerald-700 dark:hover:text-emerald-400 disabled:opacity-50"
+                      className="transition-all duration-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:border-emerald-200 dark:hover:border-emerald-800/50 hover:text-emerald-700 dark:hover:text-emerald-400 disabled:opacity-50 hover:scale-[1.02] active:scale-[0.98]"
                     >
                       Next
                     </Button>

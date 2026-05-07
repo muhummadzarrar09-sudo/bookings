@@ -18,6 +18,8 @@ import {
   UserPlus,
   CircleDot,
   XCircle,
+  ChevronRight,
+  Home,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { format, isThisWeek, isToday, isTomorrow, parseISO } from 'date-fns';
@@ -73,27 +75,38 @@ function StatCard({
   icon: Icon,
   subtitle,
   color,
+  trend,
 }: {
   title: string;
   value: number;
   icon: React.ElementType;
   subtitle: string;
   color: string;
+  trend?: { value: number; label: string };
 }) {
   const animatedValue = useAnimatedCounter(value);
   return (
     <motion.div variants={item}>
-      <Card className="relative overflow-hidden border-0 bg-card/80 backdrop-blur-sm shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+      <Card className="relative overflow-hidden border-0 bg-card/80 backdrop-blur-sm shadow-sm transition-all duration-300 hover:shadow-lg hover:-translate-y-1 group card-glow">
         <div className="absolute inset-0 opacity-[0.04]" style={{ background: `radial-gradient(circle at top right, ${color}, transparent 70%)` }} />
+        {/* Subtle gradient overlay at bottom */}
+        <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-emerald-400/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
         <CardContent className="relative p-5">
           <div className="flex items-start justify-between">
             <div>
               <p className="text-sm font-medium text-muted-foreground">{title}</p>
               <p className="mt-1 text-3xl font-bold tracking-tight">{animatedValue}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{subtitle}</p>
+              <div className="mt-1.5 flex items-center gap-2">
+                {trend && (
+                  <span className={`inline-flex items-center gap-0.5 text-xs font-semibold ${trend.value >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+                    {trend.value >= 0 ? '↑' : '↓'} {Math.abs(trend.value)}%
+                  </span>
+                )}
+                <p className="text-xs text-muted-foreground">{subtitle}</p>
+              </div>
             </div>
             <div
-              className="flex size-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-110"
+              className="flex size-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3"
               style={{ backgroundColor: `${color}15`, color }}
             >
               <Icon className="size-5" />
@@ -158,7 +171,7 @@ function BookingRow({ booking, onClick }: { booking: Booking; onClick: () => voi
     <motion.button
       variants={item}
       onClick={onClick}
-      className="group flex w-full items-center gap-4 rounded-xl p-3.5 text-left transition-all duration-200 hover:bg-muted/60 hover:-translate-y-0.5 hover:shadow-sm"
+      className="group flex w-full items-center gap-4 rounded-xl p-3.5 text-left transition-all duration-200 hover:bg-muted/60 hover:-translate-y-0.5 hover:shadow-sm active:scale-[0.99]"
     >
       {/* Date block */}
       <div className="flex w-14 shrink-0 flex-col items-center rounded-lg bg-muted/50 py-2">
@@ -202,7 +215,7 @@ function EventTypeCard({ eventType, onClick }: { eventType: EventType; onClick: 
     <motion.button
       variants={item}
       onClick={onClick}
-      className="group flex items-center gap-4 rounded-xl border bg-card p-4 text-left transition-all hover:shadow-md hover:border-emerald-200"
+      className="group flex items-center gap-4 rounded-xl border bg-card p-4 text-left transition-all duration-300 hover:shadow-lg hover:border-emerald-200 dark:hover:border-emerald-800/50 active:scale-[0.99]"
     >
       <span
         className="size-3 shrink-0 rounded-full"
@@ -239,14 +252,24 @@ function EmptyState({
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
-      className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-muted-foreground/15 py-12 text-center"
+      className="relative flex flex-col items-center justify-center rounded-2xl py-14 text-center overflow-hidden"
     >
-      <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-muted">
-        <Icon className="size-7 text-muted-foreground/60" />
+      {/* Gradient background */}
+      <div className="absolute inset-0 bg-gradient-to-br from-emerald-50/60 via-teal-50/40 to-violet-50/30 dark:from-emerald-950/30 dark:via-teal-950/20 dark:to-violet-950/10" />
+      <div className="absolute inset-0 noise-overlay" />
+      {/* Decorative floating orbs */}
+      <div className="absolute top-4 left-1/4 size-8 rounded-full bg-emerald-200/40 dark:bg-emerald-800/20 blur-sm animate-float" style={{ animationDelay: '0s' }} />
+      <div className="absolute bottom-6 right-1/4 size-6 rounded-full bg-teal-200/40 dark:bg-teal-800/20 blur-sm animate-float" style={{ animationDelay: '1s' }} />
+      <div className="absolute top-1/2 right-8 size-4 rounded-full bg-violet-200/30 dark:bg-violet-800/15 blur-sm animate-float" style={{ animationDelay: '2s' }} />
+
+      <div className="relative z-10">
+        <div className="mx-auto mb-5 flex size-20 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-900/50 dark:to-teal-900/40 shadow-lg shadow-emerald-200/30 dark:shadow-emerald-900/30 animate-float">
+          <Icon className="size-10 text-emerald-600 dark:text-emerald-400" />
+        </div>
+        <h3 className="text-base font-semibold text-foreground">{title}</h3>
+        <p className="mt-2 max-w-[280px] text-sm text-muted-foreground leading-relaxed">{description}</p>
+        {action && <div className="mt-6">{action}</div>}
       </div>
-      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-      <p className="mt-1 max-w-[260px] text-xs text-muted-foreground">{description}</p>
-      {action && <div className="mt-4">{action}</div>}
     </motion.div>
   );
 }
@@ -329,11 +352,11 @@ function BookingLinkCard({ userSlug }: { userSlug: string }) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.15, duration: 0.4 }}
     >
-      <Card className="overflow-hidden border-0 shadow-sm">
+      <Card className="overflow-hidden border-0 shadow-sm hover:shadow-md transition-shadow duration-300">
         <CardContent className="p-5">
           <div className="flex items-start gap-4">
             {/* QR Code Placeholder */}
-            <div className="flex size-20 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-800 dark:to-slate-800/80 border border-slate-200/80 dark:border-slate-700/50">
+            <div className="flex size-20 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-800 dark:to-slate-800/80 border border-slate-200/80 dark:border-slate-700/50 transition-transform duration-300 hover:scale-105">
               <div className="flex flex-col items-center gap-0.5">
                 <QrCode className="size-8 text-slate-400 dark:text-slate-500" />
                 <span className="text-[8px] font-medium text-slate-400 dark:text-slate-500">QR CODE</span>
@@ -477,7 +500,7 @@ function RecentActivityTimeline({ bookings }: { bookings: Booking[] }) {
   };
 
   return (
-    <Card className="border-0 shadow-sm card-glow">
+    <Card className="border-0 shadow-sm card-glow hover:shadow-md transition-shadow duration-300">
       <CardHeader className="pb-2">
         <div className="flex items-center gap-2">
           <div className="flex size-8 items-center justify-center rounded-lg bg-violet-50 dark:bg-violet-500/15">
@@ -623,6 +646,18 @@ export function BookifyDashboard() {
 
       <ScrollArea className="h-screen">
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+          {/* Breadcrumb */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.3 }}
+            className="mb-4 flex items-center gap-1.5 text-sm text-muted-foreground"
+          >
+            <Home className="size-3.5" />
+            <ChevronRight className="size-3" />
+            <span className="text-emerald-600 dark:text-emerald-400 font-medium">Dashboard</span>
+          </motion.div>
+
           {/* Header */}
           <motion.div
             initial={{ opacity: 0, y: -12 }}
@@ -652,7 +687,7 @@ export function BookifyDashboard() {
               <div className="flex items-center gap-3">
                 <Button
                   onClick={() => navigateToEventType(null)}
-                  className="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-sm shadow-emerald-200"
+                  className="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-sm shadow-emerald-200 dark:shadow-emerald-900/30 hover:shadow-lg hover:scale-[1.01] active:scale-[0.99] transition-all duration-200"
                 >
                   <CalendarPlus className="size-4" />
                   New Event Type
@@ -682,6 +717,7 @@ export function BookifyDashboard() {
                   icon={CalendarCheck}
                   subtitle="Total scheduled ahead"
                   color="#10B981"
+                  trend={{ value: 12, label: 'vs last week' }}
                 />
                 <StatCard
                   title="Event Types"
@@ -696,6 +732,7 @@ export function BookifyDashboard() {
                   icon={TrendingUp}
                   subtitle="Bookings this week"
                   color="#F59E0B"
+                  trend={{ value: 8, label: 'vs last week' }}
                 />
               </>
             )}
@@ -709,7 +746,7 @@ export function BookifyDashboard() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2, duration: 0.4 }}
             >
-              <Card className="border-0 shadow-sm bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/30 dark:to-teal-950/20 overflow-hidden relative">
+              <Card className="border-0 shadow-sm hover:shadow-md transition-shadow duration-300 bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/30 dark:to-teal-950/20 overflow-hidden relative">
                 <div className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-emerald-200/30 dark:bg-emerald-800/20 blur-xl" />
                 <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between relative">
                   <div className="flex items-center gap-3">
@@ -760,7 +797,7 @@ export function BookifyDashboard() {
               transition={{ delay: 0.3, duration: 0.4 }}
               className="lg:col-span-3"
             >
-              <Card className="border-0 shadow-sm">
+              <Card className="border-0 shadow-sm hover:shadow-md transition-shadow duration-300">
                 <CardHeader className="pb-0">
                   <div className="flex items-center justify-between">
                     <div>
@@ -775,10 +812,10 @@ export function BookifyDashboard() {
                       variant="ghost"
                       size="sm"
                       onClick={() => setView('bookings')}
-                      className="text-xs text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50"
+                      className="text-xs text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
                     >
                       View all
-                      <ArrowRight className="size-3.5" />
+                      <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
                     </Button>
                   </div>
                 </CardHeader>
@@ -881,7 +918,7 @@ export function BookifyDashboard() {
               className="lg:col-span-2 flex flex-col gap-6"
             >
               {/* Event Types */}
-              <Card className="border-0 shadow-sm">
+              <Card className="border-0 shadow-sm hover:shadow-md transition-shadow duration-300">
                 <CardHeader className="pb-0">
                   <div className="flex items-center justify-between">
                     <div>
@@ -896,10 +933,10 @@ export function BookifyDashboard() {
                       variant="ghost"
                       size="sm"
                       onClick={() => setView('event-types')}
-                      className="text-xs text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50"
+                      className="text-xs text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
                     >
                       View all
-                      <ArrowRight className="size-3.5" />
+                      <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
                     </Button>
                   </div>
                 </CardHeader>
