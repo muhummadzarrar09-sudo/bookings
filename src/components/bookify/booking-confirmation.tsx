@@ -1,0 +1,291 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
+import {
+  CheckCircle2,
+  Calendar,
+  Clock,
+  MapPin,
+  User,
+  Mail,
+  FileText,
+  ExternalLink,
+} from 'lucide-react';
+import { format, parseISO } from 'date-fns';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
+import { useAppStore } from '@/lib/store';
+import { getBooking, getEventType } from '@/lib/api';
+import type { Booking, EventType } from '@/lib/types';
+
+export default function BookingConfirmation() {
+  const { selectedBookingId, bookingSlot, bookingDate, bookingEventTypeSlug } = useAppStore();
+  const [booking, setBooking] = useState<Booking | null>(null);
+  const [eventType, setEventType] = useState<EventType | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function load() {
+      try {
+        // Try to fetch the most recent booking first
+        if (selectedBookingId) {
+          const b = await getBooking(selectedBookingId);
+          setBooking(b);
+          if (b?.eventTypeId) {
+            const et = await getEventType(b.eventTypeId);
+            setEventType(et);
+          }
+        } else if (bookingEventTypeSlug) {
+          // Fetch event type info for display
+          const res = await fetch(`/api/event-types?slug=${bookingEventTypeSlug}`);
+          if (res.ok) {
+            const data = await res.json();
+            const et = Array.isArray(data) ? data[0] : data;
+            setEventType(et);
+          }
+        }
+      } catch {
+        // We'll use store data as fallback
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
+  }, [selectedBookingId, bookingEventTypeSlug]);
+
+  // Determine display values from booking or store
+  const displayTitle = eventType?.title || 'Meeting';
+  const displayDuration = eventType?.duration || 30;
+  const displayColor = eventType?.color || '#10B981';
+  const displayLocation = eventType?.location || booking?.eventType?.location;
+  const displayNotes = booking?.notes || '';
+  const displayInviteeName = booking?.inviteeName || '';
+  const displayInviteeEmail = booking?.inviteeEmail || '';
+  const displayStartTime = booking?.startTime || bookingSlot?.startTime;
+  const displayEndTime = booking?.endTime || bookingSlot?.endTime;
+  const displayDate = bookingDate || (booking?.startTime ? format(parseISO(booking.startTime), 'yyyy-MM-dd') : '');
+  const displayTimezone = booking?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+  // ── Google Calendar link ───────────────────────────────────────────────
+  const googleCalendarUrl = () => {
+    if (!displayStartTime || !displayEndTime) return '#';
+    const start = format(parseISO(displayStartTime), "yyyyMMdd'T'HHmmss");
+    const end = format(parseISO(displayEndTime), "yyyyMMdd'T'HHmmss");
+    const params = new URLSearchParams({
+      action: 'TEMPLATE',
+      text: displayTitle,
+      dates: `${start}/${end}`,
+      details: `Booked via Bookify\n${displayNotes ? `Notes: ${displayNotes}` : ''}`,
+      location: displayLocation || '',
+    });
+    return `https://calendar.google.com/calendar/render?${params.toString()}`;
+  };
+
+  // ── Outlook link ───────────────────────────────────────────────────────
+  const outlookCalendarUrl = () => {
+    if (!displayStartTime || !displayEndTime) return '#';
+    const start = format(parseISO(displayStartTime), "yyyy-MM-dd'T'HH:mm:ss");
+    const end = format(parseISO(displayEndTime), "yyyy-MM-dd'T'HH:mm:ss");
+    const params = new URLSearchParams({
+      path: '/calendar/action/compose',
+      rru: 'addevent',
+      subject: displayTitle,
+      startdt: start,
+      enddt: end,
+      body: displayNotes || '',
+      location: displayLocation || '',
+    });
+    return `https://outlook.live.com/calendar/0/action/compose?${params.toString()}`;
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <motion.div
+          className="size-12 rounded-full border-4 border-emerald-200 border-t-emerald-500"
+          animate={{ rotate: 360 }}
+          transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-emerald-50/50 to-background flex items-center justify-center p-4">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ duration: 0.5, ease: 'easeOut' }}
+        className="w-full max-w-lg"
+      >
+        {/* ── Success Icon ──────────────────────────────────────────────── */}
+        <div className="text-center mb-8">
+          <motion.div
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ type: 'spring', stiffness: 200, damping: 15, delay: 0.2 }}
+            className="inline-flex"
+          >
+            <motion.div
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 20, delay: 0.4 }}
+            >
+              <CheckCircle2 className="size-20 text-emerald-500" strokeWidth={1.5} />
+            </motion.div>
+          </motion.div>
+
+          <motion.h1
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.5 }}
+            className="text-3xl font-bold text-foreground mt-4"
+          >
+            You&apos;re booked!
+          </motion.h1>
+          <motion.p
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.6 }}
+            className="text-muted-foreground mt-2"
+          >
+            A confirmation email has been sent to{' '}
+            <span className="font-medium text-foreground">{displayInviteeEmail || 'your email'}</span>
+          </motion.p>
+        </div>
+
+        {/* ── Booking Details Card ──────────────────────────────────────── */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.7 }}
+        >
+          <Card className="overflow-hidden shadow-lg border-0">
+            {/* Color accent bar */}
+            <div className="h-1.5" style={{ backgroundColor: displayColor }} />
+
+            <CardContent className="p-6 space-y-4">
+              {/* Event title with color dot */}
+              <div className="flex items-start gap-3">
+                <div
+                  className="size-3 rounded-full shrink-0 mt-1.5"
+                  style={{ backgroundColor: displayColor }}
+                />
+                <div>
+                  <h2 className="text-lg font-semibold text-foreground">{displayTitle}</h2>
+                  <Badge variant="secondary" className="mt-1">
+                    <Clock className="size-3 mr-1" />
+                    {displayDuration} min
+                  </Badge>
+                </div>
+              </div>
+
+              <Separator />
+
+              {/* Date & Time */}
+              {displayStartTime && (
+                <div className="flex items-start gap-3">
+                  <Calendar className="size-4 text-muted-foreground mt-0.5 shrink-0" />
+                  <div>
+                    <p className="text-sm font-medium text-foreground">
+                      {displayDate
+                        ? format(parseISO(displayDate), 'EEEE, MMMM d, yyyy')
+                        : format(parseISO(displayStartTime), 'EEEE, MMMM d, yyyy')}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {format(parseISO(displayStartTime), 'h:mm a')} &ndash;{' '}
+                      {displayEndTime ? format(parseISO(displayEndTime), 'h:mm a') : ''} ({displayTimezone})
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Invitee */}
+              {(displayInviteeName || displayInviteeEmail) && (
+                <div className="flex items-start gap-3">
+                  <User className="size-4 text-muted-foreground mt-0.5 shrink-0" />
+                  <div>
+                    {displayInviteeName && (
+                      <p className="text-sm font-medium text-foreground">{displayInviteeName}</p>
+                    )}
+                    {displayInviteeEmail && (
+                      <p className="text-sm text-muted-foreground">{displayInviteeEmail}</p>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Location */}
+              {displayLocation && (
+                <div className="flex items-start gap-3">
+                  <MapPin className="size-4 text-muted-foreground mt-0.5 shrink-0" />
+                  <p className="text-sm text-foreground">{displayLocation}</p>
+                </div>
+              )}
+
+              {/* Notes */}
+              {displayNotes && (
+                <div className="flex items-start gap-3">
+                  <FileText className="size-4 text-muted-foreground mt-0.5 shrink-0" />
+                  <p className="text-sm text-muted-foreground whitespace-pre-wrap">{displayNotes}</p>
+                </div>
+              )}
+
+              <Separator />
+
+              {/* Add to Calendar */}
+              <div className="space-y-3">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                  Add to Calendar
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => window.open(googleCalendarUrl(), '_blank')}
+                    className="gap-2"
+                  >
+                    <svg className="size-4" viewBox="0 0 24 24">
+                      <path
+                        d="M18.316 5.684L24 12l-5.684 6.316-1.684-1.684L20.632 12l-4-4.632-1.684 1.684zM5.684 18.316L0 12l5.684-6.316 1.684 1.684L3.368 12l4 4.632 1.684-1.684z"
+                        fill="currentColor"
+                      />
+                    </svg>
+                    Google Calendar
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => window.open(outlookCalendarUrl(), '_blank')}
+                    className="gap-2"
+                  >
+                    <ExternalLink className="size-3.5" />
+                    Outlook
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+
+        {/* ── Reschedule / Cancel link ──────────────────────────────────── */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 1 }}
+          className="text-center mt-6"
+        >
+          <p className="text-xs text-muted-foreground">
+            Need to make changes?{' '}
+            <button className="text-emerald-600 hover:text-emerald-700 underline underline-offset-2 font-medium">
+              Cancel or Reschedule
+            </button>
+          </p>
+        </motion.div>
+      </motion.div>
+    </div>
+  );
+}

@@ -1,0 +1,495 @@
+'use client';
+
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Plus,
+  MoreHorizontal,
+  Copy,
+  Pencil,
+  Trash2,
+  Clone,
+  Clock,
+  MapPin,
+  Link2,
+  GripVertical,
+  CalendarPlus,
+} from 'lucide-react';
+import { toast } from 'sonner';
+
+import { useAppStore } from '@/lib/store';
+import {
+  getEventTypes,
+  updateEventType,
+  deleteEventType,
+  createEventType,
+} from '@/lib/api';
+import type { EventType } from '@/lib/types';
+
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Switch } from '@/components/ui/switch';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Badge } from '@/components/ui/badge';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+
+// ── Helpers ────────────────────────────────────────────────────────────────────
+
+const LOCATION_LABELS: Record<string, string> = {
+  'in-person': 'In-person meeting',
+  phone: 'Phone call',
+  'google-meet': 'Google Meet',
+  zoom: 'Zoom',
+  'microsoft-teams': 'Microsoft Teams',
+  custom: 'Custom',
+};
+
+function formatDuration(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return m > 0 ? `${h} hr ${m} min` : `${h} hr`;
+}
+
+function slugToUrl(slug: string): string {
+  return `bookify.com/alex-johnson/${slug}`;
+}
+
+// ── Skeleton Loader ────────────────────────────────────────────────────────────
+
+function EventTypesListSkeleton() {
+  return (
+    <div className="space-y-4">
+      {Array.from({ length: 4 }).map((_, i) => (
+        <Card key={i} className="overflow-hidden">
+          <div className="flex items-stretch">
+            <Skeleton className="w-1.5 shrink-0" />
+            <div className="flex-1 p-6 space-y-3">
+              <div className="flex items-center justify-between">
+                <Skeleton className="h-6 w-48" />
+                <Skeleton className="h-5 w-10" />
+              </div>
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-4 w-64" />
+              <Skeleton className="h-4 w-52" />
+            </div>
+          </div>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+// ── Empty State ────────────────────────────────────────────────────────────────
+
+function EmptyState({ onCreate }: { onCreate: () => void }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+      className="flex flex-col items-center justify-center py-20 text-center"
+    >
+      <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/40">
+        <CalendarPlus className="h-10 w-10 text-emerald-500" />
+      </div>
+      <h3 className="text-xl font-semibold text-foreground mb-2">
+        Create your first event type
+      </h3>
+      <p className="text-muted-foreground max-w-md mb-6">
+        Event types let you define different meetings you offer. Set the
+        duration, location, and availability for each one.
+      </p>
+      <Button
+        onClick={onCreate}
+        className="bg-emerald-500 hover:bg-emerald-600 text-white"
+      >
+        <Plus className="mr-2 h-4 w-4" />
+        New Event Type
+      </Button>
+    </motion.div>
+  );
+}
+
+// ── Event Type Card ────────────────────────────────────────────────────────────
+
+function EventTypeCard({
+  eventType,
+  onEdit,
+  onDelete,
+  onToggle,
+  onDuplicate,
+}: {
+  eventType: EventType;
+  onEdit: (id: string) => void;
+  onDelete: (id: string) => void;
+  onToggle: (id: string, active: boolean) => void;
+  onDuplicate: (eventType: EventType) => void;
+}) {
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const bookingUrl = slugToUrl(eventType.slug);
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(`https://${bookingUrl}`);
+      toast.success('Link copied to clipboard');
+    } catch {
+      toast.error('Failed to copy link');
+    }
+  };
+
+  return (
+    <>
+      <motion.div
+        layout
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -12 }}
+        transition={{ duration: 0.25 }}
+      >
+        <Card className="overflow-hidden group transition-shadow hover:shadow-md">
+          <div className="flex items-stretch">
+            {/* Color indicator */}
+            <div
+              className="w-1.5 shrink-0 rounded-l-xl"
+              style={{ backgroundColor: eventType.color }}
+            />
+
+            <div className="flex-1">
+              <CardHeader className="pb-0">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-start gap-3 min-w-0 flex-1">
+                    <div className="mt-1 cursor-grab text-muted-foreground/40 hover:text-muted-foreground transition-colors hidden sm:block">
+                      <GripVertical className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <CardTitle className="text-lg leading-tight">
+                          {eventType.title}
+                        </CardTitle>
+                        {eventType.secret && (
+                          <Badge
+                            variant="secondary"
+                            className="text-xs bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
+                          >
+                            Secret
+                          </Badge>
+                        )}
+                        {!eventType.active && (
+                          <Badge
+                            variant="secondary"
+                            className="text-xs bg-muted text-muted-foreground"
+                          >
+                            Inactive
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                        <span className="flex items-center gap-1">
+                          <Clock className="h-3.5 w-3.5" />
+                          {formatDuration(eventType.duration)}
+                        </span>
+                        {eventType.location && (
+                          <span className="flex items-center gap-1">
+                            <MapPin className="h-3.5 w-3.5" />
+                            {LOCATION_LABELS[eventType.location] ?? eventType.location}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <div>
+                            <Switch
+                              checked={eventType.active}
+                              onCheckedChange={(checked) =>
+                                onToggle(eventType.id, checked)
+                              }
+                              className="data-[state=checked]:bg-emerald-500"
+                            />
+                          </div>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          {eventType.active ? 'Deactivate' : 'Activate'}
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => onEdit(eventType.id)}
+                    >
+                      <Pencil className="h-4 w-4" />
+                      <span className="sr-only">Edit</span>
+                    </Button>
+
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                        >
+                          <MoreHorizontal className="h-4 w-4" />
+                          <span className="sr-only">More options</span>
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-44">
+                        <DropdownMenuItem onClick={() => onEdit(eventType.id)}>
+                          <Pencil className="mr-2 h-4 w-4" />
+                          Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => onDuplicate(eventType)}
+                        >
+                          <Clone className="mr-2 h-4 w-4" />
+                          Duplicate
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onClick={() => setDeleteOpen(true)}
+                        >
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </div>
+              </CardHeader>
+
+              <CardContent className="pt-2 pb-4">
+                {eventType.description && (
+                  <p className="text-sm text-muted-foreground line-clamp-2 mb-3">
+                    {eventType.description}
+                  </p>
+                )}
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    onClick={handleCopyLink}
+                    className="inline-flex items-center gap-1.5 text-sm text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300 transition-colors group/link"
+                  >
+                    <Link2 className="h-3.5 w-3.5" />
+                    <span className="truncate max-w-[240px]">{bookingUrl}</span>
+                  </button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-6 w-6 text-muted-foreground hover:text-foreground"
+                    onClick={handleCopyLink}
+                  >
+                    <Copy className="h-3 w-3" />
+                    <span className="sr-only">Copy link</span>
+                  </Button>
+                </div>
+              </CardContent>
+            </div>
+          </div>
+        </Card>
+      </motion.div>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete event type?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete &ldquo;{eventType.title}&rdquo; and
+              all associated booking data. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                onDelete(eventType.id);
+                setDeleteOpen(false);
+              }}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+
+// ── Main Component ─────────────────────────────────────────────────────────────
+
+export function EventTypesList() {
+  const queryClient = useQueryClient();
+  const { navigateToEventType, userId } = useAppStore();
+
+  // Fetch event types
+  const {
+    data: eventTypes = [],
+    isLoading,
+    isError,
+  } = useQuery({
+    queryKey: ['event-types', userId],
+    queryFn: () => getEventTypes(userId!),
+    enabled: !!userId,
+  });
+
+  // Toggle active mutation
+  const toggleMutation = useMutation({
+    mutationFn: ({ id, active }: { id: string; active: boolean }) =>
+      updateEventType(id, { active }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['event-types'] });
+      toast.success('Event type updated');
+    },
+    onError: () => {
+      toast.error('Failed to update event type');
+    },
+  });
+
+  // Delete mutation
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => deleteEventType(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['event-types'] });
+      toast.success('Event type deleted');
+    },
+    onError: () => {
+      toast.error('Failed to delete event type');
+    },
+  });
+
+  // Duplicate mutation
+  const duplicateMutation = useMutation({
+    mutationFn: (data: Partial<EventType> & { userId: string }) =>
+      createEventType(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['event-types'] });
+      toast.success('Event type duplicated');
+    },
+    onError: () => {
+      toast.error('Failed to duplicate event type');
+    },
+  });
+
+  const handleToggle = (id: string, active: boolean) => {
+    toggleMutation.mutate({ id, active });
+  };
+
+  const handleDelete = (id: string) => {
+    deleteMutation.mutate(id);
+  };
+
+  const handleDuplicate = (eventType: EventType) => {
+    duplicateMutation.mutate({
+      userId: userId!,
+      title: `${eventType.title} (copy)`,
+      slug: `${eventType.slug}-copy`,
+      description: eventType.description,
+      duration: eventType.duration,
+      color: eventType.color,
+      location: eventType.location,
+      locationUrl: eventType.locationUrl,
+      minNotice: eventType.minNotice,
+      maxBookings: eventType.maxBookings,
+      secret: eventType.secret,
+      active: true,
+    });
+  };
+
+  const sortedEventTypes = [...eventTypes].sort(
+    (a, b) => a.position - b.position
+  );
+
+  return (
+    <div className="w-full max-w-3xl mx-auto">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Event Types</h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Create events to share for people to book on your calendar.
+          </p>
+        </div>
+        <Button
+          onClick={() => navigateToEventType(null)}
+          className="bg-emerald-500 hover:bg-emerald-600 text-white"
+        >
+          <Plus className="mr-2 h-4 w-4" />
+          <span className="hidden sm:inline">New Event Type</span>
+          <span className="sm:hidden">New</span>
+        </Button>
+      </div>
+
+      {/* Content */}
+      {isLoading ? (
+        <EventTypesListSkeleton />
+      ) : isError ? (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="text-center py-16"
+        >
+          <p className="text-destructive font-medium">
+            Failed to load event types
+          </p>
+          <p className="text-sm text-muted-foreground mt-1">
+            Please try again later.
+          </p>
+        </motion.div>
+      ) : sortedEventTypes.length === 0 ? (
+        <EmptyState onCreate={() => navigateToEventType(null)} />
+      ) : (
+        <AnimatePresence mode="popLayout">
+          <div className="space-y-4">
+            {sortedEventTypes.map((eventType) => (
+              <EventTypeCard
+                key={eventType.id}
+                eventType={eventType}
+                onEdit={(id) => navigateToEventType(id)}
+                onDelete={handleDelete}
+                onToggle={handleToggle}
+                onDuplicate={handleDuplicate}
+              />
+            ))}
+          </div>
+        </AnimatePresence>
+      )}
+    </div>
+  );
+}

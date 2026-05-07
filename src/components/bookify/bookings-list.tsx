@@ -1,0 +1,463 @@
+'use client';
+
+import { useState, useEffect, useMemo } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Calendar,
+  Clock,
+  Search,
+  Eye,
+  XCircle,
+  Inbox,
+  CheckCircle2,
+  XCircle as CancelIcon,
+  Timer,
+  FileText,
+} from 'lucide-react';
+import { format, parseISO, isAfter, isBefore } from 'date-fns';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { useAppStore } from '@/lib/store';
+import { getBookings, getEventTypes } from '@/lib/api';
+import type { Booking, EventType } from '@/lib/types';
+
+// ── Helpers ─────────────────────────────────────────────────────────────────
+
+function getInitials(name: string): string {
+  return name
+    .split(' ')
+    .map((n) => n[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2);
+}
+
+function statusConfig(status: string) {
+  switch (status) {
+    case 'confirmed':
+      return {
+        label: 'Confirmed',
+        variant: 'default' as const,
+        className: 'bg-emerald-100 text-emerald-700 border-emerald-200',
+        icon: CheckCircle2,
+      };
+    case 'cancelled':
+      return {
+        label: 'Cancelled',
+        variant: 'destructive' as const,
+        className: 'bg-red-100 text-red-700 border-red-200',
+        icon: CancelIcon,
+      };
+    case 'pending':
+    default:
+      return {
+        label: 'Pending',
+        variant: 'secondary' as const,
+        className: 'bg-amber-100 text-amber-700 border-amber-200',
+        icon: Timer,
+      };
+  }
+}
+
+// ── Booking Card ────────────────────────────────────────────────────────────
+
+function BookingCard({
+  booking,
+  onViewDetails,
+  onCancel,
+}: {
+  booking: Booking;
+  onViewDetails: () => void;
+  onCancel: () => void;
+}) {
+  const status = statusConfig(booking.status);
+  const StatusIcon = status.icon;
+  const isUpcoming = isAfter(parseISO(booking.startTime), new Date());
+  const eventColor = (booking.eventType as EventType | undefined)?.color || '#10B981';
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -8 }}
+      transition={{ duration: 0.2 }}
+    >
+      <Card className="hover:shadow-md transition-shadow cursor-pointer group" onClick={onViewDetails}>
+        <CardContent className="p-4">
+          <div className="flex items-start gap-4">
+            {/* Avatar */}
+            <Avatar className="size-10 shrink-0">
+              <AvatarFallback className="bg-muted text-muted-foreground text-sm font-semibold">
+                {getInitials(booking.inviteeName)}
+              </AvatarFallback>
+            </Avatar>
+
+            {/* Main content */}
+            <div className="flex-1 min-w-0">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold text-foreground truncate">
+                    {booking.inviteeName}
+                  </h3>
+                  <p className="text-xs text-muted-foreground truncate">{booking.inviteeEmail}</p>
+                </div>
+                <Badge variant="outline" className={status.className}>
+                  <StatusIcon className="size-3 mr-1" />
+                  {status.label}
+                </Badge>
+              </div>
+
+              <div className="flex items-center gap-3 mt-2">
+                {/* Event type with color dot */}
+                <div className="flex items-center gap-1.5">
+                  <div
+                    className="size-2 rounded-full shrink-0"
+                    style={{ backgroundColor: eventColor }}
+                  />
+                  <span className="text-xs text-muted-foreground truncate max-w-[120px]">
+                    {(booking.eventType as EventType | undefined)?.title || 'Event'}
+                  </span>
+                </div>
+
+                {/* Date & Time */}
+                <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <Calendar className="size-3" />
+                  {format(parseISO(booking.startTime), 'MMM d')}
+                </div>
+                <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <Clock className="size-3" />
+                  {format(parseISO(booking.startTime), 'h:mm a')}
+                </div>
+              </div>
+
+              {/* Notes preview */}
+              {booking.notes && (
+                <div className="flex items-start gap-1.5 mt-2">
+                  <FileText className="size-3 text-muted-foreground mt-0.5 shrink-0" />
+                  <p className="text-xs text-muted-foreground line-clamp-1">{booking.notes}</p>
+                </div>
+              )}
+            </div>
+
+            {/* Actions */}
+            <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onViewDetails();
+                }}
+              >
+                <Eye className="size-4" />
+              </Button>
+              {isUpcoming && booking.status !== 'cancelled' && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-8 text-destructive hover:text-destructive"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onCancel();
+                  }}
+                >
+                  <XCircle className="size-4" />
+                </Button>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </motion.div>
+  );
+}
+
+// ── Empty State ─────────────────────────────────────────────────────────────
+
+function EmptyState({ tab }: { tab: string }) {
+  const messages: Record<string, { title: string; description: string }> = {
+    upcoming: {
+      title: 'No upcoming bookings',
+      description: 'When someone books a meeting, it will appear here.',
+    },
+    past: {
+      title: 'No past bookings',
+      description: 'Past meetings will appear here once completed.',
+    },
+    cancelled: {
+      title: 'No cancelled bookings',
+      description: 'Cancelled bookings will appear here.',
+    },
+  };
+
+  const msg = messages[tab] || messages.upcoming;
+
+  return (
+    <div className="flex flex-col items-center justify-center py-16 text-center">
+      <div className="size-16 rounded-full bg-muted/50 flex items-center justify-center mb-4">
+        <Inbox className="size-8 text-muted-foreground/50" />
+      </div>
+      <h3 className="text-sm font-semibold text-foreground">{msg.title}</h3>
+      <p className="text-xs text-muted-foreground mt-1 max-w-xs">{msg.description}</p>
+    </div>
+  );
+}
+
+// ── Loading Skeletons ───────────────────────────────────────────────────────
+
+function BookingCardSkeleton() {
+  return (
+    <Card>
+      <CardContent className="p-4">
+        <div className="flex items-start gap-4">
+          <Skeleton className="size-10 rounded-full" />
+          <div className="flex-1 space-y-2">
+            <div className="flex items-center justify-between">
+              <div className="space-y-1.5">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-3 w-40" />
+              </div>
+              <Skeleton className="h-5 w-20 rounded-full" />
+            </div>
+            <div className="flex items-center gap-3">
+              <Skeleton className="h-3 w-16" />
+              <Skeleton className="h-3 w-20" />
+              <Skeleton className="h-3 w-14" />
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// ── Main Bookings List ──────────────────────────────────────────────────────
+
+export default function BookingsList() {
+  const { navigateToBooking, userId } = useAppStore();
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [eventTypes, setEventTypes] = useState<EventType[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState('upcoming');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterEventType, setFilterEventType] = useState<string>('all');
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 10;
+
+  useEffect(() => {
+    if (!userId) return;
+    async function load() {
+      setLoading(true);
+      try {
+        const [allBookings, ets] = await Promise.all([
+          getBookings({ hostId: userId }),
+          getEventTypes(userId),
+        ]);
+        setBookings(allBookings);
+        setEventTypes(ets);
+      } catch {
+        // On error, show empty
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
+  }, [userId]);
+
+  // ── Filtered bookings ──────────────────────────────────────────────────
+  const filteredBookings = useMemo(() => {
+    const now = new Date();
+
+    let result = [...bookings];
+
+    // Filter by tab
+    if (activeTab === 'upcoming') {
+      result = result.filter(
+        (b) => isAfter(parseISO(b.startTime), now) && b.status !== 'cancelled'
+      );
+    } else if (activeTab === 'past') {
+      result = result.filter(
+        (b) => isBefore(parseISO(b.startTime), now) && b.status !== 'cancelled'
+      );
+    } else if (activeTab === 'cancelled') {
+      result = result.filter((b) => b.status === 'cancelled');
+    }
+
+    // Filter by event type
+    if (filterEventType !== 'all') {
+      result = result.filter((b) => b.eventTypeId === filterEventType);
+    }
+
+    // Filter by search
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      result = result.filter(
+        (b) =>
+          b.inviteeName.toLowerCase().includes(q) ||
+          b.inviteeEmail.toLowerCase().includes(q) ||
+          (b.notes && b.notes.toLowerCase().includes(q)) ||
+          ((b.eventType as EventType | undefined)?.title || '').toLowerCase().includes(q)
+      );
+    }
+
+    // Sort by start time (upcoming: soonest first, past: most recent first)
+    if (activeTab === 'upcoming') {
+      result.sort((a, b) => a.startTime.localeCompare(b.startTime));
+    } else {
+      result.sort((a, b) => b.startTime.localeCompare(a.startTime));
+    }
+
+    return result;
+  }, [bookings, activeTab, filterEventType, searchQuery]);
+
+  // ── Pagination ─────────────────────────────────────────────────────────
+  const totalPages = Math.ceil(filteredBookings.length / PAGE_SIZE);
+  const paginatedBookings = filteredBookings.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  // Reset page when filters change
+  useEffect(() => {
+    setPage(1);
+  }, [activeTab, filterEventType, searchQuery]);
+
+  const handleCancelBooking = async (bookingId: string) => {
+    // This would typically show a confirmation dialog
+    // For now, use the store to navigate to booking detail which has cancel functionality
+    navigateToBooking(bookingId);
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* ── Header ─────────────────────────────────────────────────────── */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Bookings</h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Manage your scheduled meetings
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+            <Input
+              placeholder="Search bookings..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9 w-full sm:w-64"
+            />
+          </div>
+          <Select value={filterEventType} onValueChange={setFilterEventType}>
+            <SelectTrigger className="w-full sm:w-44">
+              <SelectValue placeholder="Event type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Events</SelectItem>
+              {eventTypes.map((et) => (
+                <SelectItem key={et.id} value={et.id}>
+                  <div className="flex items-center gap-2">
+                    <div
+                      className="size-2 rounded-full"
+                      style={{ backgroundColor: et.color }}
+                    />
+                    {et.title}
+                  </div>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      {/* ── Tabs ───────────────────────────────────────────────────────── */}
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList>
+          <TabsTrigger value="upcoming" className="gap-1.5">
+            <Timer className="size-3.5" />
+            Upcoming
+            {bookings.filter((b) => isAfter(parseISO(b.startTime), new Date()) && b.status !== 'cancelled').length > 0 && (
+              <Badge variant="secondary" className="ml-1 h-5 min-w-5 text-xs px-1.5">
+                {bookings.filter((b) => isAfter(parseISO(b.startTime), new Date()) && b.status !== 'cancelled').length}
+              </Badge>
+            )}
+          </TabsTrigger>
+          <TabsTrigger value="past" className="gap-1.5">
+            <Calendar className="size-3.5" />
+            Past
+          </TabsTrigger>
+          <TabsTrigger value="cancelled" className="gap-1.5">
+            <XCircle className="size-3.5" />
+            Cancelled
+          </TabsTrigger>
+        </TabsList>
+
+        {['upcoming', 'past', 'cancelled'].map((tab) => (
+          <TabsContent key={tab} value={tab} className="mt-4">
+            {loading ? (
+              <div className="space-y-3">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <BookingCardSkeleton key={i} />
+                ))}
+              </div>
+            ) : paginatedBookings.length === 0 ? (
+              <EmptyState tab={tab} />
+            ) : (
+              <>
+                <AnimatePresence mode="popLayout">
+                  <div className="space-y-3">
+                    {paginatedBookings.map((booking) => (
+                      <BookingCard
+                        key={booking.id}
+                        booking={booking}
+                        onViewDetails={() => navigateToBooking(booking.id)}
+                        onCancel={() => handleCancelBooking(booking.id)}
+                      />
+                    ))}
+                  </div>
+                </AnimatePresence>
+
+                {/* Pagination */}
+                {totalPages > 1 && (
+                  <div className="flex items-center justify-center gap-2 mt-6">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={page === 1}
+                      onClick={() => setPage((p) => p - 1)}
+                    >
+                      Previous
+                    </Button>
+                    <span className="text-sm text-muted-foreground">
+                      Page {page} of {totalPages}
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={page === totalPages}
+                      onClick={() => setPage((p) => p + 1)}
+                    >
+                      Next
+                    </Button>
+                  </div>
+                )}
+              </>
+            )}
+          </TabsContent>
+        ))}
+      </Tabs>
+    </div>
+  );
+}
+
+

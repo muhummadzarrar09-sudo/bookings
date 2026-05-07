@@ -1,0 +1,105 @@
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  slug: string;
+  bio: string | null;
+  avatarUrl: string | null;
+  timezone: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EventType {
+  id: string;
+  title: string;
+  slug: string;
+  description: string | null;
+  duration: number;
+  color: string;
+  active: boolean;
+  position: number;
+  location: string | null;
+  locationUrl: string | null;
+  minNotice: number;
+  maxBookings: number;
+  secret: boolean;
+  userId: string;
+  createdAt: string;
+  updatedAt: string;
+  questions?: BookingQuestion[];
+  _count?: { bookings: number; questions: number };
+}
+
+export interface BookingQuestion {
+  id: string;
+  label: string;
+  type: 'text' | 'textarea' | 'select' | 'phone';
+  required: boolean;
+  options: string | null;
+  position: number;
+  eventTypeId: string;
+}
+
+export interface BookingAnswer {
+  id: string;
+  answer: string;
+  questionId: string;
+  bookingId: string;
+  question?: BookingQuestion;
+}
+
+export interface Availability {
+  id: string;
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  active: boolean;
+  userId: string;
+}
+
+export interface Booking {
+  id: string;
+  inviteeName: string;
+  inviteeEmail: string;
+  startTime: string;
+  endTime: string;
+  status: 'confirmed' | 'cancelled' | 'pending';
+  notes: string | null;
+  timezone: string;
+  createdAt: string;
+  updatedAt: string;
+  eventTypeId: string;
+  hostId: string;
+  eventType?: EventType;
+  answers?: BookingAnswer[];
+}
+
+export interface TimeSlot {
+  startTime: string;
+  endTime: string;
+  available: boolean;
+}
+
+export type AppView =
+  | 'landing'
+  | 'dashboard'
+  | 'event-types'
+  | 'event-type-editor'
+  | 'availability'
+  | 'bookings'
+  | 'booking-detail'
+  | 'booking-page'
+  | 'booking-form'
+  | 'booking-confirmation'
+  | 'settings';
+
+export interface AppState {
+  currentView: AppView;
+  selectedEventTypeId: string | null;
+  selectedBookingId: string | null;
+  bookingEventTypeSlug: string | null;
+  bookingDate: string | null;
+  bookingSlot: TimeSlot | null;
+  sidebarCollapsed: boolean;
+}

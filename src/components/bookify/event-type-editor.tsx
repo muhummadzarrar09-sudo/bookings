@@ -1,0 +1,929 @@
+'use client';
+
+import { useEffect, useCallback } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useForm, useFieldArray, Controller } from 'react-hook-form';
+import { z } from 'zod';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  ArrowLeft,
+  Plus,
+  Trash2,
+  GripVertical,
+  Loader2,
+  Check,
+} from 'lucide-react';
+import { toast } from 'sonner';
+
+import { useAppStore } from '@/lib/store';
+import {
+  getEventType,
+  createEventType,
+  updateEventType,
+  getQuestions,
+  createQuestion,
+  updateQuestion,
+  deleteQuestion,
+} from '@/lib/api';
+import type { EventType, BookingQuestion } from '@/lib/types';
+
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { Separator } from '@/components/ui/separator';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Badge } from '@/components/ui/badge';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from '@/components/ui/card';
+
+// ── Constants ──────────────────────────────────────────────────────────────────
+
+const PRESET_COLORS = [
+  '#10B981',
+  '#F59E0B',
+  '#8B5CF6',
+  '#EF4444',
+  '#3B82F6',
+  '#EC4899',
+  '#14B8A6',
+  '#F97316',
+];
+
+const DURATION_OPTIONS = [15, 30, 45, 60, 90, 120];
+
+const LOCATION_OPTIONS = [
+  { value: 'in-person', label: 'In-person meeting' },
+  { value: 'phone', label: 'Phone call' },
+  { value: 'google-meet', label: 'Google Meet' },
+  { value: 'zoom', label: 'Zoom' },
+  { value: 'microsoft-teams', label: 'Microsoft Teams' },
+  { value: 'custom', label: 'Custom' },
+];
+
+const LOCATIONS_NEEDING_URL = ['google-meet', 'zoom', 'microsoft-teams', 'custom'];
+
+const MIN_NOTICE_OPTIONS = [
+  { value: 0, label: 'No minimum' },
+  { value: 15, label: '15 minutes' },
+  { value: 30, label: '30 minutes' },
+  { value: 60, label: '1 hour' },
+  { value: 120, label: '2 hours' },
+  { value: 240, label: '4 hours' },
+  { value: 480, label: '8 hours' },
+  { value: 720, label: '12 hours' },
+  { value: 1440, label: '1 day' },
+  { value: 2880, label: '2 days' },
+  { value: 10080, label: '7 days' },
+];
+
+const QUESTION_TYPES = [
+  { value: 'text', label: 'Text (one line)' },
+  { value: 'textarea', label: 'Text (multi-line)' },
+  { value: 'select', label: 'Dropdown' },
+  { value: 'phone', label: 'Phone number' },
+];
+
+// ── Schema ─────────────────────────────────────────────────────────────────────
+
+const questionSchema = z.object({
+  id: z.string().optional(), // existing question id
+  label: z.string().min(1, 'Question label is required'),
+  type: z.enum(['text', 'textarea', 'select', 'phone']),
+  required: z.boolean(),
+  options: z.string().optional(), // comma-separated for select type
+});
+
+const eventTypeSchema = z
+  .object({
+    title: z.string().min(1, 'Event title is required').max(100, 'Title is too long'),
+    duration: z.coerce.number().min(1, 'Duration is required'),
+    description: z.string().optional(),
+    location: z.string().optional(),
+    locationUrl: z.string().optional(),
+    color: z.string().min(1, 'Color is required'),
+    slug: z
+      .string()
+      .min(1, 'Slug is required')
+      .max(80, 'Slug is too long')
+      .regex(
+        /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+        'Slug must be lowercase letters, numbers, and hyphens only'
+      ),
+    secret: z.boolean(),
+    minNotice: z.coerce.number(),
+    questions: z.array(questionSchema).optional(),
+  })
+  .refine(
+    (data) => {
+      if (LOCATIONS_NEEDING_URL.includes(data.location ?? '') && !data.locationUrl) {
+        return false;
+      }
+      return true;
+    },
+    {
+      message: 'Location URL is required for this location type',
+      path: ['locationUrl'],
+    }
+  );
+
+type EventTypeFormValues = z.infer<typeof eventTypeSchema>;
+
+// ── Slug generator ─────────────────────────────────────────────────────────────
+
+function titleToSlug(title: string): string {
+  return title
+    .toLowerCase()
+    .trim()
+    .replace(/[^\w\s-]/g, '')
+    .replace(/[\s_]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+// ── Color Picker ───────────────────────────────────────────────────────────────
+
+function ColorPicker({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (color: string) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {PRESET_COLORS.map((color) => (
+        <button
+          key={color}
+          type="button"
+          onClick={() => onChange(color)}
+          className="relative h-9 w-9 rounded-full border-2 transition-all hover:scale-110 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+          style={{
+            backgroundColor: color,
+            borderColor: value === color ? color : 'transparent',
+          }}
+        >
+          {value === color && (
+            <Check className="absolute inset-0 m-auto h-4 w-4 text-white drop-shadow-sm" />
+          )}
+          <span className="sr-only">Color {color}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ── Question Card ──────────────────────────────────────────────────────────────
+
+function QuestionCard({
+  question,
+  index,
+  onRemove,
+  onUpdate,
+}: {
+  question: EventTypeFormValues['questions']![number];
+  index: number;
+  onRemove: () => void;
+  onUpdate: (field: string, value: unknown) => void;
+}) {
+  return (
+    <motion.div
+      layout
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, x: -20 }}
+      transition={{ duration: 0.2 }}
+    >
+      <Card className="border-dashed">
+        <CardContent className="p-4">
+          <div className="flex items-start gap-3">
+            <div className="mt-2.5 cursor-grab text-muted-foreground/50 hover:text-muted-foreground transition-colors">
+              <GripVertical className="h-5 w-5" />
+            </div>
+
+            <div className="flex-1 space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-muted-foreground">
+                    Question Label
+                  </Label>
+                  <Input
+                    value={question.label}
+                    onChange={(e) => onUpdate('label', e.target.value)}
+                    placeholder="e.g., What would you like to discuss?"
+                    className="h-9"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-muted-foreground">
+                    Answer Type
+                  </Label>
+                  <Select
+                    value={question.type}
+                    onValueChange={(val) => onUpdate('type', val)}
+                  >
+                    <SelectTrigger className="h-9 w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {QUESTION_TYPES.map((qt) => (
+                        <SelectItem key={qt.value} value={qt.value}>
+                          {qt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {question.type === 'select' && (
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-muted-foreground">
+                    Options (comma-separated)
+                  </Label>
+                  <Input
+                    value={question.options ?? ''}
+                    onChange={(e) => onUpdate('options', e.target.value)}
+                    placeholder="e.g., Option 1, Option 2, Option 3"
+                    className="h-9"
+                  />
+                </div>
+              )}
+
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Switch
+                    checked={question.required}
+                    onCheckedChange={(checked) =>
+                      onUpdate('required', checked)
+                    }
+                    className="data-[state=checked]:bg-emerald-500"
+                  />
+                  <Label className="text-xs text-muted-foreground">
+                    Required
+                  </Label>
+                </div>
+              </div>
+            </div>
+
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive"
+              onClick={onRemove}
+            >
+              <Trash2 className="h-4 w-4" />
+              <span className="sr-only">Remove question</span>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </motion.div>
+  );
+}
+
+// ── Loading Skeleton ───────────────────────────────────────────────────────────
+
+function EditorSkeleton() {
+  return (
+    <div className="max-w-2xl mx-auto space-y-8">
+      <div className="flex items-center gap-4">
+        <Skeleton className="h-9 w-9 rounded-md" />
+        <Skeleton className="h-7 w-48" />
+      </div>
+      <div className="space-y-6">
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-48" />
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-10 w-64" />
+        <Skeleton className="h-9 w-72" />
+      </div>
+    </div>
+  );
+}
+
+// ── Main Editor Component ──────────────────────────────────────────────────────
+
+export function EventTypeEditor() {
+  const queryClient = useQueryClient();
+  const { selectedEventTypeId, navigateToEventType, setView, userId } = useAppStore();
+
+  const isEditing = !!selectedEventTypeId;
+
+  // Fetch existing event type when editing
+  const {
+    data: existingEventType,
+    isLoading: isLoadingEventType,
+  } = useQuery({
+    queryKey: ['event-type', selectedEventTypeId],
+    queryFn: () => getEventType(selectedEventTypeId!),
+    enabled: isEditing,
+  });
+
+  // Fetch questions for the event type
+  const { data: existingQuestions = [] } = useQuery({
+    queryKey: ['questions', selectedEventTypeId],
+    queryFn: () => getQuestions(selectedEventTypeId!),
+    enabled: isEditing,
+  });
+
+  // Form
+  const form = useForm<EventTypeFormValues>({
+    resolver: zodResolver(eventTypeSchema),
+    defaultValues: {
+      title: '',
+      duration: 30,
+      description: '',
+      location: 'in-person',
+      locationUrl: '',
+      color: PRESET_COLORS[0],
+      slug: '',
+      secret: false,
+      minNotice: 0,
+      questions: [],
+    },
+  });
+
+  const {
+    register,
+    handleSubmit,
+    control,
+    watch,
+    setValue,
+    reset,
+    formState: { errors, isSubmitting },
+  } = form;
+
+  const {
+    fields: questionFields,
+    append: appendQuestion,
+    remove: removeQuestion,
+    update: updateQuestionField,
+  } = useFieldArray({
+    control,
+    name: 'questions',
+  });
+
+  const watchTitle = watch('title');
+  const watchLocation = watch('location');
+  const watchSlug = watch('slug');
+  const watchColor = watch('color');
+
+  // Auto-generate slug from title (only when creating new)
+  const handleTitleChange = useCallback(
+    (title: string) => {
+      if (!isEditing || !existingEventType) {
+        const newSlug = titleToSlug(title);
+        setValue('slug', newSlug, { shouldValidate: true });
+      }
+    },
+    [isEditing, existingEventType, setValue]
+  );
+
+  // Populate form when editing
+  useEffect(() => {
+    if (existingEventType && existingQuestions) {
+      reset({
+        title: existingEventType.title,
+        duration: existingEventType.duration,
+        description: existingEventType.description ?? '',
+        location: existingEventType.location ?? 'in-person',
+        locationUrl: existingEventType.locationUrl ?? '',
+        color: existingEventType.color,
+        slug: existingEventType.slug,
+        secret: existingEventType.secret,
+        minNotice: existingEventType.minNotice,
+        questions: existingQuestions.map((q: BookingQuestion) => ({
+          id: q.id,
+          label: q.label,
+          type: q.type,
+          required: q.required,
+          options: q.options ?? '',
+        })),
+      });
+    }
+  }, [existingEventType, existingQuestions, reset]);
+
+  // Create mutation
+  const createMutation = useMutation({
+    mutationFn: (data: Partial<EventType> & { userId: string }) =>
+      createEventType(data),
+    onSuccess: async (newEventType) => {
+      // Create questions for the new event type
+      const questions = form.getValues('questions') ?? [];
+      for (const q of questions) {
+        try {
+          await createQuestion({
+            eventTypeId: newEventType.id,
+            label: q.label,
+            type: q.type,
+            required: q.required,
+            options: q.type === 'select' ? q.options ?? null : null,
+            position: questions.indexOf(q),
+          });
+        } catch {
+          // Silently continue - questions are supplementary
+        }
+      }
+      queryClient.invalidateQueries({ queryKey: ['event-types'] });
+      toast.success('Event type created successfully');
+      setView('event-types');
+    },
+    onError: () => {
+      toast.error('Failed to create event type');
+    },
+  });
+
+  // Update mutation
+  const updateMutation = useMutation({
+    mutationFn: ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: Partial<EventType>;
+    }) => updateEventType(id, data),
+    onSuccess: async () => {
+      if (selectedEventTypeId) {
+        // Handle question updates
+        const questions = form.getValues('questions') ?? [];
+        const existingQIds = existingQuestions.map((q: BookingQuestion) => q.id);
+
+        // Delete questions that were removed
+        const newQIds = questions.filter((q) => q.id).map((q) => q.id);
+        for (const eqId of existingQIds) {
+          if (!newQIds.includes(eqId)) {
+            try {
+              await deleteQuestion(eqId);
+            } catch {
+              // Continue silently
+            }
+          }
+        }
+
+        // Create or update questions
+        for (let i = 0; i < questions.length; i++) {
+          const q = questions[i];
+          try {
+            if (q.id && existingQIds.includes(q.id)) {
+              await updateQuestion(q.id, {
+                label: q.label,
+                type: q.type,
+                required: q.required,
+                options: q.type === 'select' ? q.options ?? null : null,
+                position: i,
+              });
+            } else {
+              await createQuestion({
+                eventTypeId: selectedEventTypeId,
+                label: q.label,
+                type: q.type,
+                required: q.required,
+                options: q.type === 'select' ? q.options ?? null : null,
+                position: i,
+              });
+            }
+          } catch {
+            // Continue silently
+          }
+        }
+      }
+
+      queryClient.invalidateQueries({ queryKey: ['event-types'] });
+      queryClient.invalidateQueries({ queryKey: ['event-type', selectedEventTypeId] });
+      queryClient.invalidateQueries({ queryKey: ['questions', selectedEventTypeId] });
+      toast.success('Event type updated successfully');
+      setView('event-types');
+    },
+    onError: () => {
+      toast.error('Failed to update event type');
+    },
+  });
+
+  const onSubmit = (data: EventTypeFormValues) => {
+    const payload = {
+      title: data.title,
+      duration: data.duration,
+      description: data.description || null,
+      location: data.location || null,
+      locationUrl: data.locationUrl || null,
+      color: data.color,
+      slug: data.slug,
+      secret: data.secret,
+      minNotice: data.minNotice,
+      maxBookings: 1,
+      active: true,
+    };
+
+    if (isEditing && selectedEventTypeId) {
+      updateMutation.mutate({ id: selectedEventTypeId, data: payload });
+    } else {
+      createMutation.mutate({ ...payload, userId: userId! });
+    }
+  };
+
+  const handleCancel = () => {
+    setView('event-types');
+  };
+
+  const isSaving =
+    isSubmitting || createMutation.isPending || updateMutation.isPending;
+
+  if (isEditing && isLoadingEventType) {
+    return <EditorSkeleton />;
+  }
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, x: 20 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: 0.3 }}
+      className="w-full max-w-2xl mx-auto"
+    >
+      {/* Header */}
+      <div className="flex items-center gap-4 mb-8">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={handleCancel}
+          className="h-9 w-9"
+        >
+          <ArrowLeft className="h-5 w-5" />
+          <span className="sr-only">Back to event types</span>
+        </Button>
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">
+            {isEditing ? 'Edit Event Type' : 'New Event Type'}
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {isEditing
+              ? 'Update your event type details.'
+              : 'Create a new event type for people to book.'}
+          </p>
+        </div>
+      </div>
+
+      {/* Form */}
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+        {/* ── Event Details Section ── */}
+        <section className="space-y-5">
+          <div>
+            <h2 className="text-lg font-semibold text-foreground">
+              Event Details
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Basic information about this event type.
+            </p>
+          </div>
+
+          {/* Title */}
+          <div className="space-y-1.5">
+            <Label htmlFor="title">
+              Event Title <span className="text-destructive">*</span>
+            </Label>
+            <Input
+              id="title"
+              placeholder="e.g., Quick Chat"
+              {...register('title', {
+                onChange: (e) => handleTitleChange(e.target.value),
+              })}
+              className={errors.title ? 'border-destructive' : ''}
+            />
+            {errors.title && (
+              <p className="text-sm text-destructive">{errors.title.message}</p>
+            )}
+          </div>
+
+          {/* Duration */}
+          <div className="space-y-1.5">
+            <Label htmlFor="duration">
+              Duration <span className="text-destructive">*</span>
+            </Label>
+            <Controller
+              name="duration"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  value={String(field.value)}
+                  onValueChange={(val) => field.onChange(Number(val))}
+                >
+                  <SelectTrigger
+                    id="duration"
+                    className={`w-48 ${errors.duration ? 'border-destructive' : ''}`}
+                  >
+                    <SelectValue placeholder="Select duration" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DURATION_OPTIONS.map((d) => (
+                      <SelectItem key={d} value={String(d)}>
+                        {d < 60 ? `${d} min` : d % 60 === 0 ? `${d / 60} hr` : `${Math.floor(d / 60)} hr ${d % 60} min`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+            {errors.duration && (
+              <p className="text-sm text-destructive">
+                {errors.duration.message}
+              </p>
+            )}
+          </div>
+
+          {/* Description */}
+          <div className="space-y-1.5">
+            <Label htmlFor="description">Description</Label>
+            <Textarea
+              id="description"
+              placeholder="Describe what this event is about..."
+              rows={3}
+              {...register('description')}
+              className={errors.description ? 'border-destructive' : ''}
+            />
+            {errors.description && (
+              <p className="text-sm text-destructive">
+                {errors.description.message}
+              </p>
+            )}
+          </div>
+
+          {/* Slug */}
+          <div className="space-y-1.5">
+            <Label htmlFor="slug">
+              URL Slug <span className="text-destructive">*</span>
+            </Label>
+            <div className="flex items-center gap-0">
+              <span className="inline-flex items-center h-9 px-3 rounded-l-md border border-r-0 bg-muted text-sm text-muted-foreground">
+                bookify.com/alex-johnson/
+              </span>
+              <Input
+                id="slug"
+                placeholder="quick-chat"
+                {...register('slug')}
+                className={`rounded-l-none ${errors.slug ? 'border-destructive' : ''}`}
+              />
+            </div>
+            {errors.slug && (
+              <p className="text-sm text-destructive">{errors.slug.message}</p>
+            )}
+          </div>
+
+          {/* Color */}
+          <div className="space-y-2">
+            <Label>
+              Color <span className="text-destructive">*</span>
+            </Label>
+            <Controller
+              name="color"
+              control={control}
+              render={({ field }) => (
+                <ColorPicker
+                  value={field.value}
+                  onChange={field.onChange}
+                />
+              )}
+            />
+            {errors.color && (
+              <p className="text-sm text-destructive">{errors.color.message}</p>
+            )}
+          </div>
+        </section>
+
+        <Separator />
+
+        {/* ── Location Section ── */}
+        <section className="space-y-5">
+          <div>
+            <h2 className="text-lg font-semibold text-foreground">Location</h2>
+            <p className="text-sm text-muted-foreground">
+              Where will this event take place?
+            </p>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="location">Location Type</Label>
+            <Controller
+              name="location"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  value={field.value ?? 'in-person'}
+                  onValueChange={field.onChange}
+                >
+                  <SelectTrigger id="location" className="w-full sm:w-64">
+                    <SelectValue placeholder="Select location" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {LOCATION_OPTIONS.map((loc) => (
+                      <SelectItem key={loc.value} value={loc.value}>
+                        {loc.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          </div>
+
+          {/* Location URL (conditional) */}
+          <AnimatePresence>
+            {LOCATIONS_NEEDING_URL.includes(watchLocation ?? '') && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.2 }}
+                className="overflow-hidden"
+              >
+                <div className="space-y-1.5">
+                  <Label htmlFor="locationUrl">
+                    Location URL <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    id="locationUrl"
+                    placeholder="https://meet.google.com/abc-defg-hij"
+                    {...register('locationUrl')}
+                    className={errors.locationUrl ? 'border-destructive' : ''}
+                  />
+                  {errors.locationUrl && (
+                    <p className="text-sm text-destructive">
+                      {errors.locationUrl.message}
+                    </p>
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </section>
+
+        <Separator />
+
+        {/* ── Scheduling Settings ── */}
+        <section className="space-y-5">
+          <div>
+            <h2 className="text-lg font-semibold text-foreground">
+              Scheduling Settings
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Control when people can book this event.
+            </p>
+          </div>
+
+          {/* Minimum Scheduling Notice */}
+          <div className="space-y-1.5">
+            <Label htmlFor="minNotice">Minimum Scheduling Notice</Label>
+            <Controller
+              name="minNotice"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  value={String(field.value)}
+                  onValueChange={(val) => field.onChange(Number(val))}
+                >
+                  <SelectTrigger id="minNotice" className="w-full sm:w-64">
+                    <SelectValue placeholder="Select minimum notice" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {MIN_NOTICE_OPTIONS.map((opt) => (
+                      <SelectItem key={opt.value} value={String(opt.value)}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          </div>
+
+          {/* Secret Event Toggle */}
+          <div className="flex items-center justify-between rounded-lg border p-4">
+            <div className="space-y-0.5">
+              <Label className="text-base">Secret Event</Label>
+              <p className="text-sm text-muted-foreground">
+                This event type won&apos;t appear on your public booking page.
+              </p>
+            </div>
+            <Controller
+              name="secret"
+              control={control}
+              render={({ field }) => (
+                <Switch
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                  className="data-[state=checked]:bg-emerald-500"
+                />
+              )}
+            />
+          </div>
+        </section>
+
+        <Separator />
+
+        {/* ── Booking Questions Section ── */}
+        <section className="space-y-5">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-semibold text-foreground">
+                Booking Questions
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Add custom questions for invitees when they book.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                appendQuestion({
+                  label: '',
+                  type: 'text',
+                  required: false,
+                  options: '',
+                })
+              }
+              className="text-emerald-600 border-emerald-200 hover:bg-emerald-50 dark:text-emerald-400 dark:border-emerald-800 dark:hover:bg-emerald-950/30"
+            >
+              <Plus className="mr-1.5 h-3.5 w-3.5" />
+              Add Question
+            </Button>
+          </div>
+
+          <AnimatePresence>
+            {questionFields.length > 0 ? (
+              <div className="space-y-3">
+                {questionFields.map((field, index) => (
+                  <QuestionCard
+                    key={field.id}
+                    question={form.getValues(`questions.${index}`)}
+                    index={index}
+                    onRemove={() => removeQuestion(index)}
+                    onUpdate={(fieldName, value) => {
+                      const current = form.getValues(`questions.${index}`);
+                      updateQuestionField(index, {
+                        ...current,
+                        [fieldName]: value,
+                      });
+                    }}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-8 rounded-lg border border-dashed">
+                <p className="text-sm text-muted-foreground">
+                  No custom questions yet. Add questions to collect more
+                  information from invitees.
+                </p>
+              </div>
+            )}
+          </AnimatePresence>
+        </section>
+
+        <Separator />
+
+        {/* ── Action Buttons ── */}
+        <div className="flex items-center justify-end gap-3 pb-8">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleCancel}
+            disabled={isSaving}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            disabled={isSaving}
+            className="bg-emerald-500 hover:bg-emerald-600 text-white min-w-[120px]"
+          >
+            {isSaving ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Saving...
+              </>
+            ) : isEditing ? (
+              'Save Changes'
+            ) : (
+              'Create Event Type'
+            )}
+          </Button>
+        </div>
+      </form>
+    </motion.div>
+  );
+}

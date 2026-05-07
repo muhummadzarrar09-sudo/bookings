@@ -1,0 +1,117 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String
+  slug          String    @unique
+  bio           String?
+  avatarUrl     String?
+  timezone      String    @default("America/New_York")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  eventTypes    EventType[]
+  availabilities Availability[]
+  hostBookings  Booking[]  @relation("HostBookings")
+}
+
+model EventType {
+  id            String    @id @default(cuid())
+  title         String
+  slug          String
+  description   String?
+  duration      Int       @default(30)
+  color         String    @default("#4F46E5")
+  active        Boolean   @default(true)
+  position      Int       @default(0)
+  location      String?   @default("In-person meeting")
+  locationUrl   String?
+  minNotice     Int       @default(1440) // minimum notice in minutes (default 24h)
+  maxBookings   Int       @default(1) // max bookings per slot
+  secret        Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  questions     BookingQuestion[]
+  bookings      Booking[]
+
+  @@unique([userId, slug])
+}
+
+model BookingQuestion {
+  id            String    @id @default(cuid())
+  label         String
+  type          String    @default("text") // text, textarea, select, phone
+  required      Boolean   @default(false)
+  options       String?   // comma-separated for select type
+  position      Int       @default(0)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  eventTypeId   String
+  eventType     EventType @relation(fields: [eventTypeId], references: [id], onDelete: Cascade)
+
+  answers       BookingAnswer[]
+}
+
+model BookingAnswer {
+  id            String    @id @default(cuid())
+  answer        String
+
+  questionId    String
+  question      BookingQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  bookingId     String
+  booking       Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+}
+
+model Availability {
+  id            String    @id @default(cuid())
+  dayOfWeek     Int       // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
+  startTime     String    // "09:00"
+  endTime       String    // "17:00"
+  active        Boolean   @default(true)
+
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dayOfWeek, startTime, endTime])
+}
+
+model Booking {
+  id            String    @id @default(cuid())
+  inviteeName   String
+  inviteeEmail  String
+  startTime     DateTime
+  endTime       DateTime
+  status        String    @default("confirmed") // confirmed, cancelled, pending
+  notes         String?
+  timezone      String
+  utmSource     String?
+  utmMedium     String?
+  utmCampaign   String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  eventTypeId   String
+  eventType     EventType @relation(fields: [eventTypeId], references: [id], onDelete: Cascade)
+
+  hostId        String
+  host          User      @relation("HostBookings", fields: [hostId], references: [id], onDelete: Cascade)
+
+  answers       BookingAnswer[]
+}

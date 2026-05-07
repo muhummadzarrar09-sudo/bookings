@@ -1,0 +1,142 @@
+import type { User, EventType, Availability, Booking, TimeSlot, BookingQuestion } from './types';
+
+const API_BASE = '/api';
+
+async function fetchAPI<T>(endpoint: string, options?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_BASE}${endpoint}`, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options,
+  });
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({ error: 'Request failed' }));
+    throw new Error(error.error || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+// ── Users ──────────────────────────────────────────────────────────────────────
+
+export const getUser = (id: string) =>
+  fetchAPI<User>(`/users?id=${id}`);
+
+export const getUserBySlug = (slug: string) =>
+  fetchAPI<User>(`/users?slug=${slug}`);
+
+export const updateUser = (id: string, data: Partial<User>) =>
+  fetchAPI<User>(`/users`, {
+    method: 'PUT',
+    body: JSON.stringify({ id, ...data }),
+  });
+
+// ── Event Types ────────────────────────────────────────────────────────────────
+
+export const getEventTypes = (userId: string) =>
+  fetchAPI<EventType[]>(`/event-types?userId=${userId}`);
+
+export const getEventType = (id: string) =>
+  fetchAPI<EventType>(`/event-types/${id}`);
+
+export const createEventType = (data: Partial<EventType> & { userId: string }) =>
+  fetchAPI<EventType>('/event-types', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+
+export const updateEventType = (id: string, data: Partial<EventType>) =>
+  fetchAPI<EventType>(`/event-types/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
+
+export const deleteEventType = (id: string) =>
+  fetchAPI<void>(`/event-types/${id}`, { method: 'DELETE' });
+
+// ── Availability ───────────────────────────────────────────────────────────────
+
+export const getAvailability = (userId: string) =>
+  fetchAPI<Availability[]>(`/availability?userId=${userId}`);
+
+export const updateAvailability = (userId: string, schedule: Partial<Availability>[]) =>
+  fetchAPI<Availability[]>('/availability', {
+    method: 'PUT',
+    body: JSON.stringify({ userId, schedule }),
+  });
+
+// ── Bookings ───────────────────────────────────────────────────────────────────
+
+export const getBookings = (params: {
+  hostId: string;
+  status?: string;
+  eventTypeId?: string;
+  dateFrom?: string;
+  dateTo?: string;
+}) => {
+  const query = new URLSearchParams({ hostId: params.hostId });
+  if (params.status) query.set('status', params.status);
+  if (params.eventTypeId) query.set('eventTypeId', params.eventTypeId);
+  if (params.dateFrom) query.set('dateFrom', params.dateFrom);
+  if (params.dateTo) query.set('dateTo', params.dateTo);
+  return fetchAPI<Booking[]>(`/bookings?${query}`);
+};
+
+export const getBooking = (id: string) =>
+  fetchAPI<Booking>(`/bookings/${id}`);
+
+export const createBooking = (data: {
+  eventTypeId: string;
+  hostId: string;
+  inviteeName: string;
+  inviteeEmail: string;
+  startTime: string;
+  endTime: string;
+  timezone: string;
+  notes?: string;
+  answers?: { questionId: string; answer: string }[];
+}) =>
+  fetchAPI<Booking>('/bookings', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+
+export const cancelBooking = (id: string) =>
+  fetchAPI<Booking>(`/bookings/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status: 'cancelled' }),
+  });
+
+export const deleteBooking = (id: string) =>
+  fetchAPI<void>(`/bookings/${id}`, { method: 'DELETE' });
+
+// ── Time Slots ─────────────────────────────────────────────────────────────────
+
+export const getAvailableSlots = (eventTypeId: string, date: string, userId: string) =>
+  fetchAPI<TimeSlot[]>(
+    `/slots?eventTypeId=${eventTypeId}&date=${date}&userId=${userId}`,
+  );
+
+// ── Questions ──────────────────────────────────────────────────────────────────
+
+export const getQuestions = (eventTypeId: string) =>
+  fetchAPI<BookingQuestion[]>(`/questions?eventTypeId=${eventTypeId}`);
+
+export const createQuestion = (data: Partial<BookingQuestion> & { eventTypeId: string }) =>
+  fetchAPI<BookingQuestion>('/questions', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+
+export const updateQuestion = (id: string, data: Partial<BookingQuestion>) =>
+  fetchAPI<BookingQuestion>('/questions', {
+    method: 'PUT',
+    body: JSON.stringify({ id, ...data }),
+  });
+
+export const deleteQuestion = (id: string) =>
+  fetchAPI<void>('/questions', {
+    method: 'DELETE',
+    body: JSON.stringify({ id }),
+  });
+
+// ── Seed ───────────────────────────────────────────────────────────────────────
+
+export const seedDatabase = () => fetchAPI<User>('/seed');
