@@ -104,6 +104,12 @@ export const cancelBooking = (id: string) =>
     body: JSON.stringify({ status: 'cancelled' }),
   });
 
+export const rescheduleBooking = (id: string, data: { startTime: string; endTime: string; timezone?: string }) =>
+  fetchAPI<Booking>(`/bookings/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
+
 export const deleteBooking = (id: string) =>
   fetchAPI<void>(`/bookings/${id}`, { method: 'DELETE' });
 

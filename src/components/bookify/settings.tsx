@@ -243,7 +243,8 @@ export function Settings({ userId }: SettingsProps) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
           >
-            <Card>
+            <Card className="relative overflow-hidden">
+              <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-emerald-400 to-teal-500" />
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg">
                   <User className="size-5 text-emerald-600" />
@@ -256,7 +257,7 @@ export function Settings({ userId }: SettingsProps) {
               <CardContent className="space-y-6">
                 {/* Avatar */}
                 <div className="flex items-center gap-4">
-                  <Avatar className="size-20 border-2 border-emerald-200 shadow-sm">
+                  <Avatar className="size-20 border-2 border-emerald-200 shadow-sm shadow-emerald-100">
                     <AvatarImage src={userData?.avatarUrl || undefined} alt={userData?.name} />
                     <AvatarFallback className="bg-emerald-100 text-emerald-700 text-2xl font-bold">
                       {userInitial}
@@ -352,7 +353,8 @@ export function Settings({ userId }: SettingsProps) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.15 }}
           >
-            <Card>
+            <Card className="relative overflow-hidden">
+              <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-emerald-400 to-teal-500" />
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg">
                   <Globe className="size-5 text-emerald-600" />
@@ -404,7 +406,7 @@ export function Settings({ userId }: SettingsProps) {
             <Button
               type="submit"
               disabled={saving}
-              className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
+              className="gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-md shadow-emerald-200 hover:shadow-lg transition-all duration-200"
             >
               {saving ? (
                 <Loader2 className="size-4 animate-spin" />
@@ -421,7 +423,8 @@ export function Settings({ userId }: SettingsProps) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.25 }}
           >
-            <Card className="border-red-200 dark:border-red-900/50">
+            <Card className="border-red-200 dark:border-red-900/50 relative overflow-hidden">
+              <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-red-500 to-rose-600" />
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg text-red-600">
                   <AlertTriangle className="size-5" />

@@ -121,7 +121,7 @@ function EmptyState({ onCreate }: { onCreate: () => void }) {
       transition={{ duration: 0.4 }}
       className="flex flex-col items-center justify-center py-20 text-center"
     >
-      <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/40">
+      <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/40 animate-float">
         <CalendarPlus className="h-10 w-10 text-emerald-500" />
       </div>
       <h3 className="text-xl font-semibold text-foreground mb-2">
@@ -184,11 +184,11 @@ function EventTypeCard({
         exit={{ opacity: 0, y: -12 }}
         transition={{ duration: 0.25 }}
       >
-        <Card className="overflow-hidden group transition-shadow hover:shadow-md">
+        <Card className="overflow-hidden group transition-all duration-200 hover:shadow-lg hover:shadow-emerald-500/5 border border-transparent hover:border-emerald-200/50">
           <div className="flex items-stretch">
             {/* Gradient color indicator */}
             <div
-              className="w-1.5 shrink-0 rounded-l-xl"
+              className="w-1.5 shrink-0 rounded-l-xl transition-all duration-200 group-hover:w-2"
               style={{
                 background: `linear-gradient(to bottom, ${eventType.color}, ${eventType.color}90, ${eventType.color}40)`,
               }}
@@ -198,7 +198,7 @@ function EventTypeCard({
               <CardHeader className="pb-0">
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-start gap-3 min-w-0 flex-1">
-                    <div className="mt-1 cursor-grab text-muted-foreground/40 hover:text-muted-foreground transition-colors hidden sm:block">
+                    <div className="mt-1 cursor-grab text-muted-foreground/20 hover:text-muted-foreground/60 transition-all duration-200 hidden sm:block hover:scale-110">
                       <GripVertical className="h-5 w-5" />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -274,7 +274,7 @@ function EventTypeCard({
                               onCheckedChange={(checked) =>
                                 onToggle(eventType.id, checked)
                               }
-                              className="data-[state=checked]:bg-emerald-500"
+                              className="data-[state=checked]:bg-emerald-500 transition-transform duration-200"
                             />
                           </div>
                         </TooltipTrigger>

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { AppView, TimeSlot } from './types';
+import type { AppView, TimeSlot, Notification } from './types';
 
 interface AppStore {
   currentView: AppView;
@@ -10,6 +10,7 @@ interface AppStore {
   bookingSlot: TimeSlot | null;
   sidebarCollapsed: boolean;
   userId: string | null;
+  notifications: Notification[];
 
   setView: (view: AppView) => void;
   setSelectedEventTypeId: (id: string | null) => void;
@@ -22,6 +23,10 @@ interface AppStore {
   navigateToEventType: (id: string | null) => void;
   navigateToBooking: (id: string) => void;
   navigateToBookingPage: (slug: string) => void;
+  markAsRead: (id: string) => void;
+  markAllAsRead: () => void;
+  addNotification: (notification: Notification) => void;
+  setNotifications: (notifications: Notification[]) => void;
 }
 
 export const useAppStore = create<AppStore>((set) => ({
@@ -33,6 +38,7 @@ export const useAppStore = create<AppStore>((set) => ({
   bookingSlot: null,
   sidebarCollapsed: false,
   userId: null,
+  notifications: [],
 
   setView: (view) => set({ currentView: view }),
 
@@ -58,4 +64,23 @@ export const useAppStore = create<AppStore>((set) => ({
 
   navigateToBookingPage: (slug) =>
     set({ bookingEventTypeSlug: slug, currentView: 'booking-page' }),
+
+  markAsRead: (id) =>
+    set((state) => ({
+      notifications: state.notifications.map((n) =>
+        n.id === id ? { ...n, read: true } : n
+      ),
+    })),
+
+  markAllAsRead: () =>
+    set((state) => ({
+      notifications: state.notifications.map((n) => ({ ...n, read: true })),
+    })),
+
+  addNotification: (notification) =>
+    set((state) => ({
+      notifications: [notification, ...state.notifications],
+    })),
+
+  setNotifications: (notifications) => set({ notifications }),
 }));

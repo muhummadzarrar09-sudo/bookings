@@ -16,6 +16,9 @@ import BookingPage from '@/components/bookify/booking-page';
 import BookingConfirmation from '@/components/bookify/booking-confirmation';
 import { Settings } from '@/components/bookify/settings';
 import { IntegrationsPanel } from '@/components/bookify/integrations-panel';
+import { AnalyticsDashboard } from '@/components/bookify/analytics-dashboard';
+import { NotificationsPage } from '@/components/bookify/notifications-page';
+import { TeamMembers } from '@/components/bookify/team-members';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
 export default function Home() {
@@ -54,8 +57,14 @@ export default function Home() {
         return <EventTypeEditor />;
       case 'availability':
         return userId ? <AvailabilityEditor userId={userId} /> : null;
+      case 'analytics':
+        return <AnalyticsDashboard />;
       case 'integrations':
         return <IntegrationsPanel />;
+      case 'team':
+        return <TeamMembers />;
+      case 'notifications':
+        return <NotificationsPage />;
       case 'bookings':
         return <BookingsList />;
       case 'booking-detail':

@@ -63,7 +63,7 @@ export async function GET(
   }
 }
 
-// PATCH /api/bookings/[id] — Update booking status
+// PATCH /api/bookings/[id] — Update booking status or reschedule
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -71,21 +71,25 @@ export async function PATCH(
   try {
     const { id } = await params
     const body = await request.json()
-    const { status } = body
+    const { status, startTime, endTime, timezone } = body
 
-    if (!status) {
+    // Support both status-only updates and rescheduling
+    const isReschedule = startTime && endTime
+    if (!status && !isReschedule) {
       return NextResponse.json(
-        { error: 'status is required' },
+        { error: 'status or startTime/endTime is required' },
         { status: 400 }
       )
     }
 
-    const validStatuses = ['confirmed', 'cancelled', 'pending']
-    if (!validStatuses.includes(status)) {
-      return NextResponse.json(
-        { error: `status must be one of: ${validStatuses.join(', ')}` },
-        { status: 400 }
-      )
+    if (status) {
+      const validStatuses = ['confirmed', 'cancelled', 'pending']
+      if (!validStatuses.includes(status)) {
+        return NextResponse.json(
+          { error: `status must be one of: ${validStatuses.join(', ')}` },
+          { status: 400 }
+        )
+      }
     }
 
     const existing = await db.booking.findUnique({ where: { id } })
@@ -97,9 +101,23 @@ export async function PATCH(
       )
     }
 
+    // Build update data
+    const updateData: Record<string, unknown> = {}
+    if (status) updateData.status = status
+
+    if (isReschedule) {
+      updateData.startTime = new Date(startTime)
+      updateData.endTime = new Date(endTime)
+      if (timezone) updateData.timezone = timezone
+      // Auto-confirm pending bookings when rescheduling
+      if (existing.status === 'pending') {
+        updateData.status = 'confirmed'
+      }
+    }
+
     const booking = await db.booking.update({
       where: { id },
-      data: { status },
+      data: updateData,
       include: {
         eventType: {
           select: {
@@ -108,6 +126,8 @@ export async function PATCH(
             slug: true,
             duration: true,
             color: true,
+            location: true,
+            locationUrl: true,
           },
         },
         answers: {
@@ -119,6 +139,15 @@ export async function PATCH(
                 type: true,
               },
             },
+          },
+        },
+        host: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            slug: true,
+            timezone: true,
           },
         },
       },

@@ -94,7 +94,7 @@ function BookingCard({
       exit={{ opacity: 0, y: -8 }}
       transition={{ duration: 0.2 }}
     >
-      <Card className="hover:shadow-md transition-shadow cursor-pointer group" onClick={onViewDetails}>
+      <Card className="hover:shadow-md transition-all duration-200 cursor-pointer group border-l-[3px] hover:-translate-y-0.5" onClick={onViewDetails} style={{ borderLeftColor: eventColor }}>
         <CardContent className="p-4">
           <div className="flex items-start gap-4">
             {/* Avatar */}
@@ -355,7 +355,7 @@ export default function BookingsList() {
               placeholder="Search bookings..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 w-full sm:w-64"
+              className="pl-9 w-full sm:w-64 transition-all duration-200 focus:w-72"
             />
           </div>
           <Select value={filterEventType} onValueChange={setFilterEventType}>
@@ -435,6 +435,7 @@ export default function BookingsList() {
                       size="sm"
                       disabled={page === 1}
                       onClick={() => setPage((p) => p - 1)}
+                      className="transition-all duration-200 hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-700 disabled:opacity-50"
                     >
                       Previous
                     </Button>
@@ -446,6 +447,7 @@ export default function BookingsList() {
                       size="sm"
                       disabled={page === totalPages}
                       onClick={() => setPage((p) => p + 1)}
+                      className="transition-all duration-200 hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-700 disabled:opacity-50"
                     >
                       Next
                     </Button>

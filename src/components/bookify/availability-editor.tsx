@@ -345,8 +345,8 @@ export function AvailabilityEditor({ userId }: AvailabilityEditorProps) {
             transition={{ delay: dayIndex * 0.04 }}
           >
             <Card
-              className={`transition-colors duration-200 ${
-                !day.enabled ? 'border-dashed opacity-50' : ''
+              className={`transition-all duration-200 ${
+                !day.enabled ? 'border-dashed opacity-50' : 'border-emerald-100 hover:shadow-md hover:border-emerald-200'
               }`}
             >
               <CardContent className="p-4">
@@ -357,7 +357,7 @@ export function AvailabilityEditor({ userId }: AvailabilityEditorProps) {
                       <Switch
                         checked={day.enabled}
                         onCheckedChange={() => toggleDay(day.dayOfWeek)}
-                        className="data-[state=checked]:bg-emerald-500"
+                        className="data-[state=checked]:bg-emerald-500 transition-all duration-200"
                       />
                       <span
                         className={`text-sm font-semibold ${
@@ -393,7 +393,7 @@ export function AvailabilityEditor({ userId }: AvailabilityEditorProps) {
                                 >
                                   <SelectTrigger
                                     size="sm"
-                                    className={`w-[110px] font-mono text-xs ${
+                                    className={`w-[110px] font-mono text-xs transition-colors duration-200 focus:ring-1 focus:ring-emerald-300 ${
                                       hasError ? 'border-red-400 ring-1 ring-red-200' : ''
                                     }`}
                                   >
@@ -419,7 +419,7 @@ export function AvailabilityEditor({ userId }: AvailabilityEditorProps) {
                                 >
                                   <SelectTrigger
                                     size="sm"
-                                    className={`w-[110px] font-mono text-xs ${
+                                    className={`w-[110px] font-mono text-xs transition-colors duration-200 focus:ring-1 focus:ring-emerald-300 ${
                                       hasError ? 'border-red-400 ring-1 ring-red-200' : ''
                                     }`}
                                   >

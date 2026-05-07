@@ -17,6 +17,7 @@ import {
   Video,
   Phone,
   History,
+  RefreshCw,
 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { Button } from '@/components/ui/button';
@@ -40,6 +41,7 @@ import { useAppStore } from '@/lib/store';
 import { getBooking, cancelBooking, getEventType } from '@/lib/api';
 import type { Booking, EventType, BookingAnswer } from '@/lib/types';
 import { toast } from 'sonner';
+import { RescheduleDialog } from '@/components/bookify/reschedule-dialog';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -91,19 +93,27 @@ function TimelineItem({
   label,
   timestamp,
   isFirst,
+  icon: Icon,
+  dotColor,
 }: {
   label: string;
   timestamp: string;
   isFirst?: boolean;
+  icon?: React.ElementType;
+  dotColor?: string;
 }) {
+  const dotClass = dotColor || (isFirst ? 'bg-emerald-500' : 'bg-muted-foreground/30');
   return (
     <div className="flex gap-3">
       <div className="flex flex-col items-center">
-        <div className={`size-2.5 rounded-full ${isFirst ? 'bg-emerald-500' : 'bg-muted-foreground/30'} mt-1.5`} />
+        <div className={`size-2.5 rounded-full ${dotClass} mt-1.5`} />
         <div className="w-px flex-1 bg-border min-h-4" />
       </div>
       <div className="pb-4">
-        <p className="text-sm font-medium text-foreground">{label}</p>
+        <div className="flex items-center gap-1.5">
+          {Icon && <Icon className="size-3.5 text-muted-foreground" />}
+          <p className="text-sm font-medium text-foreground">{label}</p>
+        </div>
         <p className="text-xs text-muted-foreground">
           {format(parseISO(timestamp), 'MMM d, yyyy \'at\' h:mm a')}
         </p>
@@ -120,6 +130,8 @@ export default function BookingDetail() {
   const [eventType, setEventType] = useState<EventType | null>(null);
   const [loading, setLoading] = useState(true);
   const [cancelling, setCancelling] = useState(false);
+  const [rescheduleOpen, setRescheduleOpen] = useState(false);
+  const [rescheduledAt, setRescheduledAt] = useState<string | null>(null);
 
   useEffect(() => {
     if (!selectedBookingId) return;
@@ -162,7 +174,24 @@ export default function BookingDetail() {
   };
 
   const handleReschedule = () => {
-    toast.info('Rescheduling feature coming soon!');
+    setRescheduleOpen(true);
+  };
+
+  const handleRescheduled = (updatedBooking: Booking) => {
+    setBooking(updatedBooking);
+    setRescheduledAt(new Date().toISOString());
+    // Add a rescheduled notification
+    const { addNotification } = useAppStore.getState();
+    addNotification({
+      id: `reschedule-${updatedBooking.id}-${Date.now()}`,
+      type: 'booking_rescheduled',
+      title: 'Booking Rescheduled',
+      description: `${updatedBooking.inviteeName}'s booking has been rescheduled to ${format(parseISO(updatedBooking.startTime), 'MMM d \'at\' h:mm a')}`,
+      timestamp: new Date().toISOString(),
+      read: false,
+      bookingId: updatedBooking.id,
+      eventTypeId: updatedBooking.eventTypeId,
+    });
   };
 
   // ── Loading state ───────────────────────────────────────────────────────
@@ -390,6 +419,15 @@ export default function BookingDetail() {
                 </Button>
               )}
             </div>
+
+            {/* Reschedule Dialog */}
+            <RescheduleDialog
+              booking={booking}
+              eventType={eventType}
+              open={rescheduleOpen}
+              onOpenChange={setRescheduleOpen}
+              onRescheduled={handleRescheduled}
+            />
           </CardContent>
         </Card>
       </motion.div>
@@ -415,6 +453,16 @@ export default function BookingDetail() {
                 isFirst
               />
 
+              {/* Rescheduled event */}
+              {rescheduledAt && (
+                <TimelineItem
+                  label="Rescheduled"
+                  timestamp={rescheduledAt}
+                  icon={RefreshCw}
+                  dotColor="bg-amber-500"
+                />
+              )}
+
               {/* Status change events */}
               {booking.status === 'cancelled' && (
                 <TimelineItem
@@ -423,7 +471,7 @@ export default function BookingDetail() {
                 />
               )}
 
-              {booking.status === 'confirmed' && booking.updatedAt !== booking.createdAt && (
+              {booking.status === 'confirmed' && booking.updatedAt !== booking.createdAt && !rescheduledAt && (
                 <TimelineItem
                   label="Booking confirmed"
                   timestamp={booking.updatedAt}
@@ -431,7 +479,7 @@ export default function BookingDetail() {
               )}
 
               {/* Last updated */}
-              {booking.updatedAt !== booking.createdAt && booking.status !== 'cancelled' && (
+              {booking.updatedAt !== booking.createdAt && booking.status !== 'cancelled' && !rescheduledAt && (
                 <TimelineItem
                   label="Last updated"
                   timestamp={booking.updatedAt}

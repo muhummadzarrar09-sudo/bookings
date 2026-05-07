@@ -87,13 +87,27 @@ export type AppView =
   | 'event-types'
   | 'event-type-editor'
   | 'availability'
+  | 'analytics'
   | 'integrations'
+  | 'team'
   | 'bookings'
   | 'booking-detail'
   | 'booking-page'
   | 'booking-form'
   | 'booking-confirmation'
+  | 'notifications'
   | 'settings';
+
+export interface Notification {
+  id: string;
+  type: 'booking_created' | 'booking_confirmed' | 'booking_cancelled' | 'booking_rescheduled';
+  title: string;
+  description: string;
+  timestamp: string;
+  read: boolean;
+  bookingId?: string;
+  eventTypeId?: string;
+}
 
 export interface AppState {
   currentView: AppView;

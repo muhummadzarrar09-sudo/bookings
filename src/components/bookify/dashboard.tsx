@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { format, isThisWeek, isToday, isTomorrow, parseISO } from 'date-fns';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAppStore } from '@/lib/store';
 import { getEventTypes, getBookings, getUser, seedDatabase } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -47,6 +47,26 @@ const item = {
 
 // ── Stat Card ────────────────────────────────────────────────────────────────
 
+function useAnimatedCounter(target: number, duration = 1200) {
+  const [count, setCount] = useState(0);
+
+  useEffect(() => {
+    const startTime = performance.now();
+    const startVal = 0;
+    const step = (now: number) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const eased = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
+      const current = Math.round(startVal + (target - startVal) * eased);
+      setCount(current);
+      if (progress < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }, [target, duration]);
+
+  return count;
+}
+
 function StatCard({
   title,
   value,
@@ -60,18 +80,20 @@ function StatCard({
   subtitle: string;
   color: string;
 }) {
+  const animatedValue = useAnimatedCounter(value);
   return (
     <motion.div variants={item}>
-      <Card className="relative overflow-hidden border-0 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
-        <CardContent className="p-5">
+      <Card className="relative overflow-hidden border-0 bg-white/80 backdrop-blur-sm shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+        <div className="absolute inset-0 opacity-[0.04]" style={{ background: `radial-gradient(circle at top right, ${color}, transparent 70%)` }} />
+        <CardContent className="relative p-5">
           <div className="flex items-start justify-between">
             <div>
               <p className="text-sm font-medium text-muted-foreground">{title}</p>
-              <p className="mt-1 text-3xl font-bold tracking-tight">{value}</p>
+              <p className="mt-1 text-3xl font-bold tracking-tight">{animatedValue}</p>
               <p className="mt-1 text-xs text-muted-foreground">{subtitle}</p>
             </div>
             <div
-              className="flex size-11 shrink-0 items-center justify-center rounded-xl"
+              className="flex size-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-110"
               style={{ backgroundColor: `${color}15`, color }}
             >
               <Icon className="size-5" />
@@ -136,7 +158,7 @@ function BookingRow({ booking, onClick }: { booking: Booking; onClick: () => voi
     <motion.button
       variants={item}
       onClick={onClick}
-      className="group flex w-full items-center gap-4 rounded-xl p-3.5 text-left transition-colors hover:bg-muted/60"
+      className="group flex w-full items-center gap-4 rounded-xl p-3.5 text-left transition-all duration-200 hover:bg-muted/60 hover:-translate-y-0.5 hover:shadow-sm"
     >
       {/* Date block */}
       <div className="flex w-14 shrink-0 flex-col items-center rounded-lg bg-muted/50 py-2">
@@ -237,11 +259,11 @@ function StatSkeleton() {
       <CardContent className="p-5">
         <div className="flex items-start justify-between">
           <div className="space-y-2">
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-8 w-12" />
-            <Skeleton className="h-3 w-20" />
+            <div className="h-4 w-24 rounded skeleton-shimmer" />
+            <div className="h-8 w-12 rounded skeleton-shimmer" />
+            <div className="h-3 w-20 rounded skeleton-shimmer" />
           </div>
-          <Skeleton className="size-11 rounded-xl" />
+          <div className="size-11 rounded-xl skeleton-shimmer" />
         </div>
       </CardContent>
     </Card>
@@ -277,7 +299,14 @@ function EventTypeSkeleton() {
 
 function BookingLinkCard({ userSlug }: { userSlug: string }) {
   const [copied, setCopied] = useState(false);
+  const { navigateToBookingPage, userId } = useAppStore();
   const publicLink = `${typeof window !== 'undefined' ? window.location.origin : ''}/${userSlug}`;
+
+  const { data: eventTypes } = useQuery({
+    queryKey: ['eventTypes', userId],
+    queryFn: () => getEventTypes(userId!),
+    enabled: !!userId,
+  });
 
   const handleCopy = async () => {
     try {
@@ -287,6 +316,11 @@ function BookingLinkCard({ userSlug }: { userSlug: string }) {
     } catch {
       // silently fail
     }
+  };
+
+  const handlePreview = () => {
+    const firstActive = eventTypes?.find((et) => et.active);
+    if (firstActive) navigateToBookingPage(firstActive.slug);
   };
 
   return (
@@ -309,7 +343,11 @@ function BookingLinkCard({ userSlug }: { userSlug: string }) {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <h3 className="text-sm font-semibold">Your Booking Link</h3>
-                <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] font-semibold px-1.5">
+                <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] font-semibold px-1.5 relative">
+                  <span className="relative flex h-2 w-2 mr-1">
+                    <span className="animate-pulse-ring absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                    <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
+                  </span>
                   LIVE
                 </Badge>
               </div>
@@ -347,8 +385,8 @@ function BookingLinkCard({ userSlug }: { userSlug: string }) {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-7 text-xs"
-                  onClick={() => window.open(publicLink, '_blank')}
+                  className="h-7 text-xs border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                  onClick={handlePreview}
                 >
                   <ExternalLink className="size-3" />
                   Preview
@@ -574,12 +612,13 @@ export function BookifyDashboard() {
   return (
     <div className="relative min-h-screen overflow-hidden">
       {/* Gradient mesh background */}
-      <div className="absolute inset-0 -z-10">
+      <div className="absolute inset-0 -z-10 noise-overlay">
         <div className="absolute inset-0 bg-gradient-to-br from-slate-50 via-white to-emerald-50/30" />
         <div className="absolute -top-24 -right-24 h-96 w-96 rounded-full bg-emerald-100/40 blur-3xl" />
         <div className="absolute top-1/3 -left-20 h-72 w-72 rounded-full bg-teal-100/30 blur-3xl" />
         <div className="absolute -bottom-20 right-1/4 h-64 w-64 rounded-full bg-violet-100/20 blur-3xl" />
         <div className="absolute top-1/2 right-1/3 h-48 w-48 rounded-full bg-amber-100/15 blur-3xl" />
+        <div className="absolute bottom-1/4 left-1/3 h-56 w-56 rounded-full bg-emerald-100/10 blur-3xl" />
       </div>
 
       <ScrollArea className="h-screen">

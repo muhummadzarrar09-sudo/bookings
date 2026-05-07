@@ -114,7 +114,7 @@ export default function BookingConfirmation() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-emerald-50/50 to-background flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-b from-emerald-50/50 via-white to-background flex items-center justify-center p-4 relative overflow-hidden">
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -133,8 +133,10 @@ export default function BookingConfirmation() {
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
               transition={{ type: 'spring', stiffness: 300, damping: 20, delay: 0.4 }}
+              className="relative"
             >
-              <CheckCircle2 className="size-20 text-emerald-500" strokeWidth={1.5} />
+              <div className="absolute inset-0 rounded-full bg-emerald-400/20 animate-ping" style={{ animationDuration: '2s' }} />
+              <CheckCircle2 className="size-20 text-emerald-500 relative z-10" strokeWidth={1.5} />
             </motion.div>
           </motion.div>
 
@@ -142,7 +144,7 @@ export default function BookingConfirmation() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.5 }}
-            className="text-3xl font-bold text-foreground mt-4"
+            className="text-3xl font-bold bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent mt-4"
           >
             You&apos;re booked!
           </motion.h1>
@@ -163,7 +165,7 @@ export default function BookingConfirmation() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.7 }}
         >
-          <Card className="overflow-hidden shadow-lg border-0">
+          <Card className="overflow-hidden shadow-lg border-0 gradient-border">
             {/* Color accent bar */}
             <div className="h-1.5" style={{ backgroundColor: displayColor }} />
 
@@ -246,7 +248,7 @@ export default function BookingConfirmation() {
                     variant="outline"
                     size="sm"
                     onClick={() => window.open(googleCalendarUrl(), '_blank')}
-                    className="gap-2"
+                    className="gap-2 transition-all duration-200 hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-700 hover:shadow-sm"
                   >
                     <svg className="size-4" viewBox="0 0 24 24">
                       <path
@@ -260,7 +262,7 @@ export default function BookingConfirmation() {
                     variant="outline"
                     size="sm"
                     onClick={() => window.open(outlookCalendarUrl(), '_blank')}
-                    className="gap-2"
+                    className="gap-2 transition-all duration-200 hover:bg-teal-50 hover:border-teal-200 hover:text-teal-700 hover:shadow-sm"
                   >
                     <ExternalLink className="size-3.5" />
                     Outlook

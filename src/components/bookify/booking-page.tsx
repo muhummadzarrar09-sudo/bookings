@@ -157,13 +157,13 @@ function BookingCalendar({
               disabled={!isAvailable || !isCurrentMonth}
               onClick={() => isAvailable && isCurrentMonth && onSelectDate(day)}
               className={`
-                relative flex items-center justify-center h-9 w-full text-sm rounded-md transition-all
+                relative flex items-center justify-center h-9 w-full text-sm rounded-md transition-all duration-200
                 ${!isCurrentMonth ? 'text-muted-foreground/30' : ''}
                 ${isCurrentMonth && isPast ? 'text-muted-foreground/40 line-through' : ''}
                 ${isCurrentMonth && !isPast && !isAvailable ? 'text-muted-foreground/40' : ''}
-                ${isAvailable && isCurrentMonth ? 'text-foreground font-medium hover:bg-emerald-50 cursor-pointer' : ''}
-                ${isSelected ? 'bg-emerald-500 text-white font-semibold hover:bg-emerald-600 shadow-sm' : ''}
-                ${isTodayDate && !isSelected ? 'ring-1 ring-emerald-400' : ''}
+                ${isAvailable && isCurrentMonth ? 'text-foreground font-medium hover:bg-emerald-50 hover:shadow-sm cursor-pointer' : ''}
+                ${isSelected ? 'bg-emerald-500 text-white font-semibold hover:bg-emerald-600 shadow-sm shadow-emerald-200' : ''}
+                ${isTodayDate && !isSelected ? 'ring-1 ring-emerald-400 shadow-sm shadow-emerald-100' : ''}
                 disabled:cursor-default
               `}
             >
@@ -205,7 +205,7 @@ function SlotGroup({
             variant="outline"
             size="sm"
             onClick={() => onSelectSlot(slot)}
-            className="justify-center text-sm font-medium hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 transition-all"
+            className="justify-center text-sm font-medium hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 hover:shadow-sm transition-all duration-200 active:scale-95"
           >
             {format(parseISO(slot.startTime), 'h:mm a')}
           </Button>
@@ -502,7 +502,7 @@ export default function BookingPage() {
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.4 }}
-            className="relative overflow-hidden px-6 py-8 lg:w-[340px] lg:shrink-0 lg:px-8 lg:py-10 text-white"
+            className="relative overflow-hidden px-6 py-8 lg:w-[340px] lg:shrink-0 lg:px-8 lg:py-10 text-white backdrop-blur-sm"
             style={{ backgroundColor: eventColor }}
           >
             {/* Decorative circles */}
@@ -578,10 +578,10 @@ export default function BookingPage() {
               {step === 1 && (
                 <motion.div
                   key="step1"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.25 }}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -20 }}
+                  transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
                 >
                   <h2 className="text-lg font-semibold text-foreground mb-6">
                     Select a Date & Time
@@ -633,10 +633,10 @@ export default function BookingPage() {
               {step === 2 && (
                 <motion.div
                   key="step2"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.25 }}
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 20 }}
+                  transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
                 >
                   {/* Back button */}
                   <Button
@@ -651,7 +651,7 @@ export default function BookingPage() {
 
                   {/* Selected date/time display */}
                   {bookingSlot && selectedDate && (
-                    <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-100">
+                    <div className="mb-6 p-4 rounded-xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-100 shadow-sm shadow-emerald-100">
                       <div className="flex items-center gap-3">
                         <div
                           className="size-10 rounded-full flex items-center justify-center text-white font-bold text-sm shrink-0"
@@ -815,7 +815,7 @@ export default function BookingPage() {
                     <Button
                       onClick={handleSubmit}
                       disabled={submitting}
-                      className="w-full mt-4 text-white"
+                      className="w-full mt-4 text-white shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-[1.01] active:scale-[0.99]"
                       size="lg"
                       style={{ backgroundColor: eventColor }}
                     >
