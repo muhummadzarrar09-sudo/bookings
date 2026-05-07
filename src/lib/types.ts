@@ -99,8 +99,11 @@ export type AppView =
   | 'booking-confirmation'
   | 'notifications'
   | 'settings'
+  | 'schedule-overrides'
   | 'branding'
   | 'questions'
+  | 'email-templates'
+  | 'webhooks'
   | 'onboarding';
 
 export interface Notification {
@@ -120,13 +123,37 @@ export interface BrandingSettings {
   fontFamily: string;
   welcomeMessage: string;
   logoUrl: string | null;
-  hideBookifyBranding: boolean;
+  hideBranding: boolean;
   customCss: string;
 }
 
 export interface BufferTime {
   before: number; // minutes
   after: number;  // minutes
+}
+
+export interface ScheduleOverride {
+  id: string;
+  date: string;
+  type: 'override' | 'block';
+  startTime: string | null;
+  endTime: string | null;
+  reason: string | null;
+  userId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WebhookEndpoint {
+  id: string;
+  url: string;
+  events: string;
+  secret: string | null;
+  active: boolean;
+  lastTriggered: string | null;
+  userId: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface OnboardingStep {

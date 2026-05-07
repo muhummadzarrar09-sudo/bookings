@@ -52,7 +52,7 @@ export const useAppStore = create<AppStore>((set) => ({
     fontFamily: 'Inter',
     welcomeMessage: 'Welcome! Pick a time that works for you.',
     logoUrl: null,
-    hideBookifyBranding: false,
+    hideBranding: false,
     customCss: '',
   },
   onboardingCompleted: true,

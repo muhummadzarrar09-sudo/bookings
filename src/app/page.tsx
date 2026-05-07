@@ -20,9 +20,12 @@ import { IntegrationsPanel } from '@/components/bookify/integrations-panel';
 import { AnalyticsDashboard } from '@/components/bookify/analytics-dashboard';
 import { NotificationsPage } from '@/components/bookify/notifications-page';
 import { TeamMembers } from '@/components/bookify/team-members';
+import { ScheduleOverrides } from '@/components/bookify/schedule-overrides';
 import { AIChat } from '@/components/bookify/ai-chat';
 import { BrandingPage } from '@/components/bookify/branding-page';
 import { QuestionsManager } from '@/components/bookify/questions-manager';
+import { EmailTemplates } from '@/components/bookify/email-templates';
+import { WebhooksPage } from '@/components/bookify/webhooks-page';
 import { OnboardingWizard } from '@/components/bookify/onboarding-wizard';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
@@ -85,10 +88,16 @@ export default function Home() {
         return <BookingPage />;
       case 'booking-confirmation':
         return <BookingConfirmation />;
+      case 'schedule-overrides':
+        return <ScheduleOverrides />;
       case 'branding':
         return <BrandingPage />;
       case 'questions':
         return <QuestionsManager />;
+      case 'email-templates':
+        return <EmailTemplates />;
+      case 'webhooks':
+        return <WebhooksPage />;
       case 'settings':
         return userId ? <Settings userId={userId} /> : null;
       default:

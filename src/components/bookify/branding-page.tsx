@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useAppStore } from '@/lib/store';
-import { useQuery } from '@tanstack/react-query';
-import { getUser } from '@/lib/api';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { getUser, getBranding, updateBranding } from '@/lib/api';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -27,6 +27,8 @@ import {
   Check,
   RotateCcw,
   Download,
+  Save,
+  Loader2,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -103,14 +105,15 @@ const DEFAULT_BRANDING = {
   secondaryColor: '#14B8A6',
   fontFamily: 'Inter',
   welcomeMessage: 'Welcome! Pick a time that works for you.',
-  logoUrl: null,
-  hideBookifyBranding: false,
+  logoUrl: null as string | null,
+  hideBranding: false,
   customCss: '',
 };
 
 export function BrandingPage() {
   const { branding, setBranding, userId } = useAppStore();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState('appearance');
   const [fontSize, setFontSize] = useState<'compact' | 'normal' | 'large'>('normal');
   const [fontWeight, setFontWeight] = useState<'regular' | 'medium' | 'semibold'>('medium');
@@ -120,6 +123,28 @@ export function BrandingPage() {
     queryKey: ['user', userId],
     queryFn: () => getUser(userId!),
     enabled: !!userId,
+  });
+
+  // Fetch branding settings from DB
+  const { data: dbBranding } = useQuery({
+    queryKey: ['branding', userId],
+    queryFn: () => getBranding(userId!),
+    enabled: !!userId,
+  });
+
+  // Initialize Zustand store from DB data on first load
+  useEffect(() => {
+    if (dbBranding) {
+      setBranding(dbBranding);
+    }
+  }, [dbBranding, setBranding]);
+
+  // Mutation to save branding to DB
+  const brandingMutation = useMutation({
+    mutationFn: (data: typeof branding) => updateBranding(userId!, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['branding', userId] });
+    },
   });
 
   const handleColorSelect = useCallback(
@@ -133,11 +158,33 @@ export function BrandingPage() {
     setBranding(DEFAULT_BRANDING);
     setFontSize('normal');
     setFontWeight('medium');
+    if (userId) {
+      brandingMutation.mutate(DEFAULT_BRANDING);
+    }
     toast({
       title: 'Branding reset',
       description: 'All branding settings have been restored to defaults.',
     });
-  }, [setBranding, toast]);
+  }, [setBranding, toast, userId, brandingMutation]);
+
+  const handleSave = useCallback(() => {
+    if (!userId) return;
+    brandingMutation.mutate(branding, {
+      onSuccess: () => {
+        toast({
+          title: 'Branding saved',
+          description: 'Your branding settings have been saved successfully.',
+        });
+      },
+      onError: () => {
+        toast({
+          title: 'Error saving branding',
+          description: 'Failed to save branding settings. Please try again.',
+          variant: 'destructive',
+        });
+      },
+    });
+  }, [userId, branding, brandingMutation, toast]);
 
   const handlePreview = useCallback(() => {
     const { navigateToBookingPage } = useAppStore.getState();
@@ -229,6 +276,19 @@ export function BrandingPage() {
           </div>
         </div>
         <div className="flex items-center gap-3">
+          <Button
+            size="sm"
+            onClick={handleSave}
+            disabled={brandingMutation.isPending || !userId}
+            className="gap-2 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white shadow-lg shadow-emerald-500/25 transition-all"
+          >
+            {brandingMutation.isPending ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Save className="w-4 h-4" />
+            )}
+            Save Changes
+          </Button>
           <Button
             variant="outline"
             size="sm"
@@ -507,8 +567,8 @@ export function BrandingPage() {
                       </p>
                     </div>
                     <Switch
-                      checked={branding.hideBookifyBranding}
-                      onCheckedChange={(checked) => setBranding({ hideBookifyBranding: checked })}
+                      checked={branding.hideBranding}
+                      onCheckedChange={(checked) => setBranding({ hideBranding: checked })}
                       className="data-[state=checked]:bg-emerald-500"
                     />
                   </motion.div>
@@ -977,7 +1037,7 @@ export function BrandingPage() {
                         </motion.button>
 
                         {/* Footer branding */}
-                        {!branding.hideBookifyBranding && (
+                        {!branding.hideBranding && (
                           <p className="text-center text-[9px] text-slate-400 dark:text-slate-600">
                             Powered by{' '}
                             <span className="font-semibold text-slate-500 dark:text-slate-500">

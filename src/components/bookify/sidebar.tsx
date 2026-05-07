@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   Clock,
   CalendarDays,
+  CalendarOff,
   BarChart3,
   Puzzle,
   Users,
@@ -22,8 +23,10 @@ import {
   Bell,
   Palette,
   HelpCircle,
+  Mail,
+  Globe,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAppStore } from '@/lib/store';
 import { getUser, getEventTypes } from '@/lib/api';
@@ -40,21 +43,86 @@ interface NavItem {
   label: string;
   icon: React.ElementType;
   view: AppView;
+  shortcut?: string;
 }
 
 const navItems: NavItem[] = [
-  { label: 'Dashboard', icon: LayoutDashboard, view: 'dashboard' },
-  { label: 'Event Types', icon: Clock, view: 'event-types' },
-  { label: 'Availability', icon: CalendarDays, view: 'availability' },
-  { label: 'Analytics', icon: BarChart3, view: 'analytics' },
+  { label: 'Dashboard', icon: LayoutDashboard, view: 'dashboard', shortcut: '⌘1' },
+  { label: 'Event Types', icon: Clock, view: 'event-types', shortcut: '⌘2' },
+  { label: 'Availability', icon: CalendarDays, view: 'availability', shortcut: '⌘3' },
+  { label: 'Date Overrides', icon: CalendarOff, view: 'schedule-overrides' },
+  { label: 'Analytics', icon: BarChart3, view: 'analytics', shortcut: '⌘4' },
   { label: 'Branding', icon: Palette, view: 'branding' },
   { label: 'Questions', icon: HelpCircle, view: 'questions' },
+  { label: 'Email Templates', icon: Mail, view: 'email-templates' },
+  { label: 'Webhooks', icon: Globe, view: 'webhooks' },
   { label: 'Integrations', icon: Puzzle, view: 'integrations' },
   { label: 'Team', icon: Users, view: 'team' },
-  { label: 'Bookings', icon: CalendarCheck, view: 'bookings' },
+  { label: 'Bookings', icon: CalendarCheck, view: 'bookings', shortcut: '⌘5' },
   { label: 'Notifications', icon: Bell, view: 'notifications' },
-  { label: 'Settings', icon: Settings, view: 'settings' },
+  { label: 'Settings', icon: Settings, view: 'settings', shortcut: '⌘,' },
 ];
+
+// ── Background Particles ──────────────────────────────────────────────────────
+function SidebarParticles() {
+  const particles = Array.from({ length: 30 }).map((_, i) => ({
+    id: i,
+    x: Math.random() * 100,
+    y: Math.random() * 100,
+    size: 1 + Math.random() * 2,
+    opacity: 0.03 + Math.random() * 0.06,
+    duration: 15 + Math.random() * 20,
+    delay: Math.random() * 10,
+  }));
+
+  return (
+    <div className="absolute inset-0 pointer-events-none overflow-hidden">
+      {particles.map((p) => (
+        <motion.div
+          key={p.id}
+          className="absolute rounded-full bg-emerald-400"
+          style={{
+            width: p.size,
+            height: p.size,
+            left: `${p.x}%`,
+            top: `${p.y}%`,
+            opacity: p.opacity,
+          }}
+          animate={{
+            y: [0, -20, 0],
+            x: [0, Math.random() > 0.5 ? 10 : -10, 0],
+            opacity: [p.opacity, p.opacity * 1.5, p.opacity],
+          }}
+          transition={{
+            duration: p.duration,
+            delay: p.delay,
+            repeat: Infinity,
+            ease: 'easeInOut',
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+// ── Current Time Clock ────────────────────────────────────────────────────────
+function CurrentTimeClock() {
+  const [time, setTime] = useState(new Date());
+
+  useEffect(() => {
+    const interval = setInterval(() => setTime(new Date()), 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <div className="flex items-center gap-1.5 text-slate-500">
+      <Clock className="size-3" />
+      <span className="text-[11px] font-mono tabular-nums">
+        {time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+      </span>
+    </div>
+  );
+}
 
 export function BookifySidebar() {
   const { currentView, setView, sidebarCollapsed, toggleSidebar, userId, navigateToBookingPage } = useAppStore();
@@ -100,6 +168,7 @@ export function BookifySidebar() {
       return true;
     if (view === 'bookings' && (currentView === 'bookings' || currentView === 'booking-detail')) return true;
     if (view === 'availability' && currentView === 'availability') return true;
+    if (view === 'schedule-overrides' && currentView === 'schedule-overrides') return true;
     if (view === 'analytics' && currentView === 'analytics') return true;
     if (view === 'integrations' && currentView === 'integrations') return true;
     if (view === 'team' && currentView === 'team') return true;
@@ -107,6 +176,8 @@ export function BookifySidebar() {
     if (view === 'settings' && currentView === 'settings') return true;
     if (view === 'branding' && currentView === 'branding') return true;
     if (view === 'questions' && currentView === 'questions') return true;
+    if (view === 'email-templates' && currentView === 'email-templates') return true;
+    if (view === 'webhooks' && currentView === 'webhooks') return true;
     return false;
   };
 
@@ -118,6 +189,9 @@ export function BookifySidebar() {
       className="relative flex h-screen flex-col bg-slate-900 dark:bg-slate-950 text-white select-none overflow-hidden"
       style={{ minWidth: sidebarCollapsed ? 72 : 256, maxWidth: 280 }}
     >
+      {/* Background particles */}
+      <SidebarParticles />
+
       {/* Logo Section with Glow */}
       <div className="relative flex h-16 items-center gap-3 px-4">
         {/* Glow effect behind logo */}
@@ -184,12 +258,18 @@ export function BookifySidebar() {
                       animate={{ opacity: 1, width: 'auto' }}
                       exit={{ opacity: 0, width: 0 }}
                       transition={{ duration: 0.2 }}
-                      className="overflow-hidden whitespace-nowrap"
+                      className="overflow-hidden whitespace-nowrap flex-1"
                     >
                       {item.label}
                     </motion.span>
                   )}
                 </AnimatePresence>
+                {/* Keyboard shortcut hint - only show when expanded */}
+                {!sidebarCollapsed && item.shortcut && (
+                  <span className="shrink-0 text-[10px] font-mono text-slate-600 group-hover:text-slate-500 transition-colors bg-slate-800/50 px-1 py-0.5 rounded">
+                    {item.shortcut}
+                  </span>
+                )}
               </button>
             );
 
@@ -198,7 +278,12 @@ export function BookifySidebar() {
                 <Tooltip key={item.view} delayDuration={0}>
                   <TooltipTrigger asChild>{navButton}</TooltipTrigger>
                   <TooltipContent side="right" sideOffset={8}>
-                    {item.label}
+                    <div className="flex items-center gap-2">
+                      {item.label}
+                      {item.shortcut && (
+                        <span className="text-[10px] font-mono text-muted-foreground bg-muted px-1 py-0.5 rounded">{item.shortcut}</span>
+                      )}
+                    </div>
                   </TooltipContent>
                 </Tooltip>
               );
@@ -297,7 +382,7 @@ export function BookifySidebar() {
 
       <Separator className="bg-slate-700/60" />
 
-      {/* User Section with Notification Bell, Theme Toggle and Pro Badge */}
+      {/* User Section with Notification Bell, Theme Toggle, Clock and Pro Badge */}
       <div className="flex items-center gap-2 px-3 py-3">
         {/* Notification Bell */}
         <NotificationBell />
@@ -328,7 +413,10 @@ export function BookifySidebar() {
                     PRO
                   </Badge>
                 </div>
-                <p className="truncate text-xs text-slate-500">{userEmail}</p>
+                <div className="flex items-center gap-2">
+                  <p className="truncate text-xs text-slate-500">{userEmail}</p>
+                  <CurrentTimeClock />
+                </div>
               </div>
               <Tooltip delayDuration={0}>
                 <TooltipTrigger asChild>

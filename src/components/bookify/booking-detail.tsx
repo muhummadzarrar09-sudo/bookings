@@ -18,6 +18,9 @@ import {
   Phone,
   History,
   RefreshCw,
+  Send,
+  StickyNote,
+  ChevronRight,
 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { Button } from '@/components/ui/button';
@@ -42,6 +45,7 @@ import { getBooking, cancelBooking, getEventType } from '@/lib/api';
 import type { Booking, EventType, BookingAnswer } from '@/lib/types';
 import { toast } from 'sonner';
 import { RescheduleDialog } from '@/components/bookify/reschedule-dialog';
+import { Textarea } from '@/components/ui/textarea';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -132,6 +136,8 @@ export default function BookingDetail() {
   const [cancelling, setCancelling] = useState(false);
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
   const [rescheduledAt, setRescheduledAt] = useState<string | null>(null);
+  const [hostNotes, setHostNotes] = useState('');
+  const [savingNotes, setSavingNotes] = useState(false);
 
   useEffect(() => {
     if (!selectedBookingId) return;
@@ -194,6 +200,20 @@ export default function BookingDetail() {
     });
   };
 
+  const handleSendReminder = () => {
+    toast.success(`Reminder email sent to ${booking?.inviteeName} at ${booking?.inviteeEmail}`, {
+      description: 'The invitee will receive an email reminder shortly.',
+    });
+  };
+
+  const handleSaveNotes = async () => {
+    setSavingNotes(true);
+    // Simulate saving
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    setSavingNotes(false);
+    toast.success('Note saved successfully');
+  };
+
   // ── Loading state ───────────────────────────────────────────────────────
   if (loading) {
     return (
@@ -230,6 +250,18 @@ export default function BookingDetail() {
 
   return (
     <div className="max-w-2xl mx-auto p-6 space-y-6">
+      {/* ── Breadcrumb ─────────────────────────────────────────────────── */}
+      <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-4">
+        <button
+          onClick={() => setView('bookings')}
+          className="hover:text-foreground transition-colors"
+        >
+          Bookings
+        </button>
+        <ChevronRight className="size-3.5" />
+        <span className="text-foreground font-medium">Booking Details</span>
+      </nav>
+
       {/* ── Header ───────────────────────────────────────────────────────── */}
       <div className="flex items-center gap-3">
         <Button
@@ -418,6 +450,13 @@ export default function BookingDetail() {
                   Reschedule
                 </Button>
               )}
+
+              {isUpcoming && booking.status !== 'cancelled' && (
+                <Button variant="outline" size="sm" className="gap-1.5 text-emerald-600 border-emerald-200 hover:bg-emerald-50 dark:text-emerald-400 dark:border-emerald-800 dark:hover:bg-emerald-950/30" onClick={handleSendReminder}>
+                  <Send className="size-4" />
+                  Send Reminder
+                </Button>
+              )}
             </div>
 
             {/* Reschedule Dialog */}
@@ -485,6 +524,54 @@ export default function BookingDetail() {
                   timestamp={booking.updatedAt}
                 />
               )}
+            </div>
+          </CardContent>
+        </Card>
+      </motion.div>
+
+      {/* ── Add Note Section ──────────────────────────────────────────────── */}
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, delay: 0.15 }}
+      >
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center gap-2 mb-4">
+              <StickyNote className="size-4 text-emerald-600 dark:text-emerald-400" />
+              <h3 className="text-sm font-semibold text-foreground">Host Notes</h3>
+            </div>
+            <p className="text-xs text-muted-foreground mb-3">
+              Add private notes about this booking. Only you can see these notes.
+            </p>
+            <Textarea
+              placeholder="Add a note about this booking..."
+              value={hostNotes}
+              onChange={(e) => setHostNotes(e.target.value)}
+              rows={3}
+              className="resize-none transition-all duration-200 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 dark:focus:ring-emerald-500/30 dark:focus:border-emerald-600 hover:border-emerald-200 dark:hover:border-emerald-800"
+            />
+            <div className="flex items-center justify-between mt-3">
+              <p className="text-xs text-muted-foreground">
+                {hostNotes.length > 0 ? `${hostNotes.length} characters` : 'No notes yet'}
+              </p>
+              <Button
+                size="sm"
+                className="gap-1.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white shadow-sm hover:shadow-md transition-all duration-200"
+                onClick={handleSaveNotes}
+                disabled={savingNotes || !hostNotes.trim()}
+              >
+                {savingNotes ? (
+                  <motion.div
+                    className="size-3.5 rounded-full border-2 border-white/30 border-t-white"
+                    animate={{ rotate: 360 }}
+                    transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }}
+                  />
+                ) : (
+                  <StickyNote className="size-3.5" />
+                )}
+                {savingNotes ? 'Saving...' : 'Save Note'}
+              </Button>
             </div>
           </CardContent>
         </Card>

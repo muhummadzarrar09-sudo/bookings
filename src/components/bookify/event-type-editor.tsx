@@ -72,10 +72,12 @@ const LOCATION_OPTIONS = [
   { value: 'google-meet', label: 'Google Meet' },
   { value: 'zoom', label: 'Zoom' },
   { value: 'microsoft-teams', label: 'Microsoft Teams' },
-  { value: 'custom', label: 'Custom' },
+  { value: 'custom', label: 'Custom link' },
 ];
 
 const LOCATIONS_NEEDING_URL = ['google-meet', 'zoom', 'microsoft-teams', 'custom'];
+const LOCATIONS_NEEDING_PHONE = ['phone'];
+const LOCATIONS_NEEDING_INPUT = [...LOCATIONS_NEEDING_URL, ...LOCATIONS_NEEDING_PHONE];
 
 const MIN_NOTICE_OPTIONS = [
   { value: 0, label: 'No minimum' },
@@ -132,13 +134,13 @@ const eventTypeSchema = z
   })
   .refine(
     (data) => {
-      if (LOCATIONS_NEEDING_URL.includes(data.location ?? '') && !data.locationUrl) {
+      if (LOCATIONS_NEEDING_INPUT.includes(data.location ?? '') && !data.locationUrl) {
         return false;
       }
       return true;
     },
     {
-      message: 'Location URL is required for this location type',
+      message: 'Location details are required for this location type',
       path: ['locationUrl'],
     }
   );
@@ -748,9 +750,9 @@ export function EventTypeEditor() {
             />
           </div>
 
-          {/* Location URL (conditional) */}
+          {/* Location details (conditional) */}
           <AnimatePresence>
-            {LOCATIONS_NEEDING_URL.includes(watchLocation ?? '') && (
+            {LOCATIONS_NEEDING_INPUT.includes(watchLocation ?? '') && (
               <motion.div
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
@@ -758,22 +760,80 @@ export function EventTypeEditor() {
                 transition={{ duration: 0.2 }}
                 className="overflow-hidden"
               >
-                <div className="space-y-1.5">
-                  <Label htmlFor="locationUrl">
-                    Location URL <span className="text-destructive">*</span>
-                  </Label>
-                  <Input
-                    id="locationUrl"
-                    placeholder="https://meet.google.com/abc-defg-hij"
-                    {...register('locationUrl')}
-                    className={errors.locationUrl ? 'border-destructive' : ''}
-                  />
-                  {errors.locationUrl && (
-                    <p className="text-sm text-destructive">
-                      {errors.locationUrl.message}
-                    </p>
-                  )}
-                </div>
+                {LOCATIONS_NEEDING_PHONE.includes(watchLocation ?? '') ? (
+                  /* Phone number input */
+                  <div className="space-y-1.5">
+                    <Label htmlFor="locationUrl">
+                      Phone Number <span className="text-destructive">*</span>
+                    </Label>
+                    <Input
+                      id="locationUrl"
+                      type="tel"
+                      placeholder="+1 (555) 000-0000"
+                      {...register('locationUrl')}
+                      className={`transition-all duration-200 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 dark:focus:ring-emerald-500/30 dark:focus:border-emerald-600 hover:border-emerald-200 dark:hover:border-emerald-800 ${errors.locationUrl ? 'border-destructive' : ''}`}
+                    />
+                    {errors.locationUrl && (
+                      <p className="text-sm text-destructive">
+                        {errors.locationUrl.message}
+                      </p>
+                    )}
+                  </div>
+                ) : watchLocation === 'microsoft-teams' ? (
+                  /* Microsoft Teams meeting link input */
+                  <div className="space-y-1.5">
+                    <Label htmlFor="locationUrl">
+                      Microsoft Teams Meeting Link <span className="text-destructive">*</span>
+                    </Label>
+                    <Input
+                      id="locationUrl"
+                      placeholder="https://teams.microsoft.com/l/meetup/..."
+                      {...register('locationUrl')}
+                      className={`transition-all duration-200 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 dark:focus:ring-emerald-500/30 dark:focus:border-emerald-600 hover:border-emerald-200 dark:hover:border-emerald-800 ${errors.locationUrl ? 'border-destructive' : ''}`}
+                    />
+                    {errors.locationUrl && (
+                      <p className="text-sm text-destructive">
+                        {errors.locationUrl.message}
+                      </p>
+                    )}
+                  </div>
+                ) : watchLocation === 'custom' ? (
+                  /* Custom URL input */
+                  <div className="space-y-1.5">
+                    <Label htmlFor="locationUrl">
+                      Custom Link URL <span className="text-destructive">*</span>
+                    </Label>
+                    <Input
+                      id="locationUrl"
+                      placeholder="https://your-custom-link.com/meeting"
+                      {...register('locationUrl')}
+                      className={`transition-all duration-200 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 dark:focus:ring-emerald-500/30 dark:focus:border-emerald-600 hover:border-emerald-200 dark:hover:border-emerald-800 ${errors.locationUrl ? 'border-destructive' : ''}`}
+                    />
+                    {errors.locationUrl && (
+                      <p className="text-sm text-destructive">
+                        {errors.locationUrl.message}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  /* Default URL input (Google Meet, Zoom) */
+                  <div className="space-y-1.5">
+                    <Label htmlFor="locationUrl">
+                      Location URL <span className="text-destructive">*</span>
+                    </Label>
+                    <Input
+                      id="locationUrl"
+                      placeholder="https://meet.google.com/abc-defg-hij"
+                      {...register('locationUrl')}
+                      className={`transition-all duration-200 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 dark:focus:ring-emerald-500/30 dark:focus:border-emerald-600 hover:border-emerald-200 dark:hover:border-emerald-800 ${errors.locationUrl ? 'border-destructive' : ''}`}
+                    />
+                    {errors.locationUrl && (
+                      <p className="text-sm text-destructive">
+                        {errors.locationUrl.message}
+                      </p>
+                    )}
+                  </div>
+                )}
               </motion.div>
             )}
           </AnimatePresence>

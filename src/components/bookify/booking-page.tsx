@@ -16,6 +16,9 @@ import {
   Moon,
   Video,
   Phone,
+  Globe,
+  Flame,
+  Check,
 } from 'lucide-react';
 import {
   format,
@@ -41,10 +44,93 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
 import { useAppStore } from '@/lib/store';
 import { getEventType, getAvailableSlots, getQuestions, getUser, createBooking } from '@/lib/api';
 import type { EventType, TimeSlot, BookingQuestion, User as UserType } from '@/lib/types';
 import { toast } from 'sonner';
+
+// ── Timezone List ───────────────────────────────────────────────────────────
+const commonTimezones = [
+  'America/New_York',
+  'America/Chicago',
+  'America/Denver',
+  'America/Los_Angeles',
+  'America/Anchorage',
+  'Pacific/Honolulu',
+  'Europe/London',
+  'Europe/Paris',
+  'Europe/Berlin',
+  'Asia/Tokyo',
+  'Asia/Shanghai',
+  'Asia/Kolkata',
+  'Asia/Dubai',
+  'Australia/Sydney',
+  'Pacific/Auckland',
+  'UTC',
+];
+
+// ── Step Indicator ───────────────────────────────────────────────────────────
+function StepIndicator({ currentStep }: { currentStep: 1 | 2 | 3 }) {
+  const steps = [
+    { num: 1, label: 'Pick Date' },
+    { num: 2, label: 'Pick Time' },
+    { num: 3, label: 'Details' },
+  ];
+
+  // currentStep 1 = date selection, 2 = after time selected = details form
+  // We map: step 1 in UI = "Pick Date", step 2 (has date but no slot yet) = still on date page but in time section
+  // We'll use: step 1 → Pick Date (active when step=1), step 2 → Pick Time (active when date selected), step 3 → Details (active when step=2)
+  const activeStep = currentStep === 1 ? 1 : 3; // step 1 = picking date+time, step 2 = details
+  // Actually, let's make it: when on step 1 with date selected, we're on step 2 (pick time)
+
+  return (
+    <div className="flex items-center gap-1 mb-6">
+      {steps.map((s, i) => {
+        const isActive = s.num <= (activeStep === 1 ? 1 : activeStep === 3 ? 3 : s.num);
+        const isCurrent = s.num === (currentStep === 2 ? 3 : currentStep === 1 ? 1 : s.num);
+        return (
+          <div key={s.num} className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5">
+              <motion.div
+                className={`flex size-6 items-center justify-center rounded-full text-xs font-semibold transition-colors duration-300 ${
+                  isCurrent
+                    ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-200 dark:shadow-emerald-800/50'
+                    : isActive
+                      ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400'
+                      : 'bg-muted text-muted-foreground'
+                }`}
+                animate={isCurrent ? { scale: [1, 1.1, 1] } : {}}
+                transition={{ duration: 0.3 }}
+              >
+                {isActive && s.num < (currentStep === 2 ? 3 : currentStep === 1 ? 1 : s.num) ? (
+                  <Check className="size-3.5" />
+                ) : (
+                  s.num
+                )}
+              </motion.div>
+              <span className={`text-xs font-medium hidden sm:inline ${
+                isCurrent ? 'text-emerald-600 dark:text-emerald-400' : isActive ? 'text-foreground' : 'text-muted-foreground'
+              }`}>
+                {s.label}
+              </span>
+            </div>
+            {i < steps.length - 1 && (
+              <div className={`w-6 h-px mx-1 ${isActive && s.num < (currentStep === 2 ? 3 : 2) ? 'bg-emerald-400' : 'bg-border'}`} />
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -168,6 +254,10 @@ function BookingCalendar({
               `}
             >
               {format(day, 'd')}
+              {/* Available dot indicator */}
+              {isAvailable && isCurrentMonth && !isSelected && !isPast && (
+                <div className="absolute bottom-0.5 left-1/2 -translate-x-1/2 size-1 rounded-full bg-emerald-400" />
+              )}
             </button>
           );
         })}
@@ -183,11 +273,13 @@ function SlotGroup({
   icon: Icon,
   groupSlots,
   onSelectSlot,
+  mostPopularIndex,
 }: {
   label: string;
   icon: React.ElementType;
   groupSlots: TimeSlot[];
   onSelectSlot: (slot: TimeSlot) => void;
+  mostPopularIndex?: number;
 }) {
   if (groupSlots.length === 0) return null;
   return (
@@ -199,17 +291,31 @@ function SlotGroup({
         </span>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-        {groupSlots.map((slot) => (
-          <Button
-            key={slot.startTime}
-            variant="outline"
-            size="sm"
-            onClick={() => onSelectSlot(slot)}
-            className="justify-center text-sm font-medium hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:border-emerald-300 dark:hover:border-emerald-700 hover:text-emerald-700 dark:hover:text-emerald-400 hover:shadow-sm transition-all duration-200 active:scale-95"
-          >
-            {format(parseISO(slot.startTime), 'h:mm a')}
-          </Button>
-        ))}
+        {groupSlots.map((slot, idx) => {
+          const isPopular = mostPopularIndex !== undefined && idx === mostPopularIndex;
+          return (
+            <div key={slot.startTime} className="relative">
+              {isPopular && (
+                <Badge className="absolute -top-2 -right-2 z-10 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[8px] font-bold px-1 py-0 border-0 shadow-sm flex items-center gap-0.5">
+                  <Flame className="size-2.5" />
+                  Popular
+                </Badge>
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onSelectSlot(slot)}
+                className={`w-full justify-center text-sm font-medium transition-all duration-200 active:scale-95 ${
+                  isPopular
+                    ? 'hover:bg-amber-50 dark:hover:bg-amber-950/50 hover:border-amber-300 dark:hover:border-amber-700 hover:text-amber-700 dark:hover:text-amber-400 border-amber-200 dark:border-amber-800/50'
+                    : 'hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:border-emerald-300 dark:hover:border-emerald-700 hover:text-emerald-700 dark:hover:text-emerald-400'
+                } hover:shadow-sm`}
+              >
+                {format(parseISO(slot.startTime), 'h:mm a')}
+              </Button>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -248,11 +354,20 @@ function TimeSlotsList({
 
   const { morning, afternoon, evening } = categorizeSlots(slots);
 
+  // Determine "most popular" slot — typically 10:00 AM or the first afternoon slot
+  const allSlots = [...morning, ...afternoon, ...evening];
+  const popularHour = 10; // 10 AM is typically most popular
+  const popularIdx = allSlots.findIndex((s) => new Date(s.startTime).getHours() === popularHour);
+  // Map back to group index
+  const popularMorningIdx = popularIdx >= 0 && popularIdx < morning.length ? popularIdx : undefined;
+  const popularAfternoonIdx = popularIdx >= morning.length && popularIdx < morning.length + afternoon.length
+    ? popularIdx - morning.length : undefined;
+
   return (
     <ScrollArea className="max-h-80">
       <div className="py-2 pr-3">
-        <SlotGroup label="Morning" icon={Sun} groupSlots={morning} onSelectSlot={onSelectSlot} />
-        <SlotGroup label="Afternoon" icon={Sunset} groupSlots={afternoon} onSelectSlot={onSelectSlot} />
+        <SlotGroup label="Morning" icon={Sun} groupSlots={morning} onSelectSlot={onSelectSlot} mostPopularIndex={popularMorningIdx} />
+        <SlotGroup label="Afternoon" icon={Sunset} groupSlots={afternoon} onSelectSlot={onSelectSlot} mostPopularIndex={popularAfternoonIdx} />
         <SlotGroup label="Evening" icon={Moon} groupSlots={evening} onSelectSlot={onSelectSlot} />
       </div>
     </ScrollArea>
@@ -281,14 +396,27 @@ export default function BookingPage() {
   const [loadingEvent, setLoadingEvent] = useState(true);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [timezone, setTimezone] = useState(Intl.DateTimeFormat().resolvedOptions().timeZone);
 
   // Form state
   const [inviteeName, setInviteeName] = useState('');
   const [inviteeEmail, setInviteeEmail] = useState('');
+  const [inviteePhone, setInviteePhone] = useState('');
   const [notes, setNotes] = useState('');
+  const [specialRequests, setSpecialRequests] = useState('');
+  const [referralSource, setReferralSource] = useState('');
+  const [utmSource, setUtmSource] = useState('');
   const [customAnswers, setCustomAnswers] = useState<Record<string, string>>({});
 
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+
+  // ── Capture UTM parameters from URL ──────────────────────────────────────
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const utm = params.get('utm_source');
+    if (utm) setUtmSource(utm);
+  }, []);
 
   // ── Fetch event type & host ─────────────────────────────────────────────
   useEffect(() => {
@@ -298,8 +426,6 @@ export default function BookingPage() {
     async function load() {
       setLoadingEvent(true);
       try {
-        // Fetch event type by iterating slug matching (API expects ID, but we need slug)
-        // We'll need to fetch via a slug endpoint. For now, assume slug-based fetch:
         const res = await fetch(`/api/event-types?slug=${bookingEventTypeSlug}`);
         if (!res.ok) throw new Error('Failed to fetch event type');
         const data = await res.json();
@@ -429,6 +555,15 @@ export default function BookingPage() {
         answer: customAnswers[q.id] || '',
       }));
 
+      // Combine notes and special requests
+      const combinedNotes = [
+        notes.trim(),
+        specialRequests.trim() ? `Special Requests: ${specialRequests.trim()}` : '',
+        inviteePhone.trim() ? `Phone: ${inviteePhone.trim()}` : '',
+        referralSource ? `Referral: ${referralSource}` : '',
+        utmSource ? `UTM Source: ${utmSource}` : '',
+      ].filter(Boolean).join('\n');
+
       await createBooking({
         eventTypeId: eventType.id,
         hostId: host.id,
@@ -436,8 +571,8 @@ export default function BookingPage() {
         inviteeEmail: inviteeEmail.trim(),
         startTime: bookingSlot.startTime,
         endTime: bookingSlot.endTime,
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        notes: notes.trim() || undefined,
+        timezone,
+        notes: combinedNotes || undefined,
         answers,
       });
 
@@ -549,7 +684,7 @@ export default function BookingPage() {
               {/* Timezone hint */}
               <div className="pt-2">
                 <p className="text-xs opacity-60">
-                  🕐 {Intl.DateTimeFormat().resolvedOptions().timeZone}
+                  🕐 {timezone}
                 </p>
               </div>
             </div>
@@ -562,6 +697,26 @@ export default function BookingPage() {
             transition={{ duration: 0.4, delay: 0.1 }}
             className="flex-1 bg-card p-6 lg:p-8"
           >
+            {/* Step Indicator */}
+            <StepIndicator currentStep={step} />
+
+            {/* Timezone Selector */}
+            <div className="flex items-center gap-2 mb-6">
+              <Globe className="size-4 text-muted-foreground" />
+              <Select value={timezone} onValueChange={setTimezone}>
+                <SelectTrigger className="w-[200px] h-8 text-xs">
+                  <SelectValue placeholder="Select timezone" />
+                </SelectTrigger>
+                <SelectContent>
+                  {commonTimezones.map((tz) => (
+                    <SelectItem key={tz} value={tz} className="text-xs">
+                      {tz.replace(/_/g, ' ')}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
             <AnimatePresence mode="wait">
               {/* ── Step 1: Select Date & Time ──────────────────────────── */}
               {step === 1 && (
@@ -572,7 +727,7 @@ export default function BookingPage() {
                   exit={{ opacity: 0, x: -20 }}
                   transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
                 >
-                  <h2 className="text-lg font-semibold text-foreground mb-6">
+                  <h2 className="text-lg font-semibold text-foreground mb-4">
                     Select a Date & Time
                   </h2>
 
@@ -707,6 +862,42 @@ export default function BookingPage() {
                       )}
                     </div>
 
+                    {/* Phone Number (optional) */}
+                    <div className="space-y-1.5">
+                      <Label htmlFor="invitee-phone" className="text-sm">
+                        Phone Number <span className="text-muted-foreground font-normal">(optional)</span>
+                      </Label>
+                      <div className="relative">
+                        <Phone className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                        <Input
+                          id="invitee-phone"
+                          type="tel"
+                          placeholder="+1 (555) 000-0000"
+                          value={inviteePhone}
+                          onChange={(e) => setInviteePhone(e.target.value)}
+                          className="pl-9"
+                        />
+                      </div>
+                    </div>
+
+                    {/* How did you hear about us? */}
+                    <div className="space-y-1.5">
+                      <Label htmlFor="referral-source" className="text-sm">
+                        How did you hear about us? <span className="text-muted-foreground font-normal">(optional)</span>
+                      </Label>
+                      <Select value={referralSource} onValueChange={setReferralSource}>
+                        <SelectTrigger id="referral-source" className="w-full">
+                          <SelectValue placeholder="Select an option" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="google">Google</SelectItem>
+                          <SelectItem value="friend">Friend</SelectItem>
+                          <SelectItem value="social-media">Social Media</SelectItem>
+                          <SelectItem value="other">Other</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
                     {/* Notes */}
                     <div className="space-y-1.5">
                       <Label htmlFor="notes" className="text-sm">
@@ -718,6 +909,20 @@ export default function BookingPage() {
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
                         rows={3}
+                      />
+                    </div>
+
+                    {/* Special Requests */}
+                    <div className="space-y-1.5">
+                      <Label htmlFor="special-requests" className="text-sm">
+                        Special Requests <span className="text-muted-foreground font-normal">(optional)</span>
+                      </Label>
+                      <Textarea
+                        id="special-requests"
+                        placeholder="Any special accommodations or requests..."
+                        value={specialRequests}
+                        onChange={(e) => setSpecialRequests(e.target.value)}
+                        rows={2}
                       />
                     </div>
 

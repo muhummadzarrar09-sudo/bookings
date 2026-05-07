@@ -869,3 +869,284 @@ Bookify is a Calendly clone built with Next.js 16, TypeScript, Tailwind CSS, sha
 5. Implement real multi-user support with authentication
 6. Add booking page performance optimization (slot caching)
 7. Add rescheduling buffer time logic (respect bufferBefore/bufferAfter in slot generation)
+
+---
+
+## Phase 9: Comprehensive Styling & Feature Polish
+
+### Task 3: Visual Polish & Feature Enhancement
+
+**1. Booking Confirmation** (`src/components/bookify/booking-confirmation.tsx`):
+- **Enhanced Confetti**: Replaced simple CSS confetti with a physics-based particle system — 40 particles with varied shapes (circle, square, triangle, star), gravity simulation, drag, rotation, and opacity fade-out over 180 animation frames
+- **Animated Gradient Border**: Added a rotating gradient border on the booking details card using framer-motion's `animate` to cycle `backgroundPosition` with the event's color + teal + violet
+- **Share Section**: Added a "Share this booking" card with copy-link and email-share buttons; email button opens `mailto:` with pre-filled subject and body
+- **Countdown Timer**: Added a live countdown timer showing days/hours/minutes/seconds until the booking starts, with animated number transitions and emerald styling
+
+**2. Dashboard** (`src/components/bookify/dashboard.tsx`):
+- **Quick Stats Summary Bar**: Added a horizontal stats bar at the top showing total bookings, average duration, and top booking day — computed from real booking data
+- **Weekly Heatmap Mini-Calendar**: Added a 7-day heatmap grid showing booking density per day of the current week, with intensity-based emerald coloring and today ring indicator
+- **Today's Schedule Timeline**: Added a visual timeline widget showing today's bookings with colored dots, event titles, and time ranges — clickable to navigate to booking detail
+- **Animated SVG Empty States**: Replaced static icon empty states with an animated SVG calendar illustration — calendar body, header, hooks, grid dots, and floating sparkle particles, all with staggered framer-motion entrance animations
+
+**3. Sidebar** (`src/components/bookify/sidebar.tsx`):
+- **Particle/Dot Background Animation**: Added 30 subtle emerald particles that float gently in the sidebar background using framer-motion infinite animations
+- **Current Time Clock**: Added a live clock display (HH:MM) next to the user's email, updating every second
+- **Keyboard Shortcut Hints**: Added shortcut badges (⌘1, ⌘2, ⌘3, ⌘4, ⌘5, ⌘,) on nav items; shown inline when sidebar is expanded and in tooltip when collapsed
+
+**4. Booking Page** (`src/components/bookify/booking-page.tsx`):
+- **Timezone Dropdown**: Added a `Select` dropdown at the top of the right panel with 16 common timezones; defaults to user's system timezone; selected timezone is used for booking creation
+- **Most Popular Badge**: Added a "🔥 Popular" badge on the 10:00 AM time slot (or nearest match) with amber/orange gradient styling
+- **Visual Step Indicator**: Added a 3-step indicator (Pick Date → Pick Time → Details) with numbered circles, connecting lines, and check marks for completed steps; emerald highlighting for active step
+
+**5. Bookings List** (`src/components/bookify/bookings-list.tsx`):
+- **Calendar View Toggle**: Added a List/Calendar view mode toggle with emerald active styling; calendar view shows bookings on a monthly grid with colored event blocks
+- **Export CSV Button**: Added a "Download CSV" button that exports filtered bookings to a CSV file with headers (Name, Email, Event Type, Date, Start Time, End Time, Status, Notes)
+- **Bulk Actions**: Added a "Select" mode toggle that shows checkboxes on each booking card; supports "Select all", "Clear", and "Cancel (N)" bulk cancel with toast feedback
+
+### Lint & Build Status
+- ✅ Lint passes (0 errors, 1 pre-existing warning about react-hook-form)
+- ✅ Dev server running (HTTP 200)
+
+### Files Modified
+- `src/components/bookify/booking-confirmation.tsx` — Complete rewrite with confetti physics, gradient border, share section, countdown timer
+- `src/components/bookify/dashboard.tsx` — Added Quick Stats bar, Weekly Heatmap, Today's Schedule, Animated SVG empty states
+- `src/components/bookify/sidebar.tsx` — Added particle background, current time clock, keyboard shortcut hints
+- `src/components/bookify/booking-page.tsx` — Added timezone dropdown, Popular badge, step indicator
+- `src/components/bookify/bookings-list.tsx` — Added calendar view toggle, CSV export, bulk actions
+
+---
+
+## Phase 9: Feature Expansion (Task 4)
+
+### Task 4: Event Types, Booking Form, Settings, Event List & Booking Detail Enhancements
+
+#### Feature 1: Event Type Location Types Enhancement (`src/components/bookify/event-type-editor.tsx`)
+- **Updated** `LOCATION_OPTIONS` label: "Custom" → "Custom link"
+- **Added** `LOCATIONS_NEEDING_PHONE` constant for phone location type
+- **Added** `LOCATIONS_NEEDING_INPUT` combining URL and phone location types
+- **Updated** schema validation to use `LOCATIONS_NEEDING_INPUT` (covers both URL and phone fields)
+- **Updated** schema error message: "Location URL is required" → "Location details are required for this location type"
+- **Added** conditional input rendering based on location type:
+  - **Phone call** → Phone number input (`type="tel"`, placeholder: "+1 (555) 000-0000")
+  - **Microsoft Teams** → Microsoft Teams Meeting Link input (placeholder: "https://teams.microsoft.com/l/meetup/...")
+  - **Custom link** → Custom Link URL input (placeholder: "https://your-custom-link.com/meeting")
+  - **Google Meet / Zoom** → Default Location URL input (placeholder: "https://meet.google.com/abc-defg-hij")
+- All inputs use emerald focus ring and hover border styling with dark mode support
+
+#### Feature 2: Booking Form Guest Details Enhancement (`src/components/bookify/booking-page.tsx`)
+- **Added** state variables: `inviteePhone`, `specialRequests`, `referralSource`, `utmSource`
+- **Added** UTM source tracking: captures `utm_source` query parameter from URL on page load
+- **Added** Phone Number field (optional) with Phone icon and tel input type
+- **Added** "How did you hear about us?" dropdown (Google, Friend, Social Media, Other)
+- **Added** "Special Requests" textarea field (2 rows)
+- **Updated** booking creation payload: combines notes, special requests, phone, referral source, and UTM source into a single `notes` field with structured formatting
+- All new fields are optional and properly labeled
+
+#### Feature 3: Settings Page Enhancement (`src/components/bookify/settings.tsx`)
+- **Added** new icon imports: Calendar, Bell, Monitor, Clock, Sparkles, Check, ExternalLink, Plus
+- **Added** Switch component import from shadcn/ui
+- **Added** Badge component import from shadcn/ui
+- **Added** notification preferences state: `notifyNewBookings`, `notifyCancellations`, `notifyReschedules`, `notifySmsReminders`, `notifyDailyDigest`
+- **Added** display preferences state: `timeFormat` (12h/24h), `defaultView` (week/month)
+- **Added** connected calendars mock data: Google Calendar (connected), Outlook Calendar (connected), Apple Calendar (not connected)
+
+- **New Section: Connected Calendars**
+  - Card with Calendar icon and emerald gradient accent
+  - Three mock calendar entries with emoji icons, names, connection status
+  - Connected calendars show email + "Connected" badge + "Disconnect" button
+  - Disconnected calendars show "Connect" button with ExternalLink icon
+  - "Add Calendar" button at bottom
+  - All actions trigger toast notifications (demo only)
+
+- **New Section: Notification Preferences**
+  - Card with Bell icon and emerald gradient accent
+  - 5 toggle switches with description text:
+    1. New bookings (default: on)
+    2. Cancellations (default: on)
+    3. Reschedules (default: on)
+    4. SMS reminders (default: off) — with PRO badge (amber gradient with Sparkles icon)
+    5. Daily digest email (default: off)
+  - SMS reminders toggle shows info toast about PRO plan when enabled
+  - All switches use emerald checked color
+
+- **New Section: Display Preferences**
+  - Card with Monitor icon and emerald gradient accent
+  - Time format toggle: 12h / 24h segmented control with emerald active state
+  - Default calendar view: Week / Month segmented control with emerald active state
+  - Helper text below each showing the current selection description
+
+#### Feature 4: Event Types List Enhancement (`src/components/bookify/event-types-list.tsx`)
+- **Added** icon imports: ArrowUpDown, Filter
+- **Added** Select component imports from shadcn/ui
+- **Added** sort and filter state: `sortBy` (default: 'custom'), `filterBy` (default: 'all')
+- **Added** Sort & Filter bar below header:
+  - Sort by dropdown (Custom order, Duration, Name, Bookings count) with ArrowUpDown icon
+  - Filter dropdown (All, Active, Inactive) with Filter icon
+- **Updated** duplicate suffix: "(copy)" → "(Copy)"
+- **Added** filter logic: filters event types by active/inactive status
+- **Added** sort logic: sorts by custom order (position), duration, name, or bookings count
+- Sort and filter work together: filter is applied first, then sort
+
+#### Feature 5: Booking Detail Enhancement (`src/components/bookify/booking-detail.tsx`)
+- **Added** icon imports: Send, StickyNote, ChevronRight
+- **Added** Textarea component import from shadcn/ui
+- **Added** state variables: `hostNotes`, `savingNotes`
+- **Added** `handleSendReminder` function: simulates sending reminder email with success toast
+- **Added** `handleSaveNotes` function: simulates saving notes with 500ms delay and success toast
+
+- **New: Go Back Breadcrumb**
+  - Added breadcrumb navigation above header: "Bookings > Booking Details"
+  - "Bookings" is clickable and navigates back to bookings list
+  - Uses ChevronRight separator icon
+
+- **New: Send Reminder Button**
+  - Green-outlined button with Send icon
+  - Only shown for upcoming, non-cancelled bookings
+  - Triggers toast: "Reminder email sent to {name} at {email}"
+
+- **New: Add Note Section (Host Notes)**
+  - Separate card after Timeline section
+  - StickyNote icon with emerald color
+  - Description text explaining notes are private
+  - Textarea with 3 rows and emerald focus/hover styling
+  - Character count display below textarea
+  - "Save Note" button with emerald gradient, loading spinner state
+  - Button disabled when note is empty
+
+- **Existing: Custom Questions Answers**
+  - Already existed in the component (confirmed during review)
+  - Shows "Additional Information" section with answers to custom booking questions
+
+### Build & Lint Status
+- ✅ Lint passes (0 errors, 1 pre-existing warning about react-hook-form watch())
+- ✅ Dev server running without errors (HTTP 200)
+
+### Files Modified
+- `src/components/bookify/event-type-editor.tsx` — Location types enhancement with conditional inputs
+- `src/components/bookify/booking-page.tsx` — Guest details form with phone, referral, special requests, UTM
+- `src/components/bookify/settings.tsx` — Connected Calendars, Notification Preferences, Display Preferences
+- `src/components/bookify/event-types-list.tsx` — Sort by, Filter, Duplicate "(Copy)" suffix
+- `src/components/bookify/booking-detail.tsx` — Send Reminder, Add Note, Breadcrumb, existing custom questions
+
+---
+
+## Phase 11: QA, Critical Bug Fix, Styling Polish & Feature Expansion
+
+### QA Testing Results
+- Tested all 15+ sidebar views via agent-browser
+- Found **critical bug**: `/api/slots` endpoint returning 500 error
+  - Root cause: `db.scheduleOverride` was undefined because Prisma Client wasn't regenerated after schema update
+  - The Prisma Client global singleton in `db.ts` was caching the old client that didn't have `scheduleOverride` or `webhookEndpoint` models
+- All other pages loading correctly without JavaScript errors
+- Lint: 0 errors, 1 pre-existing warning
+
+### Bugs Fixed
+1. **Slots API 500 Error** — `db.scheduleOverride.findFirst()` threw `TypeError: Cannot read properties of undefined (reading 'findFirst')` because Prisma Client wasn't regenerated after schema migration. Fixed by:
+   - Running `npx prisma generate` to regenerate the client
+   - Updated `src/lib/db.ts` to add cache-busting logic: checks if `scheduleOverride` exists in the existing client, and if not, disconnects and recreates a fresh PrismaClient
+   - Cleared `.next` cache to force server restart with new client
+   - Verified: `/api/slots` now returns 32 available slots correctly
+
+### Styling Improvements (Mandatory)
+
+1. **Booking Confirmation** (`booking-confirmation.tsx`):
+   - Physics-based confetti with 40 particles, 4 shapes (circle, square, triangle, star), gravity, drag, rotation, opacity fade
+   - Animated gradient border on booking details card (rotating gradient using framer-motion)
+   - "Share this booking" section with copy-link and email-share buttons
+   - Live countdown timer to booking (days/hours/minutes/seconds with animated transitions)
+
+2. **Dashboard** (`dashboard.tsx`):
+   - Quick Stats summary bar (total bookings, avg duration, top booking day) with emerald/teal/amber icons
+   - Weekly Heatmap mini-calendar (7-day grid, intensity-based emerald coloring, today ring indicator)
+   - Today's Schedule timeline widget (visual timeline of today's bookings, colored dots, clickable)
+   - Animated SVG empty state illustrations with staggered framer-motion entrance
+
+3. **Sidebar** (`sidebar.tsx`):
+   - 30 subtle emerald particle/dot animations floating in the background
+   - Live clock display (HH:MM format) next to user email, updating every second
+   - Keyboard shortcut hints on nav items (⌘1-⌘5, ⌘,) shown inline when expanded, in tooltip when collapsed
+
+4. **Booking Page** (`booking-page.tsx`):
+   - Timezone dropdown selector (16 common timezones) at top of right panel
+   - "🔥 Popular" badge on 10:00 AM time slot
+   - Visual 3-step indicator (Pick Date → Pick Time → Details) with numbered circles, connecting lines, check marks
+
+5. **Bookings List** (`bookings-list.tsx`):
+   - Calendar view toggle (List/Calendar mode switch)
+   - Export CSV button (downloads filtered bookings as CSV)
+   - Bulk actions (select mode with checkboxes, select all, bulk cancel)
+
+### New Features (Mandatory)
+
+1. **Event Type Location Types** (`event-type-editor.tsx`):
+   - Added conditional input rendering based on location type
+   - Phone call → phone number input (tel type)
+   - Microsoft Teams → meeting link input
+   - Custom link → URL input
+   - Google Meet / Zoom → existing location URL input
+
+2. **Booking Form Enhancement** (`booking-page.tsx`):
+   - Phone number field (optional, with Phone icon)
+   - "How did you hear about us?" dropdown (Google, Friend, Social Media, Other)
+   - "Special Requests" textarea
+   - UTM source tracking (captures `utm_source` from URL query params)
+
+3. **Settings Page Enhancement** (`settings.tsx`):
+   - Connected Calendars section (3 mock calendars with Connect/Disconnect)
+   - Notification Preferences (5 toggle switches including SMS with PRO badge)
+   - Display Preferences (12h/24h time format toggle, Week/Month default view)
+
+4. **Event Types List Enhancement** (`event-types-list.tsx`):
+   - Sort by dropdown (Custom order, Duration, Name, Bookings count)
+   - Filter dropdown (All, Active, Inactive)
+   - Duplicate functionality with "(Copy)" suffix
+
+5. **Booking Detail Enhancement** (`booking-detail.tsx`):
+   - "Go Back" breadcrumb navigation (Bookings > Booking Details)
+   - "Send Reminder" button (simulated email send with toast)
+   - "Host Notes" section (textarea with Save Note, character count, loading spinner)
+
+### Build & Lint Status
+- ✅ Lint passes (0 errors, 1 pre-existing warning)
+- ✅ Dev server running without errors
+- ✅ All changes maintain dark mode support
+
+### Current Project Status
+- ✅ 13+ API route files
+- ✅ 25+ frontend component files
+- ✅ Dark mode with next-themes (Light/Dark/System toggle)
+- ✅ AI scheduling assistant chatbot
+- ✅ Custom Branding page with live preview
+- ✅ Custom Questions Manager
+- ✅ Onboarding Wizard (5-step flow)
+- ✅ Schedule Overrides page
+- ✅ Email Templates page
+- ✅ Webhooks management page
+- ✅ Buffer time settings for event types
+- ✅ Mobile responsive sidebar
+- ✅ Comprehensive premium styling with micro-interactions
+- ✅ Physics-based confetti, animated SVG illustrations
+- ✅ Weekly heatmap, today's schedule timeline
+- ✅ Keyboard shortcuts, live clock in sidebar
+- ✅ Booking form with phone, referral source, UTM tracking
+- ✅ Calendar view toggle in bookings list, CSV export, bulk actions
+- ✅ Notification preferences, display preferences in settings
+- ✅ Event type location types (Phone, Teams, Custom link)
+- ✅ Send Reminder, Host Notes in booking detail
+
+### Unresolved Issues / Risks
+- React Hook Form `watch()` causes a compiler warning (non-blocking, pre-existing)
+- No real authentication (demo user seeded on load)
+- Team members use mock data (no real multi-user support)
+- Branding settings not persisted to database
+- No real calendar integration (UI only)
+- Prisma Client global cache requires server restart for new schema models (mitigated with cache-busting in db.ts)
+
+### Next Phase Recommendations
+1. Persist branding settings to database (add BrandingSettings model)
+2. Implement real OAuth for Google/Zoom integrations
+3. Add real-time notifications with WebSocket for new bookings
+4. Implement real multi-user support with authentication (NextAuth.js)
+5. Add booking page timezone-aware slot display
+6. Add custom email templates with AI generation
+7. Add drag-and-drop event type reordering

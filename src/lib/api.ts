@@ -1,4 +1,4 @@
-import type { User, EventType, Availability, Booking, TimeSlot, BookingQuestion } from './types';
+import type { User, EventType, Availability, Booking, TimeSlot, BookingQuestion, ScheduleOverride, BrandingSettings, WebhookEndpoint } from './types';
 
 const API_BASE = '/api';
 
@@ -142,6 +142,73 @@ export const deleteQuestion = (id: string) =>
     method: 'DELETE',
     body: JSON.stringify({ id }),
   });
+
+// ── Schedule Overrides ─────────────────────────────────────────────────────────
+
+export const getScheduleOverrides = (userId: string) =>
+  fetchAPI<ScheduleOverride[]>(`/schedule-overrides?userId=${userId}`);
+
+export const createScheduleOverride = (data: {
+  userId: string;
+  date: string;
+  type: string;
+  startTime?: string;
+  endTime?: string;
+  reason?: string;
+}) =>
+  fetchAPI<ScheduleOverride>('/schedule-overrides', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+
+export const updateScheduleOverride = (
+  id: string,
+  data: {
+    date?: string;
+    type?: string;
+    startTime?: string;
+    endTime?: string;
+    reason?: string;
+  },
+) =>
+  fetchAPI<ScheduleOverride>(`/schedule-overrides/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
+
+export const deleteScheduleOverride = (id: string) =>
+  fetchAPI<void>(`/schedule-overrides/${id}`, { method: 'DELETE' });
+
+// ── Branding ───────────────────────────────────────────────────────────────────
+
+export const getBranding = (userId: string) =>
+  fetchAPI<BrandingSettings>(`/branding?userId=${userId}`);
+
+export const updateBranding = (userId: string, data: Partial<BrandingSettings>) =>
+  fetchAPI<BrandingSettings>('/branding', {
+    method: 'PUT',
+    body: JSON.stringify({ userId, ...data }),
+  });
+
+// ── Webhooks ──────────────────────────────────────────────────────────────────
+
+export const getWebhooks = (userId: string) =>
+  fetchAPI<WebhookEndpoint[]>(`/webhooks?userId=${userId}`);
+
+export const createWebhook = (data: { userId: string; url: string; events: string; secret?: string; active: boolean }) =>
+  fetchAPI<WebhookEndpoint>('/webhooks', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+
+export const updateWebhook = (id: string, data: { url?: string; events?: string; secret?: string; active?: boolean }) =>
+  fetchAPI<WebhookEndpoint>(`/webhooks/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
+
+export const deleteWebhook = (id: string) =>
+  fetchAPI<void>(`/webhooks/${id}`, { method: 'DELETE' });
 
 // ── Seed ───────────────────────────────────────────────────────────────────────
 

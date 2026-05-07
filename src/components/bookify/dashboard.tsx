@@ -20,10 +20,13 @@ import {
   XCircle,
   ChevronRight,
   Home,
+  BarChart3,
+  Zap,
+  Flame,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { format, isThisWeek, isToday, isTomorrow, parseISO } from 'date-fns';
-import { useState, useEffect } from 'react';
+import { format, isThisWeek, isToday, isTomorrow, parseISO, startOfWeek, addDays, getDay } from 'date-fns';
+import { useState, useEffect, useMemo } from 'react';
 import { useAppStore } from '@/lib/store';
 import { getEventTypes, getBookings, getUser, seedDatabase } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -235,7 +238,58 @@ function EventTypeCard({ eventType, onClick }: { eventType: EventType; onClick: 
   );
 }
 
-// ── Empty State ──────────────────────────────────────────────────────────────
+// ── Animated SVG Empty State ────────────────────────────────────────────────
+
+function AnimatedEmptySVG() {
+  return (
+    <svg width="120" height="120" viewBox="0 0 120 120" fill="none" className="mx-auto mb-4">
+      {/* Calendar body */}
+      <motion.rect
+        x="20" y="30" width="80" height="70" rx="8"
+        fill="currentColor" className="text-emerald-100 dark:text-emerald-900/50"
+        initial={{ scale: 0.8, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ duration: 0.4, delay: 0.1 }}
+      />
+      {/* Calendar header */}
+      <motion.rect
+        x="20" y="30" width="80" height="22" rx="8"
+        fill="currentColor" className="text-emerald-500"
+        initial={{ scaleX: 0 }}
+        animate={{ scaleX: 1 }}
+        transition={{ duration: 0.4, delay: 0.3 }}
+        style={{ transformOrigin: 'left' }}
+      />
+      {/* Calendar hooks */}
+      <motion.rect x="38" y="24" width="4" height="14" rx="2" fill="currentColor" className="text-emerald-700 dark:text-emerald-300"
+        initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ delay: 0.2 }} style={{ transformOrigin: 'bottom' }} />
+      <motion.rect x="78" y="24" width="4" height="14" rx="2" fill="currentColor" className="text-emerald-700 dark:text-emerald-300"
+        initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ delay: 0.25 }} style={{ transformOrigin: 'bottom' }} />
+      {/* Calendar grid dots */}
+      {[35, 50, 65, 80].map((x, i) =>
+        [42, 56, 70, 84].map((y, j) => (
+          <motion.circle
+            key={`${x}-${y}`}
+            cx={x} cy={y} r="3"
+            fill="currentColor" className="text-emerald-300 dark:text-emerald-700"
+            initial={{ scale: 0 }} animate={{ scale: 1 }}
+            transition={{ delay: 0.4 + (i * 4 + j) * 0.03, type: 'spring', stiffness: 300, damping: 20 }}
+          />
+        ))
+      )}
+      {/* Floating sparkles */}
+      <motion.circle cx="10" cy="20" r="3" fill="#10B981"
+        animate={{ y: [0, -5, 0], opacity: [0.5, 1, 0.5] }}
+        transition={{ duration: 2, repeat: Infinity, delay: 0 }} />
+      <motion.circle cx="108" cy="50" r="2" fill="#14B8A6"
+        animate={{ y: [0, -4, 0], opacity: [0.4, 0.9, 0.4] }}
+        transition={{ duration: 2.5, repeat: Infinity, delay: 0.5 }} />
+      <motion.circle cx="15" cy="90" r="2.5" fill="#F59E0B"
+        animate={{ y: [0, -6, 0], opacity: [0.3, 0.8, 0.3] }}
+        transition={{ duration: 3, repeat: Infinity, delay: 1 }} />
+    </svg>
+  );
+}
 
 function EmptyState({
   icon: Icon,
@@ -252,20 +306,14 @@ function EmptyState({
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
-      className="relative flex flex-col items-center justify-center rounded-2xl py-14 text-center overflow-hidden"
+      className="relative flex flex-col items-center justify-center rounded-2xl py-10 text-center overflow-hidden"
     >
       {/* Gradient background */}
       <div className="absolute inset-0 bg-gradient-to-br from-emerald-50/60 via-teal-50/40 to-violet-50/30 dark:from-emerald-950/30 dark:via-teal-950/20 dark:to-violet-950/10" />
       <div className="absolute inset-0 noise-overlay" />
-      {/* Decorative floating orbs */}
-      <div className="absolute top-4 left-1/4 size-8 rounded-full bg-emerald-200/40 dark:bg-emerald-800/20 blur-sm animate-float" style={{ animationDelay: '0s' }} />
-      <div className="absolute bottom-6 right-1/4 size-6 rounded-full bg-teal-200/40 dark:bg-teal-800/20 blur-sm animate-float" style={{ animationDelay: '1s' }} />
-      <div className="absolute top-1/2 right-8 size-4 rounded-full bg-violet-200/30 dark:bg-violet-800/15 blur-sm animate-float" style={{ animationDelay: '2s' }} />
 
       <div className="relative z-10">
-        <div className="mx-auto mb-5 flex size-20 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-900/50 dark:to-teal-900/40 shadow-lg shadow-emerald-200/30 dark:shadow-emerald-900/30 animate-float">
-          <Icon className="size-10 text-emerald-600 dark:text-emerald-400" />
-        </div>
+        <AnimatedEmptySVG />
         <h3 className="text-base font-semibold text-foreground">{title}</h3>
         <p className="mt-2 max-w-[280px] text-sm text-muted-foreground leading-relaxed">{description}</p>
         {action && <div className="mt-6">{action}</div>}
@@ -627,8 +675,47 @@ export function BookifyDashboard() {
   );
 
   const today = new Date();
-
   const userSlug = user?.slug ?? 'alex-johnson';
+
+  // ── Quick Stats ─────────────────────────────────────────────────────────
+  const quickStats = (() => {
+    const all = bookings ?? [];
+    const totalBookings = all.length;
+    const avgDuration = eventTypes?.length
+      ? Math.round(eventTypes.reduce((sum, et) => sum + et.duration, 0) / eventTypes.length)
+      : 0;
+    // Find top day of week for bookings
+    const dayCounts: Record<number, number> = {};
+    for (const b of all) {
+      const day = getDay(parseISO(b.startTime));
+      dayCounts[day] = (dayCounts[day] || 0) + 1;
+    }
+    const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const topDay = Object.keys(dayCounts).length > 0
+      ? dayNames[Number(Object.entries(dayCounts).sort(([,a],[,b]) => b - a)[0][0])]
+      : 'No data';
+    return { totalBookings, avgDuration, topDay };
+  })();
+
+  // ── Today's Schedule ─────────────────────────────────────────────────────
+  const todayScheduleBookings = ((bookings ?? [])
+    .filter((b) => isToday(parseISO(b.startTime)) && b.status !== 'cancelled')
+    .sort((a, b) => a.startTime.localeCompare(b.startTime)));
+
+  // ── Weekly Heatmap ─────────────────────────────────────────────────────
+  const weeklyHeatmap = (() => {
+    const weekStart = startOfWeek(today, { weekStartsOn: 0 });
+    const days = Array.from({ length: 7 }).map((_, i) => {
+      const date = addDays(weekStart, i);
+      const dateKey = format(date, 'yyyy-MM-dd');
+      const count = (bookings ?? []).filter(
+        (b) => format(parseISO(b.startTime), 'yyyy-MM-dd') === dateKey && b.status !== 'cancelled'
+      ).length;
+      return { date, dateKey, count, isToday: isToday(date) };
+    });
+    const maxCount = Math.max(...days.map((d) => d.count), 1);
+    return { days, maxCount };
+  })();
 
   // ── Render ───────────────────────────────────────────────────────────────
 
@@ -695,6 +782,137 @@ export function BookifyDashboard() {
               </div>
             </div>
           </motion.div>
+
+          {/* Quick Stats Summary Bar */}
+          {!bookingsLoading && !eventTypesLoading && (
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3 }}
+              className="mb-6 flex flex-wrap items-center gap-4 rounded-xl bg-card/60 backdrop-blur-sm border border-border/50 px-4 py-3"
+            >
+              <div className="flex items-center gap-2">
+                <BarChart3 className="size-4 text-emerald-500" />
+                <span className="text-xs font-medium text-muted-foreground">Total:</span>
+                <span className="text-sm font-bold text-foreground">{quickStats.totalBookings}</span>
+              </div>
+              <Separator orientation="vertical" className="h-4" />
+              <div className="flex items-center gap-2">
+                <Clock className="size-4 text-teal-500" />
+                <span className="text-xs font-medium text-muted-foreground">Avg Duration:</span>
+                <span className="text-sm font-bold text-foreground">{quickStats.avgDuration}m</span>
+              </div>
+              <Separator orientation="vertical" className="h-4" />
+              <div className="flex items-center gap-2">
+                <Flame className="size-4 text-amber-500" />
+                <span className="text-xs font-medium text-muted-foreground">Top Day:</span>
+                <span className="text-sm font-bold text-foreground">{quickStats.topDay}</span>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Weekly Heatmap + Today's Schedule */}
+          <div className="mb-6 grid gap-4 lg:grid-cols-2">
+            {/* Weekly Heatmap Mini Calendar */}
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1, duration: 0.4 }}
+            >
+              <Card className="border-0 shadow-sm hover:shadow-md transition-shadow duration-300">
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Zap className="size-4 text-amber-500" />
+                    <p className="text-sm font-semibold text-foreground">Weekly Heatmap</p>
+                  </div>
+                  <div className="grid grid-cols-7 gap-1.5">
+                    {weeklyHeatmap.days.map(({ date, count, isToday: isTodayDate }) => {
+                      const intensity = count / weeklyHeatmap.maxCount;
+                      const bgOpacity = Math.max(intensity * 0.6, 0.05);
+                      return (
+                        <div key={format(date, 'yyyy-MM-dd')} className="flex flex-col items-center gap-1">
+                          <span className={`text-[10px] font-medium ${isTodayDate ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`}>
+                            {format(date, 'EEE')}
+                          </span>
+                          <div
+                            className={`size-8 rounded-md flex items-center justify-center text-xs font-semibold transition-all duration-300 ${
+                              isTodayDate ? 'ring-2 ring-emerald-400 ring-offset-1 ring-offset-background' : ''
+                            }`}
+                            style={{
+                              backgroundColor: `rgba(16, 185, 129, ${bgOpacity})`,
+                              color: intensity > 0.3 ? '#fff' : undefined,
+                            }}
+                          >
+                            {format(date, 'd')}
+                          </div>
+                          {count > 0 && (
+                            <span className="text-[9px] font-medium text-emerald-600 dark:text-emerald-400">{count}</span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
+
+            {/* Today's Schedule Timeline */}
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.15, duration: 0.4 }}
+            >
+              <Card className="border-0 shadow-sm hover:shadow-md transition-shadow duration-300">
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <CalendarCheck className="size-4 text-emerald-500" />
+                      <p className="text-sm font-semibold text-foreground">Today's Schedule</p>
+                    </div>
+                    {todayScheduleBookings.length > 0 && (
+                      <Badge variant="secondary" className="text-[10px]">{todayScheduleBookings.length}</Badge>
+                    )}
+                  </div>
+                  {todayScheduleBookings.length === 0 ? (
+                    <div className="flex flex-col items-center py-4 text-center">
+                      <p className="text-xs text-muted-foreground">No bookings today</p>
+                      <p className="text-[10px] text-muted-foreground/60 mt-1">Enjoy your free day!</p>
+                    </div>
+                  ) : (
+                    <div className="relative space-y-2">
+                      {todayScheduleBookings.map((b, i) => {
+                        const start = parseISO(b.startTime);
+                        const end = parseISO(b.endTime);
+                        const color = b.eventType?.color ?? '#10B981';
+                        return (
+                          <div key={b.id} className="relative flex gap-3">
+                            {/* Timeline line */}
+                            {i < todayScheduleBookings.length - 1 && (
+                              <div className="absolute left-[7px] top-5 bottom-0 w-px bg-border" />
+                            )}
+                            {/* Dot */}
+                            <div className="relative z-10 mt-1.5 size-4 shrink-0 rounded-full border-2 border-background" style={{ backgroundColor: `${color}30` }}>
+                              <div className="absolute inset-1 rounded-full" style={{ backgroundColor: color }} />
+                            </div>
+                            {/* Content */}
+                            <button
+                              onClick={() => navigateToBooking(b.id)}
+                              className="flex-1 text-left rounded-lg p-2 -m-1 hover:bg-muted/50 transition-colors"
+                            >
+                              <p className="text-xs font-semibold text-foreground truncate">{b.eventType?.title ?? 'Event'}</p>
+                              <p className="text-[11px] text-muted-foreground">
+                                {format(start, 'h:mm a')} – {format(end, 'h:mm a')}
+                              </p>
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </motion.div>
+          </div>
 
           {/* Stats Grid */}
           <motion.div

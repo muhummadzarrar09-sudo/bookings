@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Calendar,
@@ -13,8 +13,14 @@ import {
   XCircle as CancelIcon,
   Timer,
   FileText,
+  Download,
+  LayoutList,
+  CalendarDays,
+  Trash2,
+  CheckSquare,
+  Square,
 } from 'lucide-react';
-import { format, parseISO, isAfter, isBefore } from 'date-fns';
+import { format, parseISO, isAfter, isBefore, isSameDay, startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, isToday, isSameMonth } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -22,6 +28,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Select,
   SelectContent,
@@ -30,8 +37,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useAppStore } from '@/lib/store';
-import { getBookings, getEventTypes } from '@/lib/api';
+import { getBookings, getEventTypes, cancelBooking } from '@/lib/api';
 import type { Booking, EventType } from '@/lib/types';
+import { toast } from 'sonner';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -71,16 +79,53 @@ function statusConfig(status: string) {
   }
 }
 
+// ── CSV Export ───────────────────────────────────────────────────────────────
+
+function exportToCSV(bookings: Booking[]) {
+  const headers = ['Name', 'Email', 'Event Type', 'Date', 'Start Time', 'End Time', 'Status', 'Notes'];
+  const rows = bookings.map((b) => [
+    b.inviteeName,
+    b.inviteeEmail,
+    (b.eventType as EventType | undefined)?.title || 'Event',
+    format(parseISO(b.startTime), 'yyyy-MM-dd'),
+    format(parseISO(b.startTime), 'h:mm a'),
+    format(parseISO(b.endTime), 'h:mm a'),
+    b.status,
+    (b.notes || '').replace(/,/g, ';'),
+  ]);
+
+  const csvContent = [
+    headers.join(','),
+    ...rows.map((row) => row.map((cell) => `"${cell}"`).join(',')),
+  ].join('\n');
+
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `bookify-bookings-${format(new Date(), 'yyyy-MM-dd')}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
 // ── Booking Card ────────────────────────────────────────────────────────────
 
 function BookingCard({
   booking,
   onViewDetails,
   onCancel,
+  selected,
+  onToggleSelect,
+  showCheckbox,
 }: {
   booking: Booking;
   onViewDetails: () => void;
   onCancel: () => void;
+  selected?: boolean;
+  onToggleSelect?: () => void;
+  showCheckbox?: boolean;
 }) {
   const status = statusConfig(booking.status);
   const StatusIcon = status.icon;
@@ -94,9 +139,23 @@ function BookingCard({
       exit={{ opacity: 0, y: -8 }}
       transition={{ duration: 0.2 }}
     >
-      <Card className="hover:shadow-lg transition-all duration-300 cursor-pointer group border-l-[3px] hover:-translate-y-0.5 dark:hover:shadow-emerald-500/5 card-glow" onClick={onViewDetails} style={{ borderLeftColor: eventColor }}>
+      <Card className={`hover:shadow-lg transition-all duration-300 cursor-pointer group border-l-[3px] hover:-translate-y-0.5 dark:hover:shadow-emerald-500/5 card-glow ${selected ? 'ring-2 ring-emerald-400 ring-offset-2 ring-offset-background' : ''}`} onClick={onViewDetails} style={{ borderLeftColor: eventColor }}>
         <CardContent className="p-4">
           <div className="flex items-start gap-4">
+            {/* Checkbox */}
+            {showCheckbox && onToggleSelect && (
+              <button
+                onClick={(e) => { e.stopPropagation(); onToggleSelect(); }}
+                className="mt-1 shrink-0"
+              >
+                {selected ? (
+                  <CheckSquare className="size-5 text-emerald-500" />
+                ) : (
+                  <Square className="size-5 text-muted-foreground/40 hover:text-muted-foreground transition-colors" />
+                )}
+              </button>
+            )}
+
             {/* Avatar */}
             <Avatar className="size-10 shrink-0">
               <AvatarFallback className="bg-muted text-muted-foreground text-sm font-semibold">
@@ -185,6 +244,93 @@ function BookingCard({
   );
 }
 
+// ── Calendar View ────────────────────────────────────────────────────────────
+
+function CalendarView({
+  bookings,
+  onBookingClick,
+}: {
+  bookings: Booking[];
+  onBookingClick: (id: string) => void;
+}) {
+  const today = new Date();
+  const [currentMonth, setCurrentMonth] = useState(today);
+  const monthStart = startOfMonth(currentMonth);
+  const monthEnd = endOfMonth(currentMonth);
+  const calStart = startOfWeek(monthStart, { weekStartsOn: 0 });
+  const calEnd = endOfWeek(monthEnd, { weekStartsOn: 0 });
+  const days = eachDayOfInterval({ start: calStart, end: calEnd });
+
+  const bookingsByDate = useMemo(() => {
+    const map: Record<string, Booking[]> = {};
+    for (const b of bookings) {
+      const key = format(parseISO(b.startTime), 'yyyy-MM-dd');
+      if (!map[key]) map[key] = [];
+      map[key].push(b);
+    }
+    return map;
+  }, [bookings]);
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-4">
+        <Button variant="ghost" size="sm" onClick={() => setCurrentMonth(prev => new Date(prev.getFullYear(), prev.getMonth() - 1))}>
+          ← Prev
+        </Button>
+        <h3 className="text-sm font-semibold">{format(currentMonth, 'MMMM yyyy')}</h3>
+        <Button variant="ghost" size="sm" onClick={() => setCurrentMonth(prev => new Date(prev.getFullYear(), prev.getMonth() + 1))}>
+          Next →
+        </Button>
+      </div>
+      <div className="grid grid-cols-7 gap-px bg-border rounded-lg overflow-hidden">
+        {/* Header row */}
+        {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+          <div key={d} className="bg-muted px-1 py-2 text-center text-xs font-medium text-muted-foreground">
+            {d}
+          </div>
+        ))}
+        {days.map((day) => {
+          const dateKey = format(day, 'yyyy-MM-dd');
+          const dayBookings = bookingsByDate[dateKey] || [];
+          const isCurrentMonth = isSameMonth(day, currentMonth);
+          const isTodayDate = isToday(day);
+
+          return (
+            <div
+              key={day.toISOString()}
+              className={`bg-card min-h-[80px] p-1 transition-colors ${
+                !isCurrentMonth ? 'opacity-40' : ''
+              } ${isTodayDate ? 'bg-emerald-50/50 dark:bg-emerald-950/20' : ''}`}
+            >
+              <div className={`text-xs font-medium mb-1 ${isTodayDate ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`}>
+                {format(day, 'd')}
+              </div>
+              <div className="space-y-0.5 max-h-[56px] overflow-hidden">
+                {dayBookings.slice(0, 3).map((b) => {
+                  const color = (b.eventType as EventType | undefined)?.color || '#10B981';
+                  return (
+                    <button
+                      key={b.id}
+                      onClick={() => onBookingClick(b.id)}
+                      className="w-full text-left text-[10px] truncate rounded px-1 py-0.5 hover:opacity-80 transition-opacity"
+                      style={{ backgroundColor: `${color}20`, color }}
+                    >
+                      {format(parseISO(b.startTime), 'h:mm')} {b.inviteeName}
+                    </button>
+                  );
+                })}
+                {dayBookings.length > 3 && (
+                  <p className="text-[9px] text-muted-foreground pl-1">+{dayBookings.length - 3} more</p>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 // ── Empty State ─────────────────────────────────────────────────────────────
 
 function EmptyState({ tab }: { tab: string }) {
@@ -268,6 +414,9 @@ export default function BookingsList() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterEventType, setFilterEventType] = useState<string>('all');
   const [page, setPage] = useState(1);
+  const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkMode, setBulkMode] = useState(false);
   const PAGE_SIZE = 10;
 
   useEffect(() => {
@@ -346,9 +495,51 @@ export default function BookingsList() {
   }, [activeTab, filterEventType, searchQuery]);
 
   const handleCancelBooking = async (bookingId: string) => {
-    // This would typically show a confirmation dialog
-    // For now, use the store to navigate to booking detail which has cancel functionality
     navigateToBooking(bookingId);
+  };
+
+  // ── Bulk actions ───────────────────────────────────────────────────────
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const handleBulkCancel = async () => {
+    const toCancel = bookings.filter(
+      (b) => selectedIds.has(b.id) && b.status !== 'cancelled'
+    );
+    let cancelled = 0;
+    for (const b of toCancel) {
+      try {
+        await cancelBooking(b.id, 'Cancelled via bulk action');
+        cancelled++;
+      } catch {
+        // skip
+      }
+    }
+    if (cancelled > 0) {
+      toast.success(`Cancelled ${cancelled} booking${cancelled > 1 ? 's' : ''}`);
+      setSelectedIds(new Set());
+      setBulkMode(false);
+      // Refresh
+      if (userId) {
+        const allBookings = await getBookings({ hostId: userId });
+        setBookings(allBookings);
+      }
+    }
+  };
+
+  const selectAll = () => {
+    const allIds = filteredBookings.map((b) => b.id);
+    setSelectedIds(new Set(allIds));
+  };
+
+  const clearSelection = () => {
+    setSelectedIds(new Set());
   };
 
   return (
@@ -361,7 +552,7 @@ export default function BookingsList() {
             Manage your scheduled meetings
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
             <Input
@@ -393,86 +584,186 @@ export default function BookingsList() {
         </div>
       </div>
 
-      {/* ── Tabs ───────────────────────────────────────────────────────── */}
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList>
-          <TabsTrigger value="upcoming" className="gap-1.5">
-            <Timer className="size-3.5" />
-            Upcoming
-            {bookings.filter((b) => isAfter(parseISO(b.startTime), new Date()) && b.status !== 'cancelled').length > 0 && (
-              <Badge variant="secondary" className="ml-1 h-5 min-w-5 text-xs px-1.5">
-                {bookings.filter((b) => isAfter(parseISO(b.startTime), new Date()) && b.status !== 'cancelled').length}
-              </Badge>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="past" className="gap-1.5">
-            <Calendar className="size-3.5" />
-            Past
-          </TabsTrigger>
-          <TabsTrigger value="cancelled" className="gap-1.5">
-            <XCircle className="size-3.5" />
-            Cancelled
-          </TabsTrigger>
-        </TabsList>
+      {/* ── Action Bar ─────────────────────────────────────────────────── */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          {/* View toggle */}
+          <div className="flex items-center rounded-lg border border-border bg-muted/50 p-0.5">
+            <Button
+              variant={viewMode === 'list' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setViewMode('list')}
+              className={`h-7 text-xs gap-1.5 ${viewMode === 'list' ? 'bg-emerald-500 text-white hover:bg-emerald-600' : ''}`}
+            >
+              <LayoutList className="size-3.5" />
+              List
+            </Button>
+            <Button
+              variant={viewMode === 'calendar' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setViewMode('calendar')}
+              className={`h-7 text-xs gap-1.5 ${viewMode === 'calendar' ? 'bg-emerald-500 text-white hover:bg-emerald-600' : ''}`}
+            >
+              <CalendarDays className="size-3.5" />
+              Calendar
+            </Button>
+          </div>
 
-        {['upcoming', 'past', 'cancelled'].map((tab) => (
-          <TabsContent key={tab} value={tab} className="mt-4">
-            {loading ? (
-              <div className="space-y-3">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <BookingCardSkeleton key={i} />
-                ))}
-              </div>
-            ) : paginatedBookings.length === 0 ? (
-              <EmptyState tab={tab} />
-            ) : (
-              <>
-                <AnimatePresence mode="popLayout">
-                  <div className="space-y-3">
-                    {paginatedBookings.map((booking) => (
-                      <BookingCard
-                        key={booking.id}
-                        booking={booking}
-                        onViewDetails={() => navigateToBooking(booking.id)}
-                        onCancel={() => handleCancelBooking(booking.id)}
-                      />
-                    ))}
-                  </div>
-                </AnimatePresence>
+          {/* Bulk actions toggle */}
+          {viewMode === 'list' && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => { setBulkMode(!bulkMode); if (bulkMode) { setSelectedIds(new Set()); } }}
+              className={`h-7 text-xs gap-1.5 ${bulkMode ? 'border-emerald-300 dark:border-emerald-700 text-emerald-600 dark:text-emerald-400' : ''}`}
+            >
+              {bulkMode ? <CheckSquare className="size-3.5" /> : <Square className="size-3.5" />}
+              {bulkMode ? 'Done' : 'Select'}
+            </Button>
+          )}
+        </div>
 
-                {/* Pagination */}
-                {totalPages > 1 && (
-                  <div className="flex items-center justify-center gap-2 mt-6">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={page === 1}
-                      onClick={() => setPage((p) => p - 1)}
-                      className="transition-all duration-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:border-emerald-200 dark:hover:border-emerald-800/50 hover:text-emerald-700 dark:hover:text-emerald-400 disabled:opacity-50 hover:scale-[1.02] active:scale-[0.98]"
-                    >
-                      Previous
-                    </Button>
-                    <span className="text-sm text-muted-foreground">
-                      Page {page} of {totalPages}
-                    </span>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={page === totalPages}
-                      onClick={() => setPage((p) => p + 1)}
-                      className="transition-all duration-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:border-emerald-200 dark:hover:border-emerald-800/50 hover:text-emerald-700 dark:hover:text-emerald-400 disabled:opacity-50 hover:scale-[1.02] active:scale-[0.98]"
-                    >
-                      Next
-                    </Button>
-                  </div>
-                )}
-              </>
-            )}
-          </TabsContent>
-        ))}
-      </Tabs>
+        <div className="flex items-center gap-2">
+          {/* Bulk action buttons */}
+          {bulkMode && selectedIds.size > 0 && (
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-muted-foreground">{selectedIds.size} selected</span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={selectAll}
+                className="h-7 text-xs"
+              >
+                Select all
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={clearSelection}
+                className="h-7 text-xs"
+              >
+                Clear
+              </Button>
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={handleBulkCancel}
+                className="h-7 text-xs gap-1.5"
+              >
+                <Trash2 className="size-3.5" />
+                Cancel ({selectedIds.size})
+              </Button>
+            </div>
+          )}
+
+          {/* Export button */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              exportToCSV(filteredBookings);
+              toast.success('Bookings exported to CSV');
+            }}
+            className="h-7 text-xs gap-1.5 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:border-emerald-200 dark:hover:border-emerald-800/50 hover:text-emerald-700 dark:hover:text-emerald-400"
+            disabled={filteredBookings.length === 0}
+          >
+            <Download className="size-3.5" />
+            Export CSV
+          </Button>
+        </div>
+      </div>
+
+      {/* ── Calendar View ──────────────────────────────────────────────── */}
+      {viewMode === 'calendar' && (
+        <CalendarView
+          bookings={filteredBookings}
+          onBookingClick={(id) => navigateToBooking(id)}
+        />
+      )}
+
+      {/* ── List View with Tabs ─────────────────────────────────────────── */}
+      {viewMode === 'list' && (
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsList>
+            <TabsTrigger value="upcoming" className="gap-1.5">
+              <Timer className="size-3.5" />
+              Upcoming
+              {bookings.filter((b) => isAfter(parseISO(b.startTime), new Date()) && b.status !== 'cancelled').length > 0 && (
+                <Badge variant="secondary" className="ml-1 h-5 min-w-5 text-xs px-1.5">
+                  {bookings.filter((b) => isAfter(parseISO(b.startTime), new Date()) && b.status !== 'cancelled').length}
+                </Badge>
+              )}
+            </TabsTrigger>
+            <TabsTrigger value="past" className="gap-1.5">
+              <Calendar className="size-3.5" />
+              Past
+            </TabsTrigger>
+            <TabsTrigger value="cancelled" className="gap-1.5">
+              <XCircle className="size-3.5" />
+              Cancelled
+            </TabsTrigger>
+          </TabsList>
+
+          {['upcoming', 'past', 'cancelled'].map((tab) => (
+            <TabsContent key={tab} value={tab} className="mt-4">
+              {loading ? (
+                <div className="space-y-3">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <BookingCardSkeleton key={i} />
+                  ))}
+                </div>
+              ) : paginatedBookings.length === 0 ? (
+                <EmptyState tab={tab} />
+              ) : (
+                <>
+                  <AnimatePresence mode="popLayout">
+                    <div className="space-y-3">
+                      {paginatedBookings.map((booking) => (
+                        <BookingCard
+                          key={booking.id}
+                          booking={booking}
+                          onViewDetails={() => navigateToBooking(booking.id)}
+                          onCancel={() => handleCancelBooking(booking.id)}
+                          selected={selectedIds.has(booking.id)}
+                          onToggleSelect={() => toggleSelect(booking.id)}
+                          showCheckbox={bulkMode}
+                        />
+                      ))}
+                    </div>
+                  </AnimatePresence>
+
+                  {/* Pagination */}
+                  {totalPages > 1 && (
+                    <div className="flex items-center justify-center gap-2 mt-6">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={page === 1}
+                        onClick={() => setPage((p) => p - 1)}
+                        className="transition-all duration-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:border-emerald-200 dark:hover:border-emerald-800/50 hover:text-emerald-700 dark:hover:text-emerald-400 disabled:opacity-50 hover:scale-[1.02] active:scale-[0.98]"
+                      >
+                        Previous
+                      </Button>
+                      <span className="text-sm text-muted-foreground">
+                        Page {page} of {totalPages}
+                      </span>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={page === totalPages}
+                        onClick={() => setPage((p) => p + 1)}
+                        className="transition-all duration-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:border-emerald-200 dark:hover:border-emerald-800/50 hover:text-emerald-700 dark:hover:text-emerald-400 disabled:opacity-50 hover:scale-[1.02] active:scale-[0.98]"
+                      >
+                        Next
+                      </Button>
+                    </div>
+                  )}
+                </>
+              )}
+            </TabsContent>
+          ))}
+        </Tabs>
+      )}
     </div>
   );
 }
-
-

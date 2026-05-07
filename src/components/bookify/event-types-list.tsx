@@ -17,6 +17,8 @@ import {
   CalendarPlus,
   Eye,
   Users,
+  ArrowUpDown,
+  Filter,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -57,6 +59,13 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import {
   Tooltip,
   TooltipContent,
@@ -412,6 +421,10 @@ export function EventTypesList() {
   const queryClient = useQueryClient();
   const { navigateToEventType, navigateToBookingPage, userId } = useAppStore();
 
+  // Sort and filter state
+  const [sortBy, setSortBy] = useState<string>('custom');
+  const [filterBy, setFilterBy] = useState<string>('all');
+
   // Fetch event types
   const {
     data: eventTypes = [],
@@ -486,7 +499,7 @@ export function EventTypesList() {
   const handleDuplicate = (eventType: EventType) => {
     duplicateMutation.mutate({
       userId: userId!,
-      title: `${eventType.title} (copy)`,
+      title: `${eventType.title} (Copy)`,
       slug: `${eventType.slug}-copy`,
       description: eventType.description,
       duration: eventType.duration,
@@ -500,9 +513,27 @@ export function EventTypesList() {
     });
   };
 
-  const sortedEventTypes = [...eventTypes].sort(
-    (a, b) => a.position - b.position
-  );
+  // Apply filter
+  const filteredEventTypes = eventTypes.filter((et) => {
+    if (filterBy === 'active') return et.active;
+    if (filterBy === 'inactive') return !et.active;
+    return true; // 'all'
+  });
+
+  // Apply sort
+  const sortedEventTypes = [...filteredEventTypes].sort((a, b) => {
+    switch (sortBy) {
+      case 'duration':
+        return a.duration - b.duration;
+      case 'name':
+        return a.title.localeCompare(b.title);
+      case 'bookings':
+        return (bookingCounts.get(b.id) ?? 0) - (bookingCounts.get(a.id) ?? 0);
+      case 'custom':
+      default:
+        return a.position - b.position;
+    }
+  });
 
   return (
     <div className="w-full max-w-3xl mx-auto">
@@ -522,6 +553,37 @@ export function EventTypesList() {
           <span className="hidden sm:inline">New Event Type</span>
           <span className="sm:hidden">New</span>
         </Button>
+      </div>
+
+      {/* Sort & Filter Bar */}
+      <div className="flex items-center gap-3 mb-6 flex-wrap">
+        <div className="flex items-center gap-2">
+          <ArrowUpDown className="size-4 text-muted-foreground" />
+          <Select value={sortBy} onValueChange={setSortBy}>
+            <SelectTrigger className="w-[160px] h-8 text-xs">
+              <SelectValue placeholder="Sort by" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="custom">Custom order</SelectItem>
+              <SelectItem value="duration">Duration</SelectItem>
+              <SelectItem value="name">Name</SelectItem>
+              <SelectItem value="bookings">Bookings count</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex items-center gap-2">
+          <Filter className="size-4 text-muted-foreground" />
+          <Select value={filterBy} onValueChange={setFilterBy}>
+            <SelectTrigger className="w-[120px] h-8 text-xs">
+              <SelectValue placeholder="Filter" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All</SelectItem>
+              <SelectItem value="active">Active</SelectItem>
+              <SelectItem value="inactive">Inactive</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       {/* Content */}

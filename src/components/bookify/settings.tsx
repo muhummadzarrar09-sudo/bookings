@@ -14,6 +14,14 @@ import {
   Camera,
   Link as LinkIcon,
   AlertTriangle,
+  Calendar,
+  Bell,
+  Monitor,
+  Clock,
+  Sparkles,
+  Check,
+  ExternalLink,
+  Plus,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -23,6 +31,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
 import {
   Select,
   SelectContent,
@@ -50,6 +59,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import { Switch } from '@/components/ui/switch';
 import { getUser, updateUser } from '@/lib/api';
 import type { User as UserType } from '@/lib/types';
 
@@ -114,6 +124,24 @@ export function Settings({ userId }: SettingsProps) {
   const [saving, setSaving] = useState(false);
   const [userData, setUserData] = useState<UserType | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+
+  // Notification preferences state
+  const [notifyNewBookings, setNotifyNewBookings] = useState(true);
+  const [notifyCancellations, setNotifyCancellations] = useState(true);
+  const [notifyReschedules, setNotifyReschedules] = useState(true);
+  const [notifySmsReminders, setNotifySmsReminders] = useState(false);
+  const [notifyDailyDigest, setNotifyDailyDigest] = useState(false);
+
+  // Display preferences state
+  const [timeFormat, setTimeFormat] = useState<'12h' | '24h'>('12h');
+  const [defaultView, setDefaultView] = useState<'week' | 'month'>('week');
+
+  // Connected calendars (mock)
+  const [connectedCalendars] = useState([
+    { id: 'google', name: 'Google Calendar', connected: true, email: 'alex@gmail.com', icon: '📅' },
+    { id: 'outlook', name: 'Outlook Calendar', connected: true, email: 'alex@outlook.com', icon: '📧' },
+    { id: 'apple', name: 'Apple Calendar', connected: false, email: null, icon: '🍎' },
+  ]);
 
   // ── Form setup ─────────────────────────────────────────────────────────────
 
@@ -392,6 +420,273 @@ export function Settings({ userId }: SettingsProps) {
                     </FormItem>
                   )}
                 />
+              </CardContent>
+            </Card>
+          </motion.div>
+
+          {/* ── Connected Calendars Section ──────────────────────────────────── */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.18 }}
+          >
+            <Card className="relative overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300">
+              <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-emerald-400 to-teal-500" />
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <Calendar className="size-5 text-emerald-600 dark:text-emerald-400" />
+                  Connected Calendars
+                </CardTitle>
+                <CardDescription>
+                  Manage your calendar integrations to sync bookings automatically.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {connectedCalendars.map((cal) => (
+                  <div
+                    key={cal.id}
+                    className="flex items-center justify-between rounded-xl border border-border/50 p-4 transition-all duration-200 hover:border-emerald-200 dark:hover:border-emerald-800/50 hover:bg-emerald-50/30 dark:hover:bg-emerald-950/10"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="text-2xl">{cal.icon}</span>
+                      <div>
+                        <p className="text-sm font-medium text-foreground">{cal.name}</p>
+                        {cal.connected && cal.email ? (
+                          <p className="text-xs text-muted-foreground flex items-center gap-1">
+                            <Check className="size-3 text-emerald-500" />
+                            {cal.email}
+                          </p>
+                        ) : (
+                          <p className="text-xs text-muted-foreground">Not connected</p>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {cal.connected ? (
+                        <>
+                          <Badge variant="secondary" className="text-xs bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400">
+                            Connected
+                          </Badge>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 text-xs text-muted-foreground hover:text-destructive"
+                            onClick={() => toast.info(`Disconnect ${cal.name} (demo only)`)}
+                          >
+                            Disconnect
+                          </Button>
+                        </>
+                      ) : (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-7 text-xs gap-1 text-emerald-600 border-emerald-200 hover:bg-emerald-50 dark:text-emerald-400 dark:border-emerald-800 dark:hover:bg-emerald-950/30"
+                          onClick={() => toast.info(`Connect ${cal.name} (demo only)`)}
+                        >
+                          <ExternalLink className="size-3" />
+                          Connect
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-2 text-xs gap-1 text-emerald-600 border-emerald-200 hover:bg-emerald-50 dark:text-emerald-400 dark:border-emerald-800 dark:hover:bg-emerald-950/30"
+                  onClick={() => toast.info('Add calendar integration (demo only)')}
+                >
+                  <Plus className="size-3.5" />
+                  Add Calendar
+                </Button>
+              </CardContent>
+            </Card>
+          </motion.div>
+
+          {/* ── Notification Preferences Section ────────────────────────────── */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.22 }}
+          >
+            <Card className="relative overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300">
+              <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-emerald-400 to-teal-500" />
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <Bell className="size-5 text-emerald-600 dark:text-emerald-400" />
+                  Notification Preferences
+                </CardTitle>
+                <CardDescription>
+                  Choose how and when you want to be notified.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {/* Email notifications for new bookings */}
+                <div className="flex items-center justify-between rounded-xl border border-border/50 p-4 transition-colors duration-200 hover:border-emerald-200 dark:hover:border-emerald-800/50 hover:bg-emerald-50/30 dark:hover:bg-emerald-950/10">
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-medium text-foreground">New bookings</p>
+                    <p className="text-xs text-muted-foreground">Get notified when someone books an event</p>
+                  </div>
+                  <Switch
+                    checked={notifyNewBookings}
+                    onCheckedChange={setNotifyNewBookings}
+                    className="data-[state=checked]:bg-emerald-500"
+                  />
+                </div>
+
+                {/* Email notifications for cancellations */}
+                <div className="flex items-center justify-between rounded-xl border border-border/50 p-4 transition-colors duration-200 hover:border-emerald-200 dark:hover:border-emerald-800/50 hover:bg-emerald-50/30 dark:hover:bg-emerald-950/10">
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-medium text-foreground">Cancellations</p>
+                    <p className="text-xs text-muted-foreground">Get notified when a booking is cancelled</p>
+                  </div>
+                  <Switch
+                    checked={notifyCancellations}
+                    onCheckedChange={setNotifyCancellations}
+                    className="data-[state=checked]:bg-emerald-500"
+                  />
+                </div>
+
+                {/* Email notifications for reschedules */}
+                <div className="flex items-center justify-between rounded-xl border border-border/50 p-4 transition-colors duration-200 hover:border-emerald-200 dark:hover:border-emerald-800/50 hover:bg-emerald-50/30 dark:hover:bg-emerald-950/10">
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-medium text-foreground">Reschedules</p>
+                    <p className="text-xs text-muted-foreground">Get notified when a booking is rescheduled</p>
+                  </div>
+                  <Switch
+                    checked={notifyReschedules}
+                    onCheckedChange={setNotifyReschedules}
+                    className="data-[state=checked]:bg-emerald-500"
+                  />
+                </div>
+
+                {/* SMS reminders (PRO) */}
+                <div className="flex items-center justify-between rounded-xl border border-border/50 p-4 transition-colors duration-200 hover:border-emerald-200 dark:hover:border-emerald-800/50 hover:bg-emerald-50/30 dark:hover:bg-emerald-950/10">
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-medium text-foreground">SMS reminders</p>
+                      <Badge className="bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] font-bold px-1.5 py-0 border-0">
+                        <Sparkles className="size-2.5 mr-0.5" />
+                        PRO
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">Send SMS reminders to invitees before events</p>
+                  </div>
+                  <Switch
+                    checked={notifySmsReminders}
+                    onCheckedChange={(checked) => {
+                      if (checked) {
+                        toast.info('SMS reminders are available on the PRO plan');
+                      }
+                      setNotifySmsReminders(checked);
+                    }}
+                    className="data-[state=checked]:bg-emerald-500"
+                  />
+                </div>
+
+                {/* Daily digest email */}
+                <div className="flex items-center justify-between rounded-xl border border-border/50 p-4 transition-colors duration-200 hover:border-emerald-200 dark:hover:border-emerald-800/50 hover:bg-emerald-50/30 dark:hover:bg-emerald-950/10">
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-medium text-foreground">Daily digest email</p>
+                    <p className="text-xs text-muted-foreground">Receive a daily summary of your upcoming bookings</p>
+                  </div>
+                  <Switch
+                    checked={notifyDailyDigest}
+                    onCheckedChange={setNotifyDailyDigest}
+                    className="data-[state=checked]:bg-emerald-500"
+                  />
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+
+          {/* ── Display Preferences Section ─────────────────────────────────── */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.26 }}
+          >
+            <Card className="relative overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300">
+              <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-emerald-400 to-teal-500" />
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <Monitor className="size-5 text-emerald-600 dark:text-emerald-400" />
+                  Display Preferences
+                </CardTitle>
+                <CardDescription>
+                  Customize how your calendar and time are displayed.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* Time format toggle */}
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2 text-sm font-medium">
+                    <Clock className="size-4 text-muted-foreground" />
+                    Time Format
+                  </Label>
+                  <div className="flex rounded-lg border border-border/50 overflow-hidden w-fit">
+                    <button
+                      type="button"
+                      onClick={() => setTimeFormat('12h')}
+                      className={`px-4 py-2 text-sm font-medium transition-all duration-200 ${
+                        timeFormat === '12h'
+                          ? 'bg-emerald-500 text-white shadow-sm'
+                          : 'bg-background text-muted-foreground hover:bg-muted'
+                      }`}
+                    >
+                      12h
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTimeFormat('24h')}
+                      className={`px-4 py-2 text-sm font-medium transition-all duration-200 border-l border-border/50 ${
+                        timeFormat === '24h'
+                          ? 'bg-emerald-500 text-white shadow-sm'
+                          : 'bg-background text-muted-foreground hover:bg-muted'
+                      }`}
+                    >
+                      24h
+                    </button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {timeFormat === '12h' ? 'Showing times like 2:00 PM' : 'Showing times like 14:00'}
+                  </p>
+                </div>
+
+                {/* Default view selector */}
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2 text-sm font-medium">
+                    <Calendar className="size-4 text-muted-foreground" />
+                    Default Calendar View
+                  </Label>
+                  <div className="flex rounded-lg border border-border/50 overflow-hidden w-fit">
+                    <button
+                      type="button"
+                      onClick={() => setDefaultView('week')}
+                      className={`px-4 py-2 text-sm font-medium transition-all duration-200 ${
+                        defaultView === 'week'
+                          ? 'bg-emerald-500 text-white shadow-sm'
+                          : 'bg-background text-muted-foreground hover:bg-muted'
+                      }`}
+                    >
+                      Week
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDefaultView('month')}
+                      className={`px-4 py-2 text-sm font-medium transition-all duration-200 border-l border-border/50 ${
+                        defaultView === 'month'
+                          ? 'bg-emerald-500 text-white shadow-sm'
+                          : 'bg-background text-muted-foreground hover:bg-muted'
+                      }`}
+                    >
+                      Month
+                    </button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {defaultView === 'week' ? 'Calendar opens in week view' : 'Calendar opens in month view'}
+                  </p>
+                </div>
               </CardContent>
             </Card>
           </motion.div>

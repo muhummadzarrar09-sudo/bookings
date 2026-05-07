@@ -21,9 +21,12 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  eventTypes    EventType[]
-  availabilities Availability[]
-  hostBookings  Booking[]  @relation("HostBookings")
+  eventTypes      EventType[]
+  availabilities  Availability[]
+  hostBookings    Booking[]      @relation("HostBookings")
+  branding        BrandingSetting?
+  scheduleOverrides ScheduleOverride[]
+  webhookEndpoints WebhookEndpoint[]
 }
 
 model EventType {
@@ -116,4 +119,50 @@ model Booking {
   host          User      @relation("HostBookings", fields: [hostId], references: [id], onDelete: Cascade)
 
   answers       BookingAnswer[]
+}
+
+model BrandingSetting {
+  id                String   @id @default(cuid())
+  primaryColor      String   @default("#10B981")
+  secondaryColor    String   @default("#14B8A6")
+  fontFamily        String   @default("Inter")
+  welcomeMessage    String   @default("Welcome! Pick a time that works for you.")
+  logoUrl           String?
+  hideBranding      Boolean  @default(false)
+  customCss         String   @default("")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  userId            String   @unique
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ScheduleOverride {
+  id          String   @id @default(cuid())
+  date        String   // "YYYY-MM-DD"
+  type        String   @default("override") // override, block
+  startTime   String?  // "09:00" - null means full day block/override
+  endTime     String?  // "17:00"
+  reason      String?  // "Vacation", "Holiday", "Sick day"
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date, startTime, endTime])
+}
+
+model WebhookEndpoint {
+  id          String   @id @default(cuid())
+  url         String
+  events      String   @default("booking.created,booking.cancelled,booking.rescheduled") // comma-separated
+  secret      String?  // for verifying webhook signatures
+  active      Boolean  @default(true)
+  lastTriggered DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
