@@ -5,7 +5,7 @@ export async function GET() {
   try {
     // Seed user with upsert to avoid duplicates
     const user = await db.user.upsert({
-      where: { email: 'demo@bookify.com' },
+      where: { email: 'demo@bookings.com' },
       update: {
         name: 'Alex Johnson',
         slug: 'alex-johnson',
@@ -13,7 +13,7 @@ export async function GET() {
         timezone: 'America/New_York',
       },
       create: {
-        email: 'demo@bookify.com',
+        email: 'demo@bookings.com',
         name: 'Alex Johnson',
         slug: 'alex-johnson',
         bio: 'Product Designer & Creative Strategist',

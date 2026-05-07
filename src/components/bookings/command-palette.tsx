@@ -53,7 +53,7 @@ const QUICK_ACTIONS: { label: string; action: () => void; icon: React.ElementTyp
 
 // ── Recent Searches (persisted in localStorage) ──────────────────────────
 
-const RECENT_KEY = 'bookify-recent-searches';
+const RECENT_KEY = 'bookings-recent-searches';
 
 function getRecentSearches(): string[] {
   if (typeof window === 'undefined') return [];
@@ -170,7 +170,7 @@ export function CommandPalette() {
     <CommandDialog
       open={open}
       onOpenChange={setOpen}
-      title="Bookify Command Palette"
+      title="Bookings Command Palette"
       description="Search event types, bookings, and navigate quickly."
     >
       <CommandInput

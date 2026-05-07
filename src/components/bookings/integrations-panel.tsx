@@ -149,7 +149,7 @@ const initialIntegrations: IntegrationCardData[] = [
   {
     id: 'zapier',
     name: 'Zapier',
-    description: 'Connect Bookify to 5,000+ apps via Zapier',
+    description: 'Connect Bookings to 5,000+ apps via Zapier',
     icon: Zap,
     iconBg: 'bg-orange-50 dark:bg-orange-950/40',
     iconColor: 'text-orange-500',
@@ -225,7 +225,7 @@ const itemVariants = {
 
 export function IntegrationsPanel() {
   const [integrations, setIntegrations] = useState<IntegrationCardData[]>(initialIntegrations);
-  const [webhookUrl] = useState('https://api.bookify.io/webhooks/wh_3f8a2b9c1d');
+  const [webhookUrl] = useState('https://api.bookings.io/webhooks/wh_3f8a2b9c1d');
   const [copiedWebhook, setCopiedWebhook] = useState(false);
 
   // Recently connected integrations
@@ -273,7 +273,7 @@ export function IntegrationsPanel() {
           </div>
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-foreground">Integrations</h1>
-            <p className="text-sm text-muted-foreground">Connect your favorite tools to Bookify</p>
+            <p className="text-sm text-muted-foreground">Connect your favorite tools to Bookings</p>
           </div>
         </div>
       </motion.div>

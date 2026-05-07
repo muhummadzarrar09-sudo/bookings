@@ -1575,3 +1575,39 @@ Users can now reorder event types by dragging them via the GripVertical handle, 
 6. Add custom email templates with real email sending
 7. Add booking rescheduling link in confirmation emails
 8. Implement real-time availability sync across tabs
+
+---
+Task ID: 1
+Agent: rename-agent
+Task: Rename Bookify to Bookings everywhere in codebase
+
+Work Log:
+- src/app/layout.tsx: "Bookify - Smart Scheduling" → "Bookings - Smart Scheduling", "Bookify" keyword → "Bookings", "Bookify Team" → "Bookings Team"
+- src/app/page.tsx: All 22 import paths from @/components/bookify/ → @/components/bookings/, BookifyDashboard → BookingsDashboard (2 usages), BookifySidebar → BookingsSidebar (2 usages), "Bookify" text → "Bookings"
+- src/app/api/chat/route.ts: "Bookify AI" → "Bookings AI", "Bookify platform" → "Bookings platform"
+- src/app/api/seed/route.ts: 'demo@bookify.com' → 'demo@bookings.com' (2 occurrences)
+- src/app/api/bookings/export/route.ts: "bookify-bookings-" → "bookings-export-"
+- src/components/bookings/sidebar.tsx: import paths @/components/bookify/ → @/components/bookings/ (2), BookifySidebar → BookingsSidebar, 'demo@bookify.io' → 'demo@bookings.io', "Bookify" text → "Bookings"
+- src/components/bookings/dashboard.tsx: BookifyDashboard → BookingsDashboard
+- src/components/bookings/booking-confirmation.tsx: "Booked via Bookify" → "Booked via Bookings"
+- src/components/bookings/ai-chat.tsx: "Bookify AI" → "Bookings AI" (2), "Bookify" → "Bookings"
+- src/components/bookings/integrations-panel.tsx: "Connect Bookify" → "Connect Bookings", api.bookify.io → api.bookings.io, "to Bookify" → "to Bookings"
+- src/components/bookings/onboarding-wizard.tsx: "Your Bookify account" → "Your Bookings account" (2), "Welcome to Bookify!" → "Welcome to Bookings!"
+- src/components/bookings/webhooks-page.tsx: webhooks/bookify → webhooks/bookings, "from Bookify" → "from Bookings"
+- src/components/bookings/command-palette.tsx: 'bookify-recent-searches' → 'bookings-recent-searches', "Bookify Command Palette" → "Bookings Command Palette"
+- src/components/bookings/email-templates.tsx: bookify.io/cancel → bookings.io/cancel, bookify.io/reschedule → bookings.io/reschedule, "Sent from Bookify" → "Sent from Bookings", bookify.io → bookings.io
+- src/components/bookings/branding-page.tsx: "Hide Bookify Branding" comment+label → "Hide Bookings Branding", "Powered by Bookify" → "Powered by Bookings", "Bookify" → "Bookings", bookify-theme.json → bookings-theme.json
+- src/components/bookings/settings.tsx: "on Bookify" → "on Bookings", bookify.com/ → bookings.com/
+- src/components/bookings/bookings-list.tsx: "bookify-bookings-" → "bookings-export-"
+- src/components/bookings/event-types-list.tsx: bookify.com/alex-johnson/ → bookings.com/alex-johnson/
+- src/components/bookings/event-type-editor.tsx: bookify.com/alex-johnson/ → bookings.com/alex-johnson/
+- src/components/bookings/team-members.tsx: demo@bookify.com → demo@bookings.com, sarah@bookify.com → sarah@bookings.com, james@bookify.com → james@bookings.com, emily@bookify.com → emily@bookings.com
+- src/components/bookings/booking-detail.tsx: import path @/components/bookify/reschedule-dialog → @/components/bookings/reschedule-dialog
+
+Stage Summary:
+- All "Bookify" references renamed to "Bookings" across 20 files
+- All "bookify" references renamed to "bookings" across 20 files
+- Component exports renamed: BookifySidebar → BookingsSidebar, BookifyDashboard → BookingsDashboard
+- Import paths updated from @/components/bookify/ to @/components/bookings/ (22 imports in page.tsx + 3 in other files)
+- Lint verification: 0 errors, 1 pre-existing warning (react-hook-form watch)
+- Grep confirms zero remaining "bookify" references in src/

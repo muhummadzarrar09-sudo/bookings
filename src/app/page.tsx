@@ -6,28 +6,28 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, Calendar } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { seedDatabase } from '@/lib/api';
-import { BookifySidebar } from '@/components/bookify/sidebar';
-import { BookifyDashboard } from '@/components/bookify/dashboard';
-import { EventTypesList } from '@/components/bookify/event-types-list';
-import { EventTypeEditor } from '@/components/bookify/event-type-editor';
-import { AvailabilityEditor } from '@/components/bookify/availability-editor';
-import BookingsList from '@/components/bookify/bookings-list';
-import BookingDetail from '@/components/bookify/booking-detail';
-import BookingPage from '@/components/bookify/booking-page';
-import BookingConfirmation from '@/components/bookify/booking-confirmation';
-import { Settings } from '@/components/bookify/settings';
-import { IntegrationsPanel } from '@/components/bookify/integrations-panel';
-import { AnalyticsDashboard } from '@/components/bookify/analytics-dashboard';
-import { NotificationsPage } from '@/components/bookify/notifications-page';
-import { TeamMembers } from '@/components/bookify/team-members';
-import { ScheduleOverrides } from '@/components/bookify/schedule-overrides';
-import { AIChat } from '@/components/bookify/ai-chat';
-import { BrandingPage } from '@/components/bookify/branding-page';
-import { QuestionsManager } from '@/components/bookify/questions-manager';
-import { EmailTemplates } from '@/components/bookify/email-templates';
-import { WebhooksPage } from '@/components/bookify/webhooks-page';
-import { OnboardingWizard } from '@/components/bookify/onboarding-wizard';
-import { CommandPalette } from '@/components/bookify/command-palette';
+import { BookingsSidebar } from '@/components/bookings/sidebar';
+import { BookingsDashboard } from '@/components/bookings/dashboard';
+import { EventTypesList } from '@/components/bookings/event-types-list';
+import { EventTypeEditor } from '@/components/bookings/event-type-editor';
+import { AvailabilityEditor } from '@/components/bookings/availability-editor';
+import BookingsList from '@/components/bookings/bookings-list';
+import BookingDetail from '@/components/bookings/booking-detail';
+import BookingPage from '@/components/bookings/booking-page';
+import BookingConfirmation from '@/components/bookings/booking-confirmation';
+import { Settings } from '@/components/bookings/settings';
+import { IntegrationsPanel } from '@/components/bookings/integrations-panel';
+import { AnalyticsDashboard } from '@/components/bookings/analytics-dashboard';
+import { NotificationsPage } from '@/components/bookings/notifications-page';
+import { TeamMembers } from '@/components/bookings/team-members';
+import { ScheduleOverrides } from '@/components/bookings/schedule-overrides';
+import { AIChat } from '@/components/bookings/ai-chat';
+import { BrandingPage } from '@/components/bookings/branding-page';
+import { QuestionsManager } from '@/components/bookings/questions-manager';
+import { EmailTemplates } from '@/components/bookings/email-templates';
+import { WebhooksPage } from '@/components/bookings/webhooks-page';
+import { OnboardingWizard } from '@/components/bookings/onboarding-wizard';
+import { CommandPalette } from '@/components/bookings/command-palette';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
@@ -66,7 +66,7 @@ export default function Home() {
     switch (currentView) {
       case 'dashboard':
       case 'landing':
-        return <BookifyDashboard />;
+        return <BookingsDashboard />;
       case 'event-types':
         return <EventTypesList />;
       case 'event-type-editor':
@@ -102,7 +102,7 @@ export default function Home() {
       case 'settings':
         return userId ? <Settings userId={userId} /> : null;
       default:
-        return <BookifyDashboard />;
+        return <BookingsDashboard />;
     }
   };
 
@@ -134,14 +134,14 @@ export default function Home() {
     <div className="flex h-screen overflow-hidden bg-background">
       {/* Desktop sidebar - hidden on mobile */}
       <div className="hidden md:flex">
-        <BookifySidebar />
+        <BookingsSidebar />
       </div>
 
       {/* Mobile sidebar drawer */}
       <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
         <SheetContent side="left" className="w-[280px] p-0 bg-slate-900 dark:bg-slate-950 border-none">
           <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
-          <BookifySidebar />
+          <BookingsSidebar />
         </SheetContent>
       </Sheet>
 
@@ -161,7 +161,7 @@ export default function Home() {
             <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-emerald-400 to-emerald-600">
               <Calendar className="size-4 text-white" />
             </div>
-            <span className="text-sm font-bold tracking-tight">Bookify</span>
+            <span className="text-sm font-bold tracking-tight">Bookings</span>
           </div>
         </div>
         <ScrollArea className="h-[calc(100vh-56px)] md:h-screen">

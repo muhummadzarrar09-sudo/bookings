@@ -738,7 +738,7 @@ export function EventTypeEditor() {
             </Label>
             <div className="flex items-center gap-0">
               <span className="inline-flex items-center h-9 px-3 rounded-l-md border border-r-0 bg-muted text-sm text-muted-foreground transition-colors duration-200">
-                bookify.com/alex-johnson/
+                bookings.com/alex-johnson/
               </span>
               <Input
                 id="slug"

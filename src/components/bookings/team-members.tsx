@@ -62,10 +62,10 @@ interface TeamMember {
 // ── Mock Data ────────────────────────────────────────────────────────────────
 
 const initialTeamMembers: TeamMember[] = [
-  { id: '1', name: 'Alex Johnson', email: 'demo@bookify.com', role: 'Admin', avatarUrl: null, status: 'online', events: ['Quick Chat', 'Strategy Session'] },
-  { id: '2', name: 'Sarah Miller', email: 'sarah@bookify.com', role: 'Member', avatarUrl: null, status: 'online', events: ['Design Review'] },
-  { id: '3', name: 'James Wilson', email: 'james@bookify.com', role: 'Member', avatarUrl: null, status: 'offline', events: ['Consultation'] },
-  { id: '4', name: 'Emily Chen', email: 'emily@bookify.com', role: 'Viewer', avatarUrl: null, status: 'offline', events: [] },
+  { id: '1', name: 'Alex Johnson', email: 'demo@bookings.com', role: 'Admin', avatarUrl: null, status: 'online', events: ['Quick Chat', 'Strategy Session'] },
+  { id: '2', name: 'Sarah Miller', email: 'sarah@bookings.com', role: 'Member', avatarUrl: null, status: 'online', events: ['Design Review'] },
+  { id: '3', name: 'James Wilson', email: 'james@bookings.com', role: 'Member', avatarUrl: null, status: 'offline', events: ['Consultation'] },
+  { id: '4', name: 'Emily Chen', email: 'emily@bookings.com', role: 'Viewer', avatarUrl: null, status: 'offline', events: [] },
 ];
 
 // ── Helpers ──────────────────────────────────────────────────────────────────

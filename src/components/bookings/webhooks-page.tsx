@@ -481,7 +481,7 @@ export function WebhooksPage() {
               <Input
                 value={formUrl}
                 onChange={(e) => setFormUrl(e.target.value)}
-                placeholder="https://example.com/webhooks/bookify"
+                placeholder="https://example.com/webhooks/bookings"
                 className="transition-shadow focus:ring-1 focus:ring-emerald-300"
               />
             </div>
@@ -528,7 +528,7 @@ export function WebhooksPage() {
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                Used to verify that webhook payloads are from Bookify.
+                Used to verify that webhook payloads are from Bookings.
               </p>
             </div>
 

@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
         {
           role: 'system',
           content:
-            'You are Bookify AI, a helpful scheduling assistant. You help users with scheduling, booking, time management, and using the Bookify platform. Be concise, friendly, and helpful. Keep responses under 200 words. Use markdown formatting for better readability when appropriate.',
+            'You are Bookings AI, a helpful scheduling assistant. You help users with scheduling, booking, time management, and using the Bookings platform. Be concise, friendly, and helpful. Keep responses under 200 words. Use markdown formatting for better readability when appropriate.',
         },
         { role: 'user', content: message },
       ],

@@ -135,8 +135,8 @@ const sampleData: Record<string, string> = {
   '{{time}}': '10:00 AM',
   '{{timezone}}': 'America/New_York',
   '{{host_name}}': 'Alex Johnson',
-  '{{cancel_url}}': 'https://bookify.io/cancel/abc123',
-  '{{reschedule_url}}': 'https://bookify.io/reschedule/abc123',
+  '{{cancel_url}}': 'https://bookings.io/cancel/abc123',
+  '{{reschedule_url}}': 'https://bookings.io/reschedule/abc123',
 };
 
 function renderTemplate(template: string): string {
@@ -210,7 +210,7 @@ function LivePreviewPanel({ subject, body }: { subject: string; body: string }) 
         {/* Email footer mock */}
         <Separator className="my-4" />
         <div className="text-[10px] text-muted-foreground text-center">
-          Sent from Bookify — <span className="text-emerald-500">bookify.io</span>
+          Sent from Bookings — <span className="text-emerald-500">bookings.io</span>
         </div>
       </CardContent>
     </Card>

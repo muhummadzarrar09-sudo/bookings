@@ -170,7 +170,7 @@ export function AIChat() {
                   <Bot className="size-4 text-white" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-foreground">Bookify AI</h3>
+                  <h3 className="text-sm font-semibold text-foreground">Bookings AI</h3>
                   <div className="flex items-center gap-1">
                     <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
                     <span className="text-[10px] text-muted-foreground">Online</span>
@@ -201,10 +201,10 @@ export function AIChat() {
                       <Sparkles className="size-6 text-white" />
                     </div>
                     <h4 className="text-sm font-semibold text-foreground">
-                      Hi! I&apos;m Bookify AI
+                      Hi! I&apos;m Bookings AI
                     </h4>
                     <p className="mt-1 text-xs text-muted-foreground max-w-[240px]">
-                      I can help you with scheduling, bookings, and getting the most out of Bookify.
+                      I can help you with scheduling, bookings, and getting the most out of Bookings.
                     </p>
 
                     {/* Suggested Prompts */}

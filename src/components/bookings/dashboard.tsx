@@ -1032,7 +1032,7 @@ function QuickBookWidget({ userId, eventTypes }: { userId: string; eventTypes: E
 
 // ── Main Dashboard ───────────────────────────────────────────────────────────
 
-export function BookifyDashboard() {
+export function BookingsDashboard() {
   const { navigateToEventType, navigateToBooking, setView } = useAppStore();
 
   // Seed the database first, then use the user from seed

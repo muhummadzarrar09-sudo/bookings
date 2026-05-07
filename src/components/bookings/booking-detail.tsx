@@ -47,7 +47,7 @@ import { useAppStore } from '@/lib/store';
 import { getBooking, cancelBooking, getEventType, addBookingNote, deleteBookingNote } from '@/lib/api';
 import type { Booking, EventType, BookingAnswer } from '@/lib/types';
 import { toast } from 'sonner';
-import { RescheduleDialog } from '@/components/bookify/reschedule-dialog';
+import { RescheduleDialog } from '@/components/bookings/reschedule-dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 

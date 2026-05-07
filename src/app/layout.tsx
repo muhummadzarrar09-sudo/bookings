@@ -15,10 +15,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Bookify - Smart Scheduling",
+  title: "Bookings - Smart Scheduling",
   description: "The modern scheduling platform for teams and professionals. Book meetings effortlessly.",
-  keywords: ["Bookify", "scheduling", "calendly", "booking", "meetings"],
-  authors: [{ name: "Bookify Team" }],
+  keywords: ["Bookings", "scheduling", "calendly", "booking", "meetings"],
+  authors: [{ name: "Bookings Team" }],
   icons: {
     icon: "https://z-cdn.chatglm.cn/z-ai/static/logo.svg",
   },

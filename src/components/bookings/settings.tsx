@@ -279,7 +279,7 @@ export function Settings({ userId }: SettingsProps) {
                   Profile
                 </CardTitle>
                 <CardDescription>
-                  Your personal information and how others see you on Bookify.
+                  Your personal information and how others see you on Bookings.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
@@ -354,7 +354,7 @@ export function Settings({ userId }: SettingsProps) {
                       <div className="flex items-center gap-0">
                         <div className="flex items-center gap-1.5 rounded-l-md border border-r-0 bg-muted px-3 py-2 text-sm text-muted-foreground">
                           <LinkIcon className="size-3.5" />
-                          bookify.com/
+                          bookings.com/
                         </div>
                         <FormControl>
                           <Input

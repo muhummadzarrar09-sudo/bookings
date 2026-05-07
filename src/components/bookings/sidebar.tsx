@@ -32,8 +32,8 @@ import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAppStore } from '@/lib/store';
 import { getUser, getEventTypes } from '@/lib/api';
-import { NotificationBell } from '@/components/bookify/notification-bell';
-import { ThemeToggle } from '@/components/bookify/theme-toggle';
+import { NotificationBell } from '@/components/bookings/notification-bell';
+import { ThemeToggle } from '@/components/bookings/theme-toggle';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
@@ -132,7 +132,7 @@ function CurrentTimeClock() {
   );
 }
 
-export function BookifySidebar() {
+export function BookingsSidebar() {
   const { currentView, setView, sidebarCollapsed, toggleSidebar, userId, navigateToBookingPage, navigateToEventType } = useAppStore();
   const [copiedLink, setCopiedLink] = useState(false);
 
@@ -152,7 +152,7 @@ export function BookifySidebar() {
   const publicLink = `${typeof window !== 'undefined' ? window.location.origin : ''}/${userSlug}`;
 
   const userName = user?.name ?? 'Demo User';
-  const userEmail = user?.email ?? 'demo@bookify.io';
+  const userEmail = user?.email ?? 'demo@bookings.io';
   const userInitials = userName
     .split(' ')
     .map((n) => n[0])
@@ -221,7 +221,7 @@ export function BookifySidebar() {
               transition={{ duration: 0.3, delay: 0.15 }}
               className="overflow-hidden whitespace-nowrap text-lg font-bold tracking-tight"
             >
-              Bookify
+              Bookings
             </motion.span>
           )}
         </AnimatePresence>

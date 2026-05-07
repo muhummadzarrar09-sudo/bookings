@@ -334,7 +334,7 @@ export default function BookingConfirmation() {
       action: 'TEMPLATE',
       text: displayTitle,
       dates: `${start}/${end}`,
-      details: `Booked via Bookify\n${displayNotes ? `Notes: ${displayNotes}` : ''}`,
+      details: `Booked via Bookings\n${displayNotes ? `Notes: ${displayNotes}` : ''}`,
       location: displayLocation || '',
     });
     return `https://calendar.google.com/calendar/render?${params.toString()}`;

@@ -97,7 +97,7 @@ function formatDuration(minutes: number): string {
 }
 
 function slugToUrl(slug: string): string {
-  return `bookify.com/alex-johnson/${slug}`;
+  return `bookings.com/alex-johnson/${slug}`;
 }
 
 // ── Skeleton Loader ────────────────────────────────────────────────────────────

@@ -205,7 +205,7 @@ export function BrandingPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'bookify-theme.json';
+    a.download = 'bookings-theme.json';
     a.click();
     URL.revokeObjectURL(url);
     toast({
@@ -544,7 +544,7 @@ export function BrandingPage() {
 
                   <Separator />
 
-                  {/* Hide Bookify Branding */}
+                  {/* Hide Bookings Branding */}
                   <motion.div
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -553,7 +553,7 @@ export function BrandingPage() {
                   >
                     <div className="space-y-0.5">
                       <Label className="text-sm font-semibold text-foreground flex items-center gap-2">
-                        Hide Bookify Branding
+                        Hide Bookings Branding
                         <Badge
                           variant="secondary"
                           className="bg-gradient-to-r from-amber-100 to-amber-200 text-amber-800 dark:from-amber-900/40 dark:to-amber-800/40 dark:text-amber-400 text-[10px] px-1.5 py-0"
@@ -563,7 +563,7 @@ export function BrandingPage() {
                         </Badge>
                       </Label>
                       <p className="text-xs text-muted-foreground">
-                        Remove &quot;Powered by Bookify&quot; from your booking page
+                        Remove &quot;Powered by Bookings&quot; from your booking page
                       </p>
                     </div>
                     <Switch
@@ -1041,7 +1041,7 @@ export function BrandingPage() {
                           <p className="text-center text-[9px] text-slate-400 dark:text-slate-600">
                             Powered by{' '}
                             <span className="font-semibold text-slate-500 dark:text-slate-500">
-                              Bookify
+                              Bookings
                             </span>
                           </p>
                         )}

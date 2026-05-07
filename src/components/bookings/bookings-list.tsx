@@ -96,7 +96,7 @@ async function exportToCSVFromServer(userId: string): Promise<void> {
   // Extract filename from Content-Disposition header, or use default
   const disposition = res.headers.get('Content-Disposition');
   const filenameMatch = disposition?.match(/filename="?(.+?)"?$/);
-  link.download = filenameMatch?.[1] || `bookify-bookings-${format(new Date(), 'yyyy-MM-dd')}.csv`;
+  link.download = filenameMatch?.[1] || `bookings-export-${format(new Date(), 'yyyy-MM-dd')}.csv`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

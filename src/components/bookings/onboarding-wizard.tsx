@@ -299,7 +299,7 @@ export function OnboardingWizard() {
 
       toast({
         title: 'Setup Complete!',
-        description: 'Your Bookify account is ready to go.',
+        description: 'Your Bookings account is ready to go.',
       });
     } catch (error) {
       toast({
@@ -342,7 +342,7 @@ export function OnboardingWizard() {
         transition={{ delay: 0.2 }}
         className="text-3xl font-bold bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent dark:from-emerald-400 dark:to-teal-400"
       >
-        Welcome to Bookify!
+        Welcome to Bookings!
       </motion.h2>
 
       <motion.p
@@ -730,7 +730,7 @@ export function OnboardingWizard() {
         transition={{ delay: 0.3 }}
         className="mt-3 max-w-md text-muted-foreground"
       >
-        Your Bookify account is ready. Here&apos;s a summary of what you set up:
+        Your Bookings account is ready. Here&apos;s a summary of what you set up:
       </motion.p>
 
       <motion.div
