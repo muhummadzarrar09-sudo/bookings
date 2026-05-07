@@ -140,7 +140,7 @@ export function AIChat() {
             exit={{ scale: 0, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 260, damping: 20 }}
             onClick={() => setIsOpen(true)}
-            className="fixed bottom-6 right-6 z-50 flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/30 hover:shadow-xl hover:shadow-emerald-500/40 hover:scale-105 active:scale-95 transition-all duration-200"
+            className="fixed bottom-6 right-6 z-[100] flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/30 hover:shadow-xl hover:shadow-emerald-500/40 hover:scale-105 active:scale-95 transition-all duration-200"
             aria-label="Open AI chat"
           >
             <MessageCircle className="size-6" />
@@ -160,7 +160,7 @@ export function AIChat() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-            className="fixed bottom-6 right-6 z-50 flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl w-[calc(100vw-3rem)] sm:w-[380px]"
+            className="fixed bottom-6 right-6 z-[100] flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl w-[calc(100vw-2rem)] sm:w-[400px]"
             style={{ maxHeight: 'min(600px, calc(100vh - 6rem))' }}
           >
             {/* Chat Header */}

@@ -244,27 +244,41 @@ export function Settings({ userId }: SettingsProps) {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="space-y-1">
-        <motion.h1
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-2xl font-bold tracking-tight"
-        >
-          Settings
-        </motion.h1>
-        <motion.p
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.05 }}
-          className="text-muted-foreground"
-        >
-          Manage your profile and account preferences.
-        </motion.p>
+      {/* Sticky Save Action Bar */}
+      <div className="sticky top-0 z-30 -mx-4 md:-mx-6 lg:-mx-8 px-4 md:px-6 lg:px-8 py-3 bg-background/80 backdrop-blur-md border-b border-border/50 flex items-center justify-between">
+        <div>
+          <h1 className="text-xl font-bold tracking-tight">Settings</h1>
+          <p className="text-xs text-muted-foreground">Manage your profile and preferences</p>
+        </div>
+        <div className="flex items-center gap-2">
+          {form.formState.isDirty && (
+            <motion.span
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="text-xs text-amber-600 dark:text-amber-400 font-medium flex items-center gap-1"
+            >
+              <span className="size-1.5 rounded-full bg-amber-500 animate-pulse" />
+              Unsaved changes
+            </motion.span>
+          )}
+          <Button
+            type="submit"
+            form="settings-form"
+            disabled={saving || !form.formState.isDirty}
+            className="gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-md shadow-emerald-200 dark:shadow-emerald-900/30 hover:shadow-lg hover:scale-[1.01] active:scale-95 btn-flash transition-all duration-200 h-9"
+          >
+            {saving ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Save className="size-4" />
+            )}
+            {saving ? 'Saving...' : 'Save Changes'}
+          </Button>
+        </div>
       </div>
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <form id="settings-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           {/* ── Profile Section ─────────────────────────────────────────────── */}
           <motion.div
             initial={{ opacity: 0, y: 10 }}
@@ -689,27 +703,6 @@ export function Settings({ userId }: SettingsProps) {
                 </div>
               </CardContent>
             </Card>
-          </motion.div>
-
-          {/* ── Save Button ──────────────────────────────────────────────────── */}
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="flex items-center gap-3"
-          >
-            <Button
-              type="submit"
-              disabled={saving}
-              className="gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-md shadow-emerald-200 dark:shadow-emerald-900/30 hover:shadow-lg hover:scale-[1.01] active:scale-95 btn-flash transition-all duration-200"
-            >
-              {saving ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <Save className="size-4" />
-              )}
-              {saving ? 'Saving...' : 'Save Changes'}
-            </Button>
           </motion.div>
 
           {/* ── Danger Zone ──────────────────────────────────────────────────── */}

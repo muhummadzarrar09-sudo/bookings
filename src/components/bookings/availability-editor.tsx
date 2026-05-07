@@ -362,23 +362,45 @@ export function AvailabilityEditor({ userId }: AvailabilityEditorProps) {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="space-y-1">
-        <motion.h1
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-2xl font-bold tracking-tight"
-        >
-          Availability
-        </motion.h1>
-        <motion.p
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.05 }}
-          className="text-muted-foreground"
-        >
-          Define when you&apos;re available for bookings. Set your weekly schedule below.
-        </motion.p>
+      {/* Sticky Action Bar */}
+      <div className="sticky top-0 z-30 -mx-4 md:-mx-6 lg:-mx-8 px-4 md:px-6 lg:px-8 py-3 bg-background/80 backdrop-blur-md border-b border-border/50 flex items-center justify-between">
+        <div>
+          <h1 className="text-xl font-bold tracking-tight">Availability</h1>
+          <p className="text-xs text-muted-foreground">Define when you&apos;re available for bookings</p>
+        </div>
+        <div className="flex items-center gap-2">
+          {hasChanges && (
+            <motion.span
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="text-xs text-amber-600 dark:text-amber-400 font-medium flex items-center gap-1"
+            >
+              <span className="size-1.5 rounded-full bg-amber-500 animate-pulse" />
+              Unsaved changes
+            </motion.span>
+          )}
+          <Button
+            onClick={handleSave}
+            disabled={saving || !hasChanges}
+            className="gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-md shadow-emerald-200 dark:shadow-emerald-900/30 hover:shadow-lg hover:scale-[1.01] active:scale-95 btn-flash transition-all duration-200 h-9"
+          >
+            {saving ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Save className="size-4" />
+            )}
+            {saving ? 'Saving...' : 'Save Changes'}
+          </Button>
+          <Button
+            variant="outline"
+            onClick={handleReset}
+            disabled={saving || !hasChanges}
+            className="h-9 gap-1.5 text-xs"
+          >
+            <RotateCcw className="size-3.5" />
+            Reset
+          </Button>
+        </div>
       </div>
 
       {/* ── Weekly Overview Stat Bar ──────────────────────────────────────────── */}
@@ -672,47 +694,24 @@ export function AvailabilityEditor({ userId }: AvailabilityEditorProps) {
 
       <Separator />
 
-      {/* Action buttons */}
+      {/* Bottom action bar (secondary actions) */}
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.3 }}
-        className="flex flex-wrap items-center gap-3"
+        className="flex flex-wrap items-center gap-3 pt-2"
       >
-        <Button
-          onClick={handleSave}
-          disabled={saving || !hasChanges}
-          className="gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-md shadow-emerald-200 dark:shadow-emerald-900/30 hover:shadow-lg hover:scale-[1.01] active:scale-95 btn-flash transition-all duration-200"
-        >
-          {saving ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : (
-            <Save className="size-4" />
-          )}
-          {saving ? 'Saving...' : 'Save Changes'}
-        </Button>
-
-        <Button
-          variant="outline"
-          onClick={handleReset}
-          disabled={saving || !hasChanges}
-          className="gap-2 transition-all duration-200 hover:border-emerald-200 dark:hover:border-emerald-800"
-        >
-          <RotateCcw className="size-4" />
-          Reset
-        </Button>
-
         <Button
           variant="ghost"
           onClick={handleResetDefaults}
           disabled={saving}
-          className="gap-2 text-muted-foreground"
+          className="gap-2 text-muted-foreground text-xs"
         >
-          <Clock className="size-4" />
+          <Clock className="size-3.5" />
           Reset to Defaults
         </Button>
 
-        {/* Timezone indicator next to save button */}
+        {/* Timezone indicator */}
         <div className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">
           <Globe className="size-3.5 text-emerald-500 dark:text-emerald-400" />
           <span className="font-mono">{userTimezone}</span>

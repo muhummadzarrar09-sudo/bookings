@@ -26,6 +26,7 @@ import { BrandingPage } from '@/components/bookings/branding-page';
 import { QuestionsManager } from '@/components/bookings/questions-manager';
 import { EmailTemplates } from '@/components/bookings/email-templates';
 import { WebhooksPage } from '@/components/bookings/webhooks-page';
+import { WorkflowsPage } from '@/components/bookings/workflows-page';
 import { OnboardingWizard } from '@/components/bookings/onboarding-wizard';
 import { CommandPalette } from '@/components/bookings/command-palette';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -99,6 +100,8 @@ export default function Home() {
         return <EmailTemplates />;
       case 'webhooks':
         return <WebhooksPage />;
+      case 'workflows':
+        return <WorkflowsPage />;
       case 'settings':
         return userId ? <Settings userId={userId} /> : null;
       default:
@@ -165,7 +168,7 @@ export default function Home() {
           </div>
         </div>
         <ScrollArea className="h-[calc(100vh-56px)] md:h-screen">
-          <div className="p-4 md:p-6 lg:p-8">
+          <div className="p-4 md:p-6 lg:p-8 pb-24">
             <AnimatePresence mode="wait">
               <motion.div
                 key={currentView}

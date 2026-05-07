@@ -104,6 +104,7 @@ export type AppView =
   | 'questions'
   | 'email-templates'
   | 'webhooks'
+  | 'workflows'
   | 'onboarding';
 
 export interface Notification {

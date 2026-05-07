@@ -1611,3 +1611,87 @@ Stage Summary:
 - Import paths updated from @/components/bookify/ to @/components/bookings/ (22 imports in page.tsx + 3 in other files)
 - Lint verification: 0 errors, 1 pre-existing warning (react-hook-form watch)
 - Grep confirms zero remaining "bookify" references in src/
+
+---
+
+## Phase 9: UI Fixes, Sticky Action Bars & Workflows Feature
+
+### Task: Fix clipping, padding, settings UX, add categorized features
+
+#### Bugs Fixed
+
+1. **Sidebar clipping** — `overflow-hidden` on the sidebar `motion.aside` was clipping the collapse toggle button and Quick Create FAB that extend beyond the sidebar bounds
+   - Removed `overflow-hidden` from the sidebar component
+   - Wrapped particles in their own `overflow-hidden` container so particles still clip correctly
+   - Restructured sidebar to use a wrapper `div` with the collapse button and FAB positioned outside the sidebar flow
+   - Changed sidebar to `overflow-y-auto overflow-x-hidden` for proper scrolling without clipping external elements
+
+2. **Chat widget clipping** — The AI chat widget had `z-50` which could conflict with other z-indexed elements
+   - Upgraded FAB button z-index from `z-50` to `z-[100]`
+   - Upgraded chat panel z-index from `z-50` to `z-[100]`
+   - Increased chat panel width from `380px` to `400px` for better readability
+   - Fixed mobile width from `calc(100vw-3rem)` to `calc(100vw-2rem)` for less edge gap
+
+3. **Content padding bottom** — Main content area had no bottom padding, causing content to hide behind the chat FAB
+   - Added `pb-24` to the main content wrapper to ensure content doesn't get hidden behind the floating chat button
+
+#### Settings UX Improvement
+
+4. **Sticky Save Action Bar in Settings** — Save button was at the very bottom requiring scroll
+   - Added a sticky top action bar with: page title, "Unsaved changes" indicator (animated amber dot), and Save button
+   - Uses `form="settings-form"` attribute to submit the form from outside
+   - "Unsaved changes" indicator appears when `form.formState.isDirty` is true
+   - Removed old bottom save button (now redundant)
+   - Uses `bg-background/80 backdrop-blur-md` for premium frosted glass effect
+   - Negative margins (`-mx-4 md:-mx-6 lg:-mx-8`) to extend to full width of parent
+
+5. **Sticky Save Action Bar in Availability Editor** — Same pattern for consistency
+   - Added sticky top bar with: page title, "Unsaved changes" indicator, Save button, and Reset button
+   - Moved primary actions (Save, Reset) to the top bar
+   - Kept only secondary actions (Reset to Defaults, timezone indicator) at the bottom
+   - Same frosted glass styling as Settings page
+
+#### New Feature: Workflows Page
+
+6. **Workflows Page** (`src/components/bookings/workflows-page.tsx`) — Complete automation workflow management page
+   - **Category Tabs**: All Workflows, Booking Events, Reminders, Follow-ups, Routing
+   - **Stats Cards**: Total workflows, Active count, Total runs, Action types used
+   - **Workflow Cards**: Expandable cards showing trigger, actions, run count, last run time
+   - **6 Pre-built Workflows**:
+     1. New Booking Confirmation (booking events, enabled)
+     2. 24h Reminder (reminders, enabled)
+     3. Post-Event Follow-Up (follow-ups, disabled)
+     4. Round Robin Assignment (routing, disabled)
+     5. No-Show Detection (follow-ups, disabled)
+     6. Cancellation Handling (booking events, enabled)
+   - **Action Steps**: Each workflow shows its action chain (email → delay → webhook etc.)
+   - **Toggle Enable/Disable**: Switch to enable/disable individual workflows
+   - **Duplicate Workflow**: Copy any workflow as a starting point
+   - **Available Actions Reference**: 6 action types (Email, SMS, Webhook, Delay, Condition, Update)
+   - **Color-coded categories**: Emerald for booking, Amber for reminders, Teal for follow-ups, Violet for routing
+   - **Empty state**: When no workflows exist in a category
+
+7. **Integration**:
+   - Added `'workflows'` to `AppView` type in `src/lib/types.ts`
+   - Added "Workflows" nav item in sidebar Scheduling section with `Sparkles` icon
+   - Added `case 'workflows'` in `page.tsx` render switch → renders `<WorkflowsPage />`
+   - Added `isActive` mapping for `'workflows'` view in sidebar
+
+#### Cron Jobs Created
+- Hourly webDevReview cron job (job ID: 135295) — runs every 3600 seconds
+- Existing 15-minute webDevReview cron job (job ID: 135285) — still active
+
+### Files Created
+- `src/components/bookings/workflows-page.tsx` — NEW: Workflows automation page
+
+### Files Modified
+- `src/components/bookings/sidebar.tsx` — Fixed overflow clipping, restructured to wrapper pattern, added Workflows nav item
+- `src/components/bookings/ai-chat.tsx` — Fixed z-index (z-50 → z-[100]), increased width
+- `src/components/bookings/settings.tsx` — Added sticky save action bar, removed bottom save button
+- `src/components/bookings/availability-editor.tsx` — Added sticky save action bar, moved secondary actions to bottom
+- `src/app/page.tsx` — Added WorkflowsPage import + case, added pb-24 for bottom padding
+- `src/lib/types.ts` — Added 'workflows' to AppView type
+
+### Lint & Build Status
+- ✅ Lint passes (0 errors, 1 pre-existing warning)
+- ✅ Dev server running without errors

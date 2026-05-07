@@ -57,6 +57,7 @@ const navItems: NavItem[] = [
 
 const navItemsScheduling: NavItem[] = [
   { label: 'Analytics', icon: BarChart3, view: 'analytics', shortcut: '⌘4' },
+  { label: 'Workflows', icon: Sparkles, view: 'workflows' },
   { label: 'Branding', icon: Palette, view: 'branding' },
   { label: 'Questions', icon: HelpCircle, view: 'questions' },
   { label: 'Email Templates', icon: Mail, view: 'email-templates' },
@@ -182,6 +183,7 @@ export function BookingsSidebar() {
     if (view === 'team' && currentView === 'team') return true;
     if (view === 'notifications' && currentView === 'notifications') return true;
     if (view === 'settings' && currentView === 'settings') return true;
+    if (view === 'workflows' && currentView === 'workflows') return true;
     if (view === 'branding' && currentView === 'branding') return true;
     if (view === 'questions' && currentView === 'questions') return true;
     if (view === 'email-templates' && currentView === 'email-templates') return true;
@@ -189,16 +191,18 @@ export function BookingsSidebar() {
     return false;
   };
 
-  return (
+  const sidebarContent = (
     <motion.aside
       initial={false}
       animate={{ width: sidebarCollapsed ? 72 : 256 }}
       transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-      className="relative flex h-screen flex-col bg-slate-900 dark:bg-slate-950 text-white select-none overflow-hidden"
+      className="relative flex h-screen flex-col bg-slate-900 dark:bg-slate-950 text-white select-none overflow-y-auto overflow-x-hidden"
       style={{ minWidth: sidebarCollapsed ? 72 : 256, maxWidth: 280 }}
     >
-      {/* Background particles */}
-      <SidebarParticles />
+      {/* Background particles — clipped to sidebar bounds */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <SidebarParticles />
+      </div>
 
       {/* Logo Section with Glow - Staggered Entrance */}
       <div className="relative flex h-16 items-center gap-3 px-4">
@@ -642,10 +646,16 @@ export function BookingsSidebar() {
         </AnimatePresence>
       </div>
 
-      {/* Collapse Toggle Button - hidden on mobile (sheet context) */}
+    </motion.aside>
+  );
+
+  return (
+    <div className="relative flex h-screen shrink-0">
+      {sidebarContent}
+      {/* Collapse Toggle Button - positioned outside sidebar flow */}
       <button
         onClick={toggleSidebar}
-        className="hidden md:flex absolute -right-3 top-7 z-10 size-6 items-center justify-center rounded-full border border-slate-700 dark:border-slate-600 bg-slate-800 dark:bg-slate-700 text-slate-400 shadow-md transition-colors hover:bg-slate-700 dark:hover:bg-slate-600 hover:text-white"
+        className="hidden md:flex absolute -right-3 top-7 z-50 size-6 items-center justify-center rounded-full border border-slate-700 dark:border-slate-600 bg-slate-800 dark:bg-slate-700 text-slate-400 shadow-md transition-colors hover:bg-slate-700 dark:hover:bg-slate-600 hover:text-white"
       >
         {sidebarCollapsed ? (
           <ChevronRight className="size-3.5" />
@@ -659,7 +669,7 @@ export function BookingsSidebar() {
         <TooltipTrigger asChild>
           <button
             onClick={() => navigateToEventType(null)}
-            className="absolute -right-3 bottom-20 z-10 quick-create-fab"
+            className="absolute -right-3 bottom-20 z-50 quick-create-fab"
           >
             <Plus className="size-4" />
           </button>
@@ -668,6 +678,6 @@ export function BookingsSidebar() {
           Create new event type
         </TooltipContent>
       </Tooltip>
-    </motion.aside>
+    </div>
   );
 }
