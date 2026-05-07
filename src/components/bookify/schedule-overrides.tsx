@@ -19,6 +19,10 @@ import {
   ChevronRight,
   X,
   Loader2,
+  Zap,
+  Umbrella,
+  HeartPulse,
+  CalendarClock,
 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import {
@@ -125,6 +129,73 @@ const COMMON_HOLIDAYS = [
   { label: "New Year's Eve", month: 12, day: 31 },
 ];
 
+// ── Color-coded Override Categories ──────────────────────────────────────────
+
+type OverrideCategory = 'vacation' | 'sick' | 'custom' | 'block';
+
+/** Determine the semantic category of an override based on its reason */
+function getOverrideCategory(reason: string | null, type: string): OverrideCategory {
+  if (type === 'override') return 'custom';
+  if (!reason) return 'block';
+  const r = reason.toLowerCase();
+  if (r.includes('vacation') || r.includes('pto') || r.includes('time off') || r.includes('holiday')) return 'vacation';
+  if (r.includes('sick') || r.includes('medical') || r.includes('doctor') || r.includes('health')) return 'sick';
+  if (r.includes('custom') || r.includes('hours') || r.includes('shift')) return 'custom';
+  return 'block';
+}
+
+const CATEGORY_STYLES: Record<OverrideCategory, {
+  gradient: string;
+  badgeBg: string;
+  badgeText: string;
+  icon: React.ElementType;
+  label: string;
+  calendarBg: string;
+  calendarText: string;
+  dotColor: string;
+}> = {
+  vacation: {
+    gradient: 'bg-gradient-to-r from-amber-400 to-amber-500',
+    badgeBg: 'bg-amber-100 dark:bg-amber-900/30',
+    badgeText: 'text-amber-700 dark:text-amber-300',
+    icon: Umbrella,
+    label: 'Vacation',
+    calendarBg: 'bg-amber-100 dark:bg-amber-900/40',
+    calendarText: 'text-amber-700 dark:text-amber-300',
+    dotColor: 'bg-amber-500',
+  },
+  sick: {
+    gradient: 'bg-gradient-to-r from-red-400 to-red-500',
+    badgeBg: 'bg-red-100 dark:bg-red-900/30',
+    badgeText: 'text-red-700 dark:text-red-300',
+    icon: HeartPulse,
+    label: 'Sick',
+    calendarBg: 'bg-red-100 dark:bg-red-900/40',
+    calendarText: 'text-red-700 dark:text-red-300',
+    dotColor: 'bg-red-500',
+  },
+  custom: {
+    gradient: 'bg-gradient-to-r from-teal-400 to-emerald-500',
+    badgeBg: 'bg-teal-100 dark:bg-teal-900/30',
+    badgeText: 'text-teal-700 dark:text-teal-300',
+    icon: CalendarClock,
+    label: 'Custom Hours',
+    calendarBg: 'bg-teal-100 dark:bg-teal-900/40',
+    calendarText: 'text-teal-700 dark:text-teal-300',
+    dotColor: 'bg-teal-500',
+  },
+  block: {
+    gradient: 'bg-gradient-to-r from-rose-400 to-rose-500',
+    badgeBg: 'bg-rose-100 dark:bg-rose-900/30',
+    badgeText: 'text-rose-700 dark:text-rose-300',
+    icon: ShieldOff,
+    label: 'Block',
+    calendarBg: 'bg-rose-100 dark:bg-rose-900/40',
+    calendarText: 'text-rose-700 dark:text-rose-300',
+    dotColor: 'bg-rose-500',
+  },
+};
+
 // ── Mini Calendar ────────────────────────────────────────────────────────────
 
 function MiniCalendar({
@@ -145,8 +216,10 @@ function MiniCalendar({
   const today = new Date().toISOString().slice(0, 10);
 
   const overrideDates = useMemo(() => {
-    const map = new Map<string, ScheduleOverride>();
-    overrides.forEach((o) => map.set(o.date, o));
+    const map = new Map<string, OverrideCategory>();
+    overrides.forEach((o) => {
+      map.set(o.date, getOverrideCategory(o.reason, o.type));
+    });
     return map;
   }, [overrides]);
 
@@ -192,17 +265,16 @@ function MiniCalendar({
           {days.map((day, i) => {
             if (day === null) return <div key={`empty-${i}`} />;
             const dateStr = `${year}-${(month + 1).toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
-            const override = overrideDates.get(dateStr);
+            const category = overrideDates.get(dateStr);
             const isTodayDate = dateStr === today;
+            const style = category ? CATEGORY_STYLES[category] : null;
             return (
               <div
                 key={dateStr}
                 className={`
                   relative flex items-center justify-center size-8 rounded-md text-xs font-medium transition-all
-                  ${override
-                    ? override.type === 'block'
-                      ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300'
-                      : 'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300'
+                  ${category && style
+                    ? `${style.calendarBg} ${style.calendarText}`
                     : isTodayDate
                       ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
                       : 'hover:bg-muted'
@@ -210,25 +282,30 @@ function MiniCalendar({
                 `}
               >
                 {day}
-                {override && (
-                  <div
-                    className={`absolute bottom-0.5 size-1 rounded-full ${
-                      override.type === 'block' ? 'bg-rose-500' : 'bg-teal-500'
-                    }`}
-                  />
+                {category && style && (
+                  <div className={`absolute bottom-0.5 size-1 rounded-full ${style.dotColor}`} />
                 )}
               </div>
             );
           })}
         </div>
-        <div className="mt-3 flex items-center gap-4 text-[10px] text-muted-foreground">
+        {/* Legend with color-coded categories */}
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-[10px] text-muted-foreground">
+          <div className="flex items-center gap-1">
+            <div className="size-2 rounded-full bg-amber-500" />
+            Vacation
+          </div>
+          <div className="flex items-center gap-1">
+            <div className="size-2 rounded-full bg-red-500" />
+            Sick
+          </div>
           <div className="flex items-center gap-1">
             <div className="size-2 rounded-full bg-teal-500" />
-            Override
+            Custom
           </div>
           <div className="flex items-center gap-1">
             <div className="size-2 rounded-full bg-rose-500" />
-            Blocked
+            Block
           </div>
           <div className="flex items-center gap-1">
             <div className="size-2 rounded-full bg-emerald-500" />
@@ -240,7 +317,7 @@ function MiniCalendar({
   );
 }
 
-// ── Override Card ────────────────────────────────────────────────────────────
+// ── Override Card (Color-coded) ──────────────────────────────────────────────
 
 function OverrideCard({
   override,
@@ -251,7 +328,9 @@ function OverrideCard({
   onEdit: (o: ScheduleOverride) => void;
   onDelete: (o: ScheduleOverride) => void;
 }) {
-  const isBlock = override.type === 'block';
+  const category = getOverrideCategory(override.reason, override.type);
+  const style = CATEGORY_STYLES[category];
+  const CategoryIcon = style.icon;
 
   return (
     <motion.div
@@ -261,13 +340,7 @@ function OverrideCard({
       transition={{ duration: 0.2 }}
     >
       <Card className="group overflow-hidden border border-border/50 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 card-glow">
-        <div
-          className={`h-1 ${
-            isBlock
-              ? 'bg-gradient-to-r from-rose-400 to-rose-500'
-              : 'bg-gradient-to-r from-teal-400 to-emerald-500'
-          }`}
-        />
+        <div className={`h-1 ${style.gradient}`} />
         <CardContent className="p-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex-1 min-w-0">
@@ -279,21 +352,13 @@ function OverrideCard({
                 </span>
               </div>
 
-              {/* Type Badge */}
+              {/* Type Badge - color-coded by category */}
               <div className="flex items-center gap-2 mb-2">
                 <Badge
-                  className={`text-[10px] font-bold px-2 py-0.5 border-0 ${
-                    isBlock
-                      ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300'
-                      : 'bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300'
-                  }`}
+                  className={`text-[10px] font-bold px-2 py-0.5 border-0 ${style.badgeBg} ${style.badgeText}`}
                 >
-                  {isBlock ? (
-                    <ShieldOff className="size-3 mr-0.5" />
-                  ) : (
-                    <Clock className="size-3 mr-0.5" />
-                  )}
-                  {isBlock ? 'Block' : 'Override'}
+                  <CategoryIcon className="size-3 mr-0.5" />
+                  {style.label}
                 </Badge>
               </div>
 
@@ -513,6 +578,46 @@ export function ScheduleOverrides() {
     }
   };
 
+  const handleBlockToday = () => {
+    if (!userId) return;
+    const todayStr = new Date().toISOString().slice(0, 10);
+    if (overrides.some((o) => o.date === todayStr)) {
+      toast({ title: 'Already blocked', description: 'Today already has an override.' });
+      return;
+    }
+    createScheduleOverride({
+      userId,
+      date: todayStr,
+      type: 'block',
+      reason: 'Blocked today',
+    }).then(() => {
+      queryClient.invalidateQueries({ queryKey: ['schedule-overrides', userId] });
+      toast({ title: 'Today blocked', description: 'Today has been blocked.' });
+    });
+  };
+
+  const handleBlockNextMonday = () => {
+    if (!userId) return;
+    const today = new Date();
+    const nextMonday = new Date(today);
+    const daysUntilMonday = ((1 - today.getDay() + 7) % 7) || 7;
+    nextMonday.setDate(today.getDate() + daysUntilMonday);
+    const dateStr = nextMonday.toISOString().slice(0, 10);
+    if (overrides.some((o) => o.date === dateStr)) {
+      toast({ title: 'Already blocked', description: 'Next Monday already has an override.' });
+      return;
+    }
+    createScheduleOverride({
+      userId,
+      date: dateStr,
+      type: 'block',
+      reason: 'Blocked Monday',
+    }).then(() => {
+      queryClient.invalidateQueries({ queryKey: ['schedule-overrides', userId] });
+      toast({ title: 'Monday blocked', description: 'Next Monday has been blocked.' });
+    });
+  };
+
   const handleAddHoliday = (holiday: (typeof COMMON_HOLIDAYS)[number]) => {
     if (!userId) return;
     const year = new Date().getFullYear();
@@ -565,15 +670,34 @@ export function ScheduleOverrides() {
             Block dates or set custom hours for specific days
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* Quick Block buttons */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleBlockToday}
+            className="text-xs border-dashed border-2 hover:border-rose-300 dark:hover:border-rose-700 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-all duration-200"
+          >
+            <Zap className="size-3.5 mr-1" />
+            Block Today
+          </Button>
           <Button
             variant="outline"
             size="sm"
             onClick={handleBlockThisWeek}
-            className="text-xs hover:border-rose-300 dark:hover:border-rose-700 hover:text-rose-600 dark:hover:text-rose-400"
+            className="text-xs hover:border-rose-300 dark:hover:border-rose-700 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-all duration-200"
           >
             <ShieldOff className="size-3.5 mr-1" />
             Block This Week
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleBlockNextMonday}
+            className="text-xs border-dashed hover:border-amber-300 dark:hover:border-amber-700 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/50 transition-all duration-200"
+          >
+            <CalendarDays className="size-3.5 mr-1" />
+            Block Next Mon
           </Button>
           <div className="relative">
             <Button
@@ -630,6 +754,78 @@ export function ScheduleOverrides() {
             Add Override
           </Button>
         </div>
+      </motion.div>
+
+      {/* ── Quick Block Section ────────────────────────────────────────────────── */}
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.1 }}
+      >
+        <Card className="border-dashed border-2 border-muted-foreground/20 dark:border-muted-foreground/10 bg-muted/30">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2 mb-3">
+              <Zap className="size-4 text-amber-500" />
+              <h3 className="text-sm font-semibold">Quick Block</h3>
+              <span className="text-xs text-muted-foreground">— Fast blocking shortcuts</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleBlockToday}
+                className="text-xs h-8 border-rose-200 dark:border-rose-800/50 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:border-rose-300 dark:hover:border-rose-700 transition-all duration-200"
+              >
+                <Zap className="size-3 mr-1" />
+                Block Today
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleBlockThisWeek}
+                className="text-xs h-8 border-rose-200 dark:border-rose-800/50 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-all duration-200"
+              >
+                <ShieldOff className="size-3 mr-1" />
+                Block This Week
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleBlockNextMonday}
+                className="text-xs h-8 border-amber-200 dark:border-amber-800/50 text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/50 transition-all duration-200"
+              >
+                <CalendarDays className="size-3 mr-1" />
+                Block Next Monday
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setFormType('block');
+                  setFormReason('Vacation');
+                  setAddDialogOpen(true);
+                }}
+                className="text-xs h-8 border-amber-200 dark:border-amber-800/50 text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/50 transition-all duration-200"
+              >
+                <Umbrella className="size-3 mr-1" />
+                Vacation Day
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setFormType('block');
+                  setFormReason('Sick day');
+                  setAddDialogOpen(true);
+                }}
+                className="text-xs h-8 border-red-200 dark:border-red-800/50 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 transition-all duration-200"
+              >
+                <HeartPulse className="size-3 mr-1" />
+                Sick Day
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       </motion.div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -752,7 +948,7 @@ export function ScheduleOverrides() {
           )}
         </div>
 
-        {/* Right: Mini Calendar */}
+        {/* Right: Mini Calendar + Stats */}
         <div className="space-y-4">
           <MiniCalendar
             overrides={overrides}
@@ -774,16 +970,38 @@ export function ScheduleOverrides() {
                 </div>
                 <Separator />
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Blocked days</span>
-                  <Badge className="bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300 border-0 text-xs">
-                    {overrides.filter((o) => o.type === 'block' && !isPast(o.date)).length}
+                  <span className="text-muted-foreground flex items-center gap-1">
+                    <Umbrella className="size-3 text-amber-500" /> Vacation
+                  </span>
+                  <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300 border-0 text-xs">
+                    {overrides.filter((o) => getOverrideCategory(o.reason, o.type) === 'vacation' && !isPast(o.date)).length}
                   </Badge>
                 </div>
                 <Separator />
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Custom hours</span>
+                  <span className="text-muted-foreground flex items-center gap-1">
+                    <HeartPulse className="size-3 text-red-500" /> Sick
+                  </span>
+                  <Badge className="bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300 border-0 text-xs">
+                    {overrides.filter((o) => getOverrideCategory(o.reason, o.type) === 'sick' && !isPast(o.date)).length}
+                  </Badge>
+                </div>
+                <Separator />
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground flex items-center gap-1">
+                    <CalendarClock className="size-3 text-teal-500" /> Custom hours
+                  </span>
                   <Badge className="bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300 border-0 text-xs">
-                    {overrides.filter((o) => o.type === 'override' && !isPast(o.date)).length}
+                    {overrides.filter((o) => getOverrideCategory(o.reason, o.type) === 'custom' && !isPast(o.date)).length}
+                  </Badge>
+                </div>
+                <Separator />
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground flex items-center gap-1">
+                    <ShieldOff className="size-3 text-rose-500" /> Blocked
+                  </span>
+                  <Badge className="bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300 border-0 text-xs">
+                    {overrides.filter((o) => getOverrideCategory(o.reason, o.type) === 'block' && !isPast(o.date)).length}
                   </Badge>
                 </div>
               </div>
@@ -814,7 +1032,18 @@ export function ScheduleOverrides() {
                 value={formDate}
                 onChange={(e) => setFormDate(e.target.value)}
                 min={new Date().toISOString().slice(0, 10)}
+                className={`transition-all duration-200 ${
+                  formDate && overrides.some((o) => o.date === formDate)
+                    ? 'border-amber-400 dark:border-amber-600 ring-1 ring-amber-200 dark:ring-amber-800'
+                    : ''
+                }`}
               />
+              {formDate && overrides.some((o) => o.date === formDate) && (
+                <p className="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1">
+                  <Flag className="size-3" />
+                  This date already has an override. It will be replaced.
+                </p>
+              )}
             </div>
             <div className="space-y-2">
               <Label>Type</Label>
@@ -834,7 +1063,7 @@ export function ScheduleOverrides() {
                   </SelectItem>
                   <SelectItem value="override">
                     <div className="flex items-center gap-2">
-                      <Clock className="size-3.5 text-teal-500" />
+                      <CalendarClock className="size-3.5 text-teal-500" />
                       Custom Hours
                     </div>
                   </SelectItem>
@@ -955,7 +1184,7 @@ export function ScheduleOverrides() {
                   </SelectItem>
                   <SelectItem value="override">
                     <div className="flex items-center gap-2">
-                      <Clock className="size-3.5 text-teal-500" />
+                      <CalendarClock className="size-3.5 text-teal-500" />
                       Custom Hours
                     </div>
                   </SelectItem>
@@ -1054,14 +1283,9 @@ export function ScheduleOverrides() {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmDelete}
-              className="bg-rose-500 hover:bg-rose-600 text-white"
+              className="bg-destructive text-white hover:bg-destructive/90"
             >
-              {deleteMutation.isPending ? (
-                <Loader2 className="size-4 animate-spin mr-1" />
-              ) : (
-                <Trash2 className="size-4 mr-1" />
-              )}
-              Delete
+              Delete Override
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

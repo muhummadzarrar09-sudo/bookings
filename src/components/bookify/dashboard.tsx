@@ -23,19 +23,34 @@ import {
   BarChart3,
   Zap,
   Flame,
+  Info,
+  Zap as Lightning,
+  User as UserIcon,
+  Mail as MailIcon,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { format, isThisWeek, isToday, isTomorrow, parseISO, startOfWeek, addDays, getDay } from 'date-fns';
-import { useState, useEffect, useMemo } from 'react';
+import { format, isThisWeek, isToday, isTomorrow, parseISO, startOfWeek, addDays, addWeeks, subWeeks, getDay, getDayOfYear, addMinutes } from 'date-fns';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useAppStore } from '@/lib/store';
-import { getEventTypes, getBookings, getUser, seedDatabase } from '@/lib/api';
+import { getEventTypes, getBookings, getUser, seedDatabase, createBooking, getAvailableSlots } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import type { Booking, EventType } from '@/lib/types';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import type { Booking, EventType, TimeSlot } from '@/lib/types';
+import { toast } from 'sonner';
 
 const container = {
   hidden: { opacity: 0 },
@@ -90,10 +105,14 @@ function StatCard({
   const animatedValue = useAnimatedCounter(value);
   return (
     <motion.div variants={item}>
-      <Card className="relative overflow-hidden border-0 bg-card/80 backdrop-blur-sm shadow-sm transition-all duration-300 hover:shadow-lg hover:-translate-y-1 group card-glow">
+      <Card className="relative overflow-hidden border-0 bg-card/80 backdrop-blur-sm shadow-sm transition-all duration-300 hover:shadow-lg hover:-translate-y-1 group card-glow gradient-border-glow">
         <div className="absolute inset-0 opacity-[0.04]" style={{ background: `radial-gradient(circle at top right, ${color}, transparent 70%)` }} />
         {/* Subtle gradient overlay at bottom */}
         <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-emerald-400/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+        {/* Large faded icon watermark behind stat */}
+        <div className="icon-watermark" style={{ color }}>
+          <Icon className="size-[4.5rem]" />
+        </div>
         <CardContent className="relative p-5">
           <div className="flex items-start justify-between">
             <div>
@@ -311,11 +330,16 @@ function EmptyState({
       {/* Gradient background */}
       <div className="absolute inset-0 bg-gradient-to-br from-emerald-50/60 via-teal-50/40 to-violet-50/30 dark:from-emerald-950/30 dark:via-teal-950/20 dark:to-violet-950/10" />
       <div className="absolute inset-0 noise-overlay" />
+      {/* Floating decorative orbs */}
+      <div className="absolute top-4 left-1/4 size-6 rounded-full bg-emerald-200/40 dark:bg-emerald-800/20 blur-sm animate-float" />
+      <div className="absolute bottom-6 right-1/4 size-4 rounded-full bg-teal-200/40 dark:bg-teal-800/20 blur-sm animate-float" style={{ animationDelay: '1s' }} />
 
       <div className="relative z-10">
-        <AnimatedEmptySVG />
+        <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-900/50 dark:to-teal-900/40 shadow-lg shadow-emerald-200/30 dark:shadow-emerald-900/30 animate-float">
+          <Icon className="size-8 text-emerald-600 dark:text-emerald-400" />
+        </div>
         <h3 className="text-base font-semibold text-foreground">{title}</h3>
-        <p className="mt-2 max-w-[280px] text-sm text-muted-foreground leading-relaxed">{description}</p>
+        <p className="mt-2 max-w-[280px] mx-auto text-sm text-muted-foreground leading-relaxed">{description}</p>
         {action && <div className="mt-6">{action}</div>}
       </div>
     </motion.div>
@@ -344,12 +368,12 @@ function StatSkeleton() {
 function BookingSkeleton() {
   return (
     <div className="flex items-center gap-4 p-3.5">
-      <Skeleton className="size-14 rounded-lg" />
+      <div className="size-14 rounded-lg skeleton-shimmer" />
       <div className="flex-1 space-y-2">
-        <Skeleton className="h-4 w-40" />
-        <Skeleton className="h-3 w-56" />
+        <div className="h-4 w-40 rounded skeleton-shimmer" />
+        <div className="h-3 w-56 rounded skeleton-shimmer" />
       </div>
-      <Skeleton className="h-5 w-20 rounded-full" />
+      <div className="h-5 w-20 rounded-full skeleton-shimmer" />
     </div>
   );
 }
@@ -357,10 +381,10 @@ function BookingSkeleton() {
 function EventTypeSkeleton() {
   return (
     <div className="flex items-center gap-4 rounded-xl border p-4">
-      <Skeleton className="size-3 rounded-full" />
+      <div className="size-3 rounded-full skeleton-shimmer" />
       <div className="flex-1 space-y-2">
-        <Skeleton className="h-4 w-32" />
-        <Skeleton className="h-3 w-16" />
+        <div className="h-4 w-32 rounded skeleton-shimmer" />
+        <div className="h-3 w-16 rounded skeleton-shimmer" />
       </div>
     </div>
   );
@@ -413,7 +437,17 @@ function BookingLinkCard({ userSlug }: { userSlug: string }) {
 
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-semibold">Your Booking Link</h3>
+                <h3 className="text-sm font-semibold flex items-center gap-1.5">
+                  Your Booking Link
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Info className="size-3.5 text-muted-foreground/50 hover:text-muted-foreground transition-colors cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent side="right">
+                      <p>Share this link to let others book time with you</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </h3>
                 <Badge className="bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/50 text-[10px] font-semibold px-1.5 relative">
                   <span className="relative flex h-2 w-2 mr-1">
                     <span className="animate-pulse-ring absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
@@ -608,6 +642,394 @@ function RecentActivityTimeline({ bookings }: { bookings: Booking[] }) {
   );
 }
 
+// ── Booking Activity Heatmap (GitHub-style) ──────────────────────────────────
+
+function BookingActivityHeatmap({ bookings }: { bookings: Booking[] }) {
+  const today = new Date();
+
+  // Compute heatmap data for last 12 weeks using useMemo
+  const heatmapData = useMemo(() => {
+    const weeks = 12;
+    const data: { date: Date; count: number; dateKey: string }[] = [];
+
+    // Build a map of booking counts per day
+    const bookingCountMap: Record<string, number> = {};
+    for (const b of bookings) {
+      if (b.status === 'cancelled') continue;
+      const dateKey = format(parseISO(b.startTime), 'yyyy-MM-dd');
+      bookingCountMap[dateKey] = (bookingCountMap[dateKey] || 0) + 1;
+    }
+
+    // Start from 11 weeks ago (so current week is the last column)
+    const currentWeekStart = startOfWeek(today, { weekStartsOn: 0 });
+    const firstWeekStart = subWeeks(currentWeekStart, weeks - 1);
+
+    // Generate 12 weeks * 7 days = 84 cells
+    for (let w = 0; w < weeks; w++) {
+      const weekStart = addWeeks(firstWeekStart, w);
+      for (let d = 0; d < 7; d++) {
+        const date = addDays(weekStart, d);
+        const dateKey = format(date, 'yyyy-MM-dd');
+        data.push({
+          date,
+          count: bookingCountMap[dateKey] || 0,
+          dateKey,
+        });
+      }
+    }
+
+    return { data, weeks };
+  }, [bookings]);
+
+  // Color intensity helper
+  const getColor = (count: number): string => {
+    if (count === 0) return 'bg-emerald-100 dark:bg-emerald-900/30';
+    if (count === 1) return 'bg-emerald-300 dark:bg-emerald-700';
+    if (count === 2) return 'bg-emerald-500 dark:bg-emerald-500';
+    return 'bg-emerald-700 dark:bg-emerald-400';
+  };
+
+  // Month labels
+  const monthLabels = useMemo(() => {
+    const labels: { label: string; colIndex: number }[] = [];
+    let lastMonth = -1;
+    const { data, weeks } = heatmapData;
+    for (let w = 0; w < weeks; w++) {
+      const firstDayOfWeek = data[w * 7];
+      if (firstDayOfWeek) {
+        const month = firstDayOfWeek.date.getMonth();
+        if (month !== lastMonth) {
+          labels.push({ label: format(firstDayOfWeek.date, 'MMM'), colIndex: w });
+          lastMonth = month;
+        }
+      }
+    }
+    return labels;
+  }, [heatmapData]);
+
+  const dayLabels = ['Sun', '', 'Tue', '', 'Thu', '', 'Sat'];
+  const compactDayLabels = ['', 'Mon', '', 'Wed', '', 'Fri', ''];
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.08, duration: 0.4 }}
+    >
+      <Card className="border-0 shadow-sm hover:shadow-md transition-shadow duration-300 overflow-hidden">
+        <CardHeader className="pb-2">
+          <div className="flex items-center gap-2">
+            <div className="flex size-8 items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-900/30">
+              <Calendar className="size-4 text-emerald-600 dark:text-emerald-400" />
+            </div>
+            <div>
+              <CardTitle className="text-base font-semibold">Booking Activity</CardTitle>
+              <CardDescription className="text-xs mt-0.5">
+                Last 12 weeks of bookings
+              </CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="pt-0">
+          <div className="overflow-x-auto">
+            <div className="min-w-[640px]">
+              {/* Month labels row */}
+              <div className="flex ml-10 mb-1">
+                {monthLabels.map(({ label, colIndex }, i) => (
+                  <div
+                    key={`${label}-${i}`}
+                    className="text-[10px] font-medium text-muted-foreground"
+                    style={{ marginLeft: i === 0 ? `${colIndex * 18}px` : `${(colIndex - (monthLabels[i - 1]?.colIndex ?? 0)) * 18 - 20}px` }}
+                  >
+                    {label}
+                  </div>
+                ))}
+              </div>
+
+              {/* Heatmap grid */}
+              <div className="flex gap-[3px]">
+                {/* Day labels column */}
+                <div className="flex flex-col gap-[3px] shrink-0 w-10">
+                  {compactDayLabels.map((label, i) => (
+                    <div key={i} className="h-[14px] flex items-center">
+                      <span className="text-[9px] font-medium text-muted-foreground">
+                        {label}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Weeks columns */}
+                <TooltipProvider delayDuration={150}>
+                  <div className="flex gap-[3px]">
+                    {Array.from({ length: heatmapData.weeks }).map((_, weekIdx) => (
+                      <div key={weekIdx} className="flex flex-col gap-[3px]">
+                        {Array.from({ length: 7 }).map((_, dayIdx) => {
+                          const cell = heatmapData.data[weekIdx * 7 + dayIdx];
+                          if (!cell) return <div key={dayIdx} className="size-[14px]" />;
+                          const isFuture = cell.date > today;
+                          return (
+                            <Tooltip key={dayIdx}>
+                              <TooltipTrigger asChild>
+                                <div
+                                  className={`size-[14px] rounded-[2px] transition-all duration-200 cursor-default ${
+                                    isFuture
+                                      ? 'bg-muted/30 dark:bg-muted/20'
+                                      : getColor(cell.count)
+                                  } hover:ring-1 hover:ring-emerald-400/50 hover:ring-offset-1 hover:ring-offset-background`}
+                                />
+                              </TooltipTrigger>
+                              <TooltipContent side="top" className="text-xs">
+                                {isFuture
+                                  ? `${format(cell.date, 'MMM d, yyyy')}`
+                                  : `${cell.count} booking${cell.count !== 1 ? 's' : ''} on ${format(cell.date, 'MMM d, yyyy')}`}
+                              </TooltipContent>
+                            </Tooltip>
+                          );
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                </TooltipProvider>
+              </div>
+            </div>
+          </div>
+
+          {/* Legend */}
+          <div className="flex items-center justify-end gap-1.5 mt-3">
+            <span className="text-[10px] text-muted-foreground mr-1">Less</span>
+            <div className="size-[14px] rounded-[2px] bg-emerald-100 dark:bg-emerald-900/30" />
+            <div className="size-[14px] rounded-[2px] bg-emerald-300 dark:bg-emerald-700" />
+            <div className="size-[14px] rounded-[2px] bg-emerald-500 dark:bg-emerald-500" />
+            <div className="size-[14px] rounded-[2px] bg-emerald-700 dark:bg-emerald-400" />
+            <span className="text-[10px] text-muted-foreground ml-1">More</span>
+          </div>
+        </CardContent>
+      </Card>
+    </motion.div>
+  );
+}
+
+// ── Quick Book Widget ────────────────────────────────────────────────────────
+
+function QuickBookWidget({ userId, eventTypes }: { userId: string; eventTypes: EventType[] }) {
+  const { addNotification } = useAppStore();
+  const [selectedEventTypeId, setSelectedEventTypeId] = useState('');
+  const [selectedDate, setSelectedDate] = useState('');
+  const [selectedSlot, setSelectedSlot] = useState<TimeSlot | null>(null);
+  const [inviteeName, setInviteeName] = useState('');
+  const [inviteeEmail, setInviteeEmail] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const activeEventTypes = eventTypes.filter((et) => et.active);
+
+  const selectedEventType = activeEventTypes.find((et) => et.id === selectedEventTypeId);
+
+  // Fetch available slots for the selected date
+  const { data: slotsData, isLoading: slotsLoading } = useQuery({
+    queryKey: ['quickBookSlots', selectedEventTypeId, selectedDate, userId],
+    queryFn: async () => {
+      if (!selectedEventTypeId || !selectedDate) return [];
+      const result = await getAvailableSlots(selectedEventTypeId, selectedDate, userId);
+      return result.filter((s: TimeSlot) => s.available);
+    },
+    enabled: !!selectedEventTypeId && !!selectedDate && !!userId,
+  });
+
+  const availableSlots = slotsData ?? [];
+
+  // Set default event type
+  useEffect(() => {
+    if (activeEventTypes.length > 0 && !selectedEventTypeId) {
+      setSelectedEventTypeId(activeEventTypes[0].id);
+    }
+  }, [activeEventTypes, selectedEventTypeId]);
+
+  // Set default date to tomorrow
+  useEffect(() => {
+    if (!selectedDate) {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      setSelectedDate(format(tomorrow, 'yyyy-MM-dd'));
+    }
+  }, [selectedDate]);
+
+  const handleSubmit = useCallback(async () => {
+    if (!selectedEventTypeId || !selectedSlot || !inviteeName.trim() || !inviteeEmail.trim() || !userId) return;
+
+    setSubmitting(true);
+    try {
+      const booking = await createBooking({
+        eventTypeId: selectedEventTypeId,
+        hostId: userId,
+        inviteeName: inviteeName.trim(),
+        inviteeEmail: inviteeEmail.trim(),
+        startTime: selectedSlot.startTime,
+        endTime: selectedSlot.endTime,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      });
+
+      toast.success('Quick booking created!', {
+        description: `${inviteeName} booked for ${format(parseISO(selectedSlot.startTime), 'MMM d, h:mm a')}`,
+      });
+
+      addNotification({
+        id: `qb-${Date.now()}`,
+        type: 'booking_created',
+        title: 'Quick booking created',
+        description: `${inviteeName} - ${selectedEventType?.title ?? 'Event'} at ${format(parseISO(selectedSlot.startTime), 'h:mm a')}`,
+        timestamp: new Date().toISOString(),
+        read: false,
+        bookingId: booking.id,
+      });
+
+      // Reset form
+      setSelectedSlot(null);
+      setInviteeName('');
+      setInviteeEmail('');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to create booking');
+    } finally {
+      setSubmitting(false);
+    }
+  }, [selectedEventTypeId, selectedSlot, inviteeName, inviteeEmail, userId, selectedEventType, addNotification]);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.25, duration: 0.4 }}
+    >
+      <Card className="border-0 shadow-sm hover:shadow-md transition-shadow duration-300 overflow-hidden">
+        {/* Gradient top accent */}
+        <div className="h-1 bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-500" />
+        <CardHeader className="pb-2">
+          <div className="flex items-center gap-2">
+            <div className="flex size-8 items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-900/30">
+              <Lightning className="size-4 text-emerald-600 dark:text-emerald-400" />
+            </div>
+            <div>
+              <CardTitle className="text-sm font-semibold">Quick Book</CardTitle>
+              <CardDescription className="text-xs mt-0.5">
+                Create a booking instantly
+              </CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="pt-0 space-y-3">
+          {/* Event Type Select */}
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium text-muted-foreground">Event Type</Label>
+            <Select value={selectedEventTypeId} onValueChange={(v) => { setSelectedEventTypeId(v); setSelectedSlot(null); }}>
+              <SelectTrigger className="h-8 text-xs">
+                <SelectValue placeholder="Select event type" />
+              </SelectTrigger>
+              <SelectContent>
+                {activeEventTypes.map((et) => (
+                  <SelectItem key={et.id} value={et.id} className="text-xs">
+                    <span className="flex items-center gap-2">
+                      <span className="size-2 rounded-full shrink-0" style={{ backgroundColor: et.color }} />
+                      {et.title} ({et.duration}m)
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Date Picker (simplified) */}
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium text-muted-foreground">Date</Label>
+            <Input
+              type="date"
+              value={selectedDate}
+              onChange={(e) => { setSelectedDate(e.target.value); setSelectedSlot(null); }}
+              className="h-8 text-xs"
+              min={format(new Date(), 'yyyy-MM-dd')}
+            />
+          </div>
+
+          {/* Time Slot Select */}
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium text-muted-foreground">Time Slot</Label>
+            {slotsLoading ? (
+              <div className="h-8 rounded-md skeleton-shimmer" />
+            ) : availableSlots.length === 0 ? (
+              <p className="text-[11px] text-muted-foreground/60 py-1">No slots available for this date</p>
+            ) : (
+              <Select value={selectedSlot?.startTime ?? ''} onValueChange={(v) => {
+                const slot = availableSlots.find((s: TimeSlot) => s.startTime === v);
+                setSelectedSlot(slot ?? null);
+              }}>
+                <SelectTrigger className="h-8 text-xs">
+                  <SelectValue placeholder="Select time" />
+                </SelectTrigger>
+                <SelectContent className="max-h-48">
+                  {availableSlots.map((slot: TimeSlot) => (
+                    <SelectItem key={slot.startTime} value={slot.startTime} className="text-xs">
+                      {format(parseISO(slot.startTime), 'h:mm a')} – {format(parseISO(slot.endTime), 'h:mm a')}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </div>
+
+          <Separator />
+
+          {/* Name & Email */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium text-muted-foreground">Name</Label>
+              <div className="relative">
+                <UserIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+                <Input
+                  placeholder="Invitee name"
+                  value={inviteeName}
+                  onChange={(e) => setInviteeName(e.target.value)}
+                  className="h-8 text-xs pl-8"
+                />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium text-muted-foreground">Email</Label>
+              <div className="relative">
+                <MailIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+                <Input
+                  type="email"
+                  placeholder="email@example.com"
+                  value={inviteeEmail}
+                  onChange={(e) => setInviteeEmail(e.target.value)}
+                  className="h-8 text-xs pl-8"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Submit */}
+          <Button
+            onClick={handleSubmit}
+            disabled={!selectedEventTypeId || !selectedSlot || !inviteeName.trim() || !inviteeEmail.trim() || submitting}
+            className="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-sm shadow-emerald-200/60 dark:shadow-emerald-900/30 hover:shadow-md hover:scale-[1.01] active:scale-95 btn-flash transition-all duration-200 h-9 text-xs font-semibold"
+          >
+            {submitting ? (
+              <div className="flex items-center gap-2">
+                <div className="size-3.5 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+                Creating...
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5">
+                <Lightning className="size-3.5" />
+                Quick Book
+              </div>
+            )}
+          </Button>
+        </CardContent>
+      </Card>
+    </motion.div>
+  );
+}
+
 // ── Main Dashboard ───────────────────────────────────────────────────────────
 
 export function BookifyDashboard() {
@@ -719,10 +1141,20 @@ export function BookifyDashboard() {
 
   // ── Render ───────────────────────────────────────────────────────────────
 
+  // ── Time-based greeting ─────────────────────────────────────────────────
+  const greeting = (() => {
+    const hour = today.getHours();
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  })();
+
+  // ── Render ───────────────────────────────────────────────────────────────
+
   return (
     <div className="relative min-h-screen overflow-hidden">
-      {/* Gradient mesh background */}
-      <div className="absolute inset-0 -z-10 noise-overlay">
+      {/* Dot grid + Gradient mesh background */}
+      <div className="absolute inset-0 -z-10 dot-grid">
         <div className="absolute inset-0 bg-gradient-to-br from-background via-background to-emerald-50/30 dark:to-emerald-950/20" />
         <div className="absolute -top-24 -right-24 h-96 w-96 rounded-full bg-emerald-100/40 dark:bg-emerald-900/20 blur-3xl" />
         <div className="absolute top-1/3 -left-20 h-72 w-72 rounded-full bg-teal-100/30 dark:bg-teal-900/15 blur-3xl" />
@@ -732,7 +1164,7 @@ export function BookifyDashboard() {
       </div>
 
       <ScrollArea className="h-screen">
-        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl px-3 py-6 sm:px-6 sm:py-8 lg:px-8">
           {/* Breadcrumb */}
           <motion.div
             initial={{ opacity: 0 }}
@@ -745,40 +1177,48 @@ export function BookifyDashboard() {
             <span className="text-emerald-600 dark:text-emerald-400 font-medium">Dashboard</span>
           </motion.div>
 
-          {/* Header */}
+          {/* Greeting Banner */}
           <motion.div
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
-            className="mb-8"
+            className="mb-6"
           >
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                  {userLoading ? (
-                    <Skeleton className="h-9 w-48" />
-                  ) : (
-                    <>
-                      Welcome back,{' '}
-                      <span className="bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">
-                        {user?.name?.split(' ')[0] ?? 'User'}
-                      </span>{' '}
-                      👋
-                    </>
-                  )}
-                </h1>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {format(today, 'EEEE, MMMM d, yyyy')}
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                <Button
-                  onClick={() => navigateToEventType(null)}
-                  className="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-sm shadow-emerald-200 dark:shadow-emerald-900/30 hover:shadow-lg hover:scale-[1.01] active:scale-[0.99] transition-all duration-200"
-                >
-                  <CalendarPlus className="size-4" />
-                  New Event Type
-                </Button>
+            <div className="greeting-gradient rounded-2xl p-4 sm:p-6 lg:p-8 relative overflow-hidden border border-emerald-200/40 dark:border-emerald-800/30">
+              {/* Decorative elements */}
+              <div className="absolute -right-6 -top-6 size-32 rounded-full bg-emerald-200/40 dark:bg-emerald-800/20 blur-2xl" />
+              <div className="absolute -left-4 -bottom-4 size-24 rounded-full bg-teal-200/30 dark:bg-teal-800/15 blur-xl" />
+              <div className="absolute right-1/4 top-2 size-3 rounded-full bg-emerald-400/30 animate-float" />
+              <div className="absolute right-1/3 bottom-4 size-2 rounded-full bg-teal-400/20 animate-float" style={{ animationDelay: '1s' }} />
+
+              <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h1 className="text-xl font-bold tracking-tight sm:text-2xl lg:text-3xl text-emerald-950 dark:text-emerald-50">
+                    {userLoading ? (
+                      <Skeleton className="h-9 w-56 bg-emerald-200/50 dark:bg-emerald-800/50" />
+                    ) : (
+                      <>
+                        {greeting},{' '}
+                        <span className="bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">
+                          {user?.name?.split(' ')[0] ?? 'User'}
+                        </span>{' '}
+                        👋
+                      </>
+                    )}
+                  </h1>
+                  <p className="mt-1 text-sm text-emerald-700/70 dark:text-emerald-300/70">
+                    {format(today, 'EEEE, MMMM d, yyyy')} • {todayScheduleBookings.length > 0 ? `${todayScheduleBookings.length} meeting${todayScheduleBookings.length > 1 ? 's' : ''} today` : 'No meetings today'}
+                  </p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Button
+                    onClick={() => navigateToEventType(null)}
+                    className="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-sm shadow-emerald-200/60 dark:shadow-emerald-900/30 hover:shadow-lg hover:scale-[1.01] active:scale-95 btn-flash transition-all duration-200"
+                  >
+                    <CalendarPlus className="size-4" />
+                    New Event Type
+                  </Button>
+                </div>
               </div>
             </div>
           </motion.div>
@@ -810,6 +1250,11 @@ export function BookifyDashboard() {
               </div>
             </motion.div>
           )}
+
+          {/* Booking Activity Heatmap (GitHub contribution graph style) */}
+          <div className="mb-6">
+            <BookingActivityHeatmap bookings={bookings ?? []} />
+          </div>
 
           {/* Weekly Heatmap + Today's Schedule */}
           <div className="mb-6 grid gap-4 lg:grid-cols-2">
@@ -919,7 +1364,7 @@ export function BookifyDashboard() {
             variants={container}
             initial="hidden"
             animate="show"
-            className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+            className="mb-8 grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
           >
             {bookingsLoading || eventTypesLoading ? (
               <>
@@ -956,53 +1401,83 @@ export function BookifyDashboard() {
             )}
           </motion.div>
 
-          {/* Quick Actions + Booking Link Row */}
-          <div className="mb-8 grid gap-4 lg:grid-cols-2">
-            {/* Quick Actions */}
+          {/* Quick Actions + Quick Book + Booking Link Row */}
+          <div className="mb-8 grid gap-4 lg:grid-cols-3">
+            {/* Quick Actions - Icon-Labeled Action Cards */}
             <motion.div
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2, duration: 0.4 }}
             >
-              <Card className="border-0 shadow-sm hover:shadow-md transition-shadow duration-300 bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/30 dark:to-teal-950/20 overflow-hidden relative">
-                <div className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-emerald-200/30 dark:bg-emerald-800/20 blur-xl" />
-                <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between relative">
-                  <div className="flex items-center gap-3">
-                    <div className="flex size-10 items-center justify-center rounded-lg bg-emerald-100 dark:bg-emerald-900/50">
-                      <Sparkles className="size-5 text-emerald-600 dark:text-emerald-400" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">Quick Actions</p>
-                      <p className="text-xs text-emerald-700/70 dark:text-emerald-300/70">
-                        Create events or manage your schedule
-                      </p>
-                    </div>
-                  </div>
+              <Card className="border-0 shadow-sm hover:shadow-md transition-shadow duration-300 overflow-hidden">
+                <CardHeader className="pb-2">
                   <div className="flex items-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
+                    <div className="flex size-7 items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-900/30">
+                      <Zap className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                    </div>
+                    <CardTitle className="text-sm font-semibold">Quick Actions</CardTitle>
+                  </div>
+                </CardHeader>
+                <CardContent className="pt-0">
+                  <div className="grid grid-cols-2 sm:grid-cols-2 gap-2.5">
+                    <button
                       onClick={() => navigateToEventType(null)}
-                      className="border-emerald-200 bg-white dark:bg-background text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:text-emerald-800"
+                      className="group flex items-center gap-3 rounded-xl border border-border/60 bg-card p-3 text-left transition-all duration-200 hover:border-emerald-300 dark:hover:border-emerald-700 hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98]"
                     >
-                      <CalendarPlus className="size-3.5" />
-                      New Event Type
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
+                      <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-900/30 transition-transform duration-200 group-hover:scale-110">
+                        <CalendarPlus className="size-4 text-emerald-600 dark:text-emerald-400" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-foreground truncate">New Event</p>
+                        <p className="text-[10px] text-muted-foreground truncate">Create type</p>
+                      </div>
+                    </button>
+                    <button
                       onClick={() => setView('bookings')}
-                      className="border-emerald-200 bg-white dark:bg-background text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:text-emerald-800"
+                      className="group flex items-center gap-3 rounded-xl border border-border/60 bg-card p-3 text-left transition-all duration-200 hover:border-teal-300 dark:hover:border-teal-700 hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98]"
                     >
-                      <Users className="size-3.5" />
-                      View Bookings
-                    </Button>
+                      <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-teal-50 dark:bg-teal-900/30 transition-transform duration-200 group-hover:scale-110">
+                        <Users className="size-4 text-teal-600 dark:text-teal-400" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-foreground truncate">Bookings</p>
+                        <p className="text-[10px] text-muted-foreground truncate">View all</p>
+                      </div>
+                    </button>
+                    <button
+                      onClick={() => setView('availability')}
+                      className="group flex items-center gap-3 rounded-xl border border-border/60 bg-card p-3 text-left transition-all duration-200 hover:border-amber-300 dark:hover:border-amber-700 hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98]"
+                    >
+                      <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 dark:bg-amber-900/30 transition-transform duration-200 group-hover:scale-110">
+                        <Clock className="size-4 text-amber-600 dark:text-amber-400" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-foreground truncate">Availability</p>
+                        <p className="text-[10px] text-muted-foreground truncate">Set hours</p>
+                      </div>
+                    </button>
+                    <button
+                      onClick={() => setView('analytics')}
+                      className="group flex items-center gap-3 rounded-xl border border-border/60 bg-card p-3 text-left transition-all duration-200 hover:border-violet-300 dark:hover:border-violet-700 hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98]"
+                    >
+                      <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-violet-50 dark:bg-violet-900/30 transition-transform duration-200 group-hover:scale-110">
+                        <BarChart3 className="size-4 text-violet-600 dark:text-violet-400" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-foreground truncate">Analytics</p>
+                        <p className="text-[10px] text-muted-foreground truncate">View stats</p>
+                      </div>
+                    </button>
                   </div>
                 </CardContent>
               </Card>
             </motion.div>
 
-            {/* Booking Link Card */}
+            {/* Quick Book Widget */}
+            {!eventTypesLoading && userId && (
+              <QuickBookWidget userId={userId} eventTypes={eventTypes ?? []} />
+            )}
+
             <BookingLinkCard userSlug={userSlug} />
           </div>
 
@@ -1019,8 +1494,16 @@ export function BookifyDashboard() {
                 <CardHeader className="pb-0">
                   <div className="flex items-center justify-between">
                     <div>
-                      <CardTitle className="text-base font-semibold">
+                      <CardTitle className="text-base font-semibold flex items-center gap-1.5">
                         Upcoming Bookings
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Info className="size-3.5 text-muted-foreground/50 hover:text-muted-foreground transition-colors cursor-help" />
+                          </TooltipTrigger>
+                          <TooltipContent side="right">
+                            <p>Click a booking to see details</p>
+                          </TooltipContent>
+                        </Tooltip>
                       </CardTitle>
                       <CardDescription className="text-xs mt-1">
                         Your next scheduled meetings
@@ -1140,8 +1623,16 @@ export function BookifyDashboard() {
                 <CardHeader className="pb-0">
                   <div className="flex items-center justify-between">
                     <div>
-                      <CardTitle className="text-base font-semibold">
+                      <CardTitle className="text-base font-semibold flex items-center gap-1.5">
                         Your Event Types
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Info className="size-3.5 text-muted-foreground/50 hover:text-muted-foreground transition-colors cursor-help" />
+                          </TooltipTrigger>
+                          <TooltipContent side="right">
+                            <p>Click to manage your booking pages</p>
+                          </TooltipContent>
+                        </Tooltip>
                       </CardTitle>
                       <CardDescription className="text-xs mt-1">
                         Booking pages you offer

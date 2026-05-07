@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { z } from 'zod';
@@ -53,16 +53,18 @@ import {
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
-const PRESET_COLORS = [
-  '#10B981',
-  '#F59E0B',
-  '#8B5CF6',
-  '#EF4444',
-  '#3B82F6',
-  '#EC4899',
-  '#14B8A6',
-  '#F97316',
-];
+const COLOR_THEMES = [
+  { name: 'Ocean', color: '#0EA5E9', location: 'zoom' },
+  { name: 'Forest', color: '#10B981', location: 'in-person' },
+  { name: 'Sunset', color: '#F59E0B', location: 'google-meet' },
+  { name: 'Berry', color: '#8B5CF6', location: 'zoom' },
+  { name: 'Coral', color: '#EF4444', location: 'phone' },
+  { name: 'Lavender', color: '#A855F7', location: 'microsoft-teams' },
+  { name: 'Mint', color: '#14B8A6', location: 'in-person' },
+  { name: 'Peach', color: '#F97316', location: 'google-meet' },
+] as const;
+
+const PRESET_COLORS = COLOR_THEMES.map((t) => t.color);
 
 const DURATION_OPTIONS = [15, 30, 45, 60, 90, 120];
 
@@ -164,29 +166,86 @@ function titleToSlug(title: string): string {
 function ColorPicker({
   value,
   onChange,
+  onThemeSelect,
 }: {
   value: string;
   onChange: (color: string) => void;
+  onThemeSelect?: (theme: typeof COLOR_THEMES[number]) => void;
 }) {
+  const [customColor, setCustomColor] = useState(value);
+  const [showCustom, setShowCustom] = useState(false);
+
   return (
-    <div className="flex flex-wrap gap-2">
-      {PRESET_COLORS.map((color) => (
+    <div className="space-y-3">
+      {/* Preset color themes */}
+      <div className="flex flex-wrap gap-3">
+        {COLOR_THEMES.map((theme) => (
+          <button
+            key={theme.color}
+            type="button"
+            onClick={() => {
+              onChange(theme.color);
+              onThemeSelect?.(theme);
+            }}
+            title={theme.name}
+            className="group relative flex flex-col items-center gap-1.5"
+          >
+            <div
+              className="relative size-9 rounded-full border-2 transition-all hover:scale-110 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 shadow-sm"
+              style={{
+                backgroundColor: theme.color,
+                borderColor: value === theme.color ? theme.color : 'transparent',
+              }}
+            >
+              {value === theme.color && (
+                <Check className="absolute inset-0 m-auto h-4 w-4 text-white drop-shadow-sm" />
+              )}
+            </div>
+            <span className="text-[10px] font-medium text-muted-foreground group-hover:text-foreground transition-colors">
+              {theme.name}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {/* Custom color option */}
+      <div className="flex items-center gap-2">
         <button
-          key={color}
           type="button"
-          onClick={() => onChange(color)}
-          className="relative h-9 w-9 rounded-full border-2 transition-all hover:scale-110 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-          style={{
-            backgroundColor: color,
-            borderColor: value === color ? color : 'transparent',
-          }}
+          onClick={() => setShowCustom(!showCustom)}
+          className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
         >
-          {value === color && (
-            <Check className="absolute inset-0 m-auto h-4 w-4 text-white drop-shadow-sm" />
-          )}
-          <span className="sr-only">Color {color}</span>
+          <div className="size-4 rounded-full border border-dashed border-muted-foreground/50 flex items-center justify-center">
+            <Plus className="size-2.5" />
+          </div>
+          Custom color
         </button>
-      ))}
+      </div>
+
+      <AnimatePresence>
+        {showCustom && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden"
+          >
+            <div className="flex items-center gap-3">
+              <input
+                type="color"
+                value={customColor}
+                onChange={(e) => {
+                  setCustomColor(e.target.value);
+                  onChange(e.target.value);
+                }}
+                className="size-9 rounded-md cursor-pointer border-0 p-0"
+              />
+              <span className="text-xs text-muted-foreground font-mono">{customColor}</span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -705,6 +764,14 @@ export function EventTypeEditor() {
                 <ColorPicker
                   value={field.value}
                   onChange={field.onChange}
+                  onThemeSelect={(theme) => {
+                    // Set the location default matching the theme
+                    setValue('location', theme.location, { shouldValidate: true });
+                    // Clear location URL when switching to in-person
+                    if (theme.location === 'in-person') {
+                      setValue('locationUrl', '', { shouldValidate: true });
+                    }
+                  }}
                 />
               )}
             />
@@ -1039,7 +1106,7 @@ export function EventTypeEditor() {
           <Button
             type="submit"
             disabled={isSaving}
-            className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white min-w-[120px] shadow-lg shadow-emerald-200/40 dark:shadow-emerald-900/30 hover:shadow-xl hover:scale-[1.01] active:scale-[0.99] transition-all duration-200"
+            className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white min-w-[120px] shadow-lg shadow-emerald-200/40 dark:shadow-emerald-900/30 hover:shadow-xl hover:scale-[1.01] active:scale-95 btn-flash transition-all duration-200"
           >
             {isSaving ? (
               <>

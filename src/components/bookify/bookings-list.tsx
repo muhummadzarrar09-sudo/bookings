@@ -19,6 +19,8 @@ import {
   Trash2,
   CheckSquare,
   Square,
+  Home,
+  ChevronRight,
 } from 'lucide-react';
 import { format, parseISO, isAfter, isBefore, isSameDay, startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, isToday, isSameMonth } from 'date-fns';
 import { Button } from '@/components/ui/button';
@@ -40,6 +42,7 @@ import { useAppStore } from '@/lib/store';
 import { getBookings, getEventTypes, cancelBooking } from '@/lib/api';
 import type { Booking, EventType } from '@/lib/types';
 import { toast } from 'sonner';
+import { useQuery } from '@tanstack/react-query';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -79,31 +82,21 @@ function statusConfig(status: string) {
   }
 }
 
-// ── CSV Export ───────────────────────────────────────────────────────────────
+// ── CSV Export (server-side) ──────────────────────────────────────────────────
 
-function exportToCSV(bookings: Booking[]) {
-  const headers = ['Name', 'Email', 'Event Type', 'Date', 'Start Time', 'End Time', 'Status', 'Notes'];
-  const rows = bookings.map((b) => [
-    b.inviteeName,
-    b.inviteeEmail,
-    (b.eventType as EventType | undefined)?.title || 'Event',
-    format(parseISO(b.startTime), 'yyyy-MM-dd'),
-    format(parseISO(b.startTime), 'h:mm a'),
-    format(parseISO(b.endTime), 'h:mm a'),
-    b.status,
-    (b.notes || '').replace(/,/g, ';'),
-  ]);
-
-  const csvContent = [
-    headers.join(','),
-    ...rows.map((row) => row.map((cell) => `"${cell}"`).join(',')),
-  ].join('\n');
-
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+async function exportToCSVFromServer(userId: string): Promise<void> {
+  const res = await fetch(`/api/bookings/export?userId=${encodeURIComponent(userId)}`);
+  if (!res.ok) {
+    throw new Error('Failed to export bookings');
+  }
+  const blob = await res.blob();
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `bookify-bookings-${format(new Date(), 'yyyy-MM-dd')}.csv`;
+  // Extract filename from Content-Disposition header, or use default
+  const disposition = res.headers.get('Content-Disposition');
+  const filenameMatch = disposition?.match(/filename="?(.+?)"?$/);
+  link.download = filenameMatch?.[1] || `bookify-bookings-${format(new Date(), 'yyyy-MM-dd')}.csv`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -139,9 +132,17 @@ function BookingCard({
       exit={{ opacity: 0, y: -8 }}
       transition={{ duration: 0.2 }}
     >
-      <Card className={`hover:shadow-lg transition-all duration-300 cursor-pointer group border-l-[3px] hover:-translate-y-0.5 dark:hover:shadow-emerald-500/5 card-glow ${selected ? 'ring-2 ring-emerald-400 ring-offset-2 ring-offset-background' : ''}`} onClick={onViewDetails} style={{ borderLeftColor: eventColor }}>
+      <Card className={`hover:shadow-lg transition-all duration-300 cursor-pointer group border-l-[3px] hover:-translate-y-0.5 dark:hover:shadow-emerald-500/5 card-glow shadow-expand relative ${selected ? 'ring-2 ring-emerald-400 ring-offset-2 ring-offset-background' : ''}`} onClick={onViewDetails} style={{ borderLeftColor: eventColor }}>
         <CardContent className="p-4">
           <div className="flex items-start gap-4">
+            {/* Color-coded timeline dot */}
+            <div className="flex flex-col items-center gap-1 pt-1">
+              <div className="size-3 rounded-full ring-2 ring-background shadow-sm" style={{ backgroundColor: eventColor }} />
+              {isUpcoming && (
+                <div className="w-px h-6 bg-gradient-to-b from-border to-transparent" />
+              )}
+            </div>
+
             {/* Checkbox */}
             {showCheckbox && onToggleSelect && (
               <button
@@ -334,11 +335,24 @@ function CalendarView({
 // ── Empty State ─────────────────────────────────────────────────────────────
 
 function EmptyState({ tab }: { tab: string }) {
-  const messages: Record<string, { title: string; description: string; icon: React.ElementType }> = {
+  const { navigateToBookingPage } = useAppStore();
+  const { userId } = useAppStore();
+  const { data: eventTypes } = useQuery({
+    queryKey: ['eventTypes', userId],
+    queryFn: () => getEventTypes(userId!),
+    enabled: !!userId,
+  });
+
+  const messages: Record<string, { title: string; description: string; icon: React.ElementType; ctaLabel?: string; ctaAction?: () => void }> = {
     upcoming: {
       title: 'No upcoming bookings',
       description: 'When someone books a meeting, it will appear here. Share your booking link to get started!',
       icon: Calendar,
+      ctaLabel: 'Share Booking Link',
+      ctaAction: () => {
+        const firstActive = eventTypes?.find((et) => et.active);
+        if (firstActive) navigateToBookingPage(firstActive.slug);
+      },
     },
     past: {
       title: 'No past bookings',
@@ -356,20 +370,29 @@ function EmptyState({ tab }: { tab: string }) {
   const Icon = msg.icon;
 
   return (
-    <div className="relative flex flex-col items-center justify-center py-20 text-center overflow-hidden rounded-2xl">
+    <div className="relative flex flex-col items-center justify-center py-16 sm:py-20 text-center overflow-hidden rounded-2xl">
       {/* Gradient background */}
       <div className="absolute inset-0 bg-gradient-to-br from-emerald-50/60 via-teal-50/40 to-violet-50/30 dark:from-emerald-950/30 dark:via-teal-950/20 dark:to-violet-950/10" />
       <div className="absolute inset-0 noise-overlay" />
       {/* Decorative orbs */}
       <div className="absolute top-6 left-1/3 size-8 rounded-full bg-emerald-200/40 dark:bg-emerald-800/20 blur-sm animate-float" />
       <div className="absolute bottom-8 right-1/3 size-6 rounded-full bg-teal-200/40 dark:bg-teal-800/20 blur-sm animate-float" style={{ animationDelay: '1s' }} />
+      <div className="absolute top-1/2 right-6 size-4 rounded-full bg-violet-200/30 dark:bg-violet-800/15 blur-sm animate-float" style={{ animationDelay: '2s' }} />
 
       <div className="relative z-10">
         <div className="mx-auto mb-5 flex size-20 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-900/50 dark:to-teal-900/40 shadow-lg shadow-emerald-200/30 dark:shadow-emerald-900/30 animate-float">
           <Icon className="size-10 text-emerald-600 dark:text-emerald-400" />
         </div>
-        <h3 className="text-base font-semibold text-foreground">{msg.title}</h3>
-        <p className="mt-2 max-w-xs text-sm text-muted-foreground leading-relaxed">{msg.description}</p>
+        <h3 className="text-lg font-semibold text-foreground">{msg.title}</h3>
+        <p className="mt-2 max-w-xs mx-auto text-sm text-muted-foreground leading-relaxed">{msg.description}</p>
+        {msg.ctaLabel && msg.ctaAction && (
+          <Button
+            onClick={msg.ctaAction}
+            className="mt-6 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white shadow-lg shadow-emerald-200/40 dark:shadow-emerald-900/30 hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
+          >
+            {msg.ctaLabel}
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -382,19 +405,19 @@ function BookingCardSkeleton() {
     <Card>
       <CardContent className="p-4">
         <div className="flex items-start gap-4">
-          <Skeleton className="size-10 rounded-full" />
+          <div className="size-10 rounded-full skeleton-shimmer" />
           <div className="flex-1 space-y-2">
             <div className="flex items-center justify-between">
               <div className="space-y-1.5">
-                <Skeleton className="h-4 w-32" />
-                <Skeleton className="h-3 w-40" />
+                <div className="h-4 w-32 rounded skeleton-shimmer" />
+                <div className="h-3 w-40 rounded skeleton-shimmer" />
               </div>
-              <Skeleton className="h-5 w-20 rounded-full" />
+              <div className="h-5 w-20 rounded-full skeleton-shimmer" />
             </div>
             <div className="flex items-center gap-3">
-              <Skeleton className="h-3 w-16" />
-              <Skeleton className="h-3 w-20" />
-              <Skeleton className="h-3 w-14" />
+              <div className="h-3 w-16 rounded skeleton-shimmer" />
+              <div className="h-3 w-20 rounded skeleton-shimmer" />
+              <div className="h-3 w-14 rounded skeleton-shimmer" />
             </div>
           </div>
         </div>
@@ -417,6 +440,7 @@ export default function BookingsList() {
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkMode, setBulkMode] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const PAGE_SIZE = 10;
 
   useEffect(() => {
@@ -544,6 +568,20 @@ export default function BookingsList() {
 
   return (
     <div className="space-y-6">
+      {/* ── Breadcrumb ──────────────────────────────────────────────────── */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.3 }}
+        className="flex items-center gap-1.5 text-sm text-muted-foreground"
+      >
+        <Home className="size-3.5" />
+        <ChevronRight className="size-3" />
+        <span className="breadcrumb-item">Dashboard</span>
+        <ChevronRight className="size-3" />
+        <span className="breadcrumb-active">Bookings</span>
+      </motion.div>
+
       {/* ── Header ─────────────────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -660,15 +698,31 @@ export default function BookingsList() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => {
-              exportToCSV(filteredBookings);
-              toast.success('Bookings exported to CSV');
+            onClick={async () => {
+              if (!userId) return;
+              setExporting(true);
+              try {
+                await exportToCSVFromServer(userId);
+                toast.success('Bookings exported to CSV');
+              } catch {
+                toast.error('Failed to export bookings');
+              } finally {
+                setExporting(false);
+              }
             }}
-            className="h-7 text-xs gap-1.5 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:border-emerald-200 dark:hover:border-emerald-800/50 hover:text-emerald-700 dark:hover:text-emerald-400"
-            disabled={filteredBookings.length === 0}
+            className="h-7 text-xs gap-1.5 bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/30 dark:to-teal-950/20 border-emerald-200 dark:border-emerald-800/50 hover:bg-emerald-100 dark:hover:bg-emerald-950/50 hover:border-emerald-300 dark:hover:border-emerald-700 hover:text-emerald-700 dark:hover:text-emerald-400 shadow-sm"
+            disabled={exporting || filteredBookings.length === 0}
           >
-            <Download className="size-3.5" />
-            Export CSV
+            {exporting ? (
+              <motion.div
+                className="size-3.5 rounded-full border-2 border-emerald-300 dark:border-emerald-700 border-t-emerald-600 dark:border-t-emerald-400"
+                animate={{ rotate: 360 }}
+                transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }}
+              />
+            ) : (
+              <Download className="size-3.5" />
+            )}
+            {exporting ? 'Exporting...' : 'Export CSV'}
           </Button>
         </div>
       </div>

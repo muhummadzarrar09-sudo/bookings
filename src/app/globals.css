@@ -466,3 +466,343 @@ a:focus-visible,
   color: #fcd34d;
   border-color: rgba(245, 158, 11, 0.25);
 }
+
+/* ── Dot Grid Background Pattern ───────────────────────────────────────────── */
+.dot-grid {
+  background-image: radial-gradient(circle, rgba(16, 185, 129, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.dark .dot-grid {
+  background-image: radial-gradient(circle, rgba(16, 185, 129, 0.12) 1px, transparent 1px);
+}
+
+/* ── Breadcrumb Styles ──────────────────────────────────────────────────────── */
+.breadcrumb-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  color: oklch(0.556 0 0);
+  transition: color 0.15s ease;
+}
+.breadcrumb-item:hover {
+  color: #10B981;
+}
+.breadcrumb-separator {
+  color: oklch(0.7 0 0);
+  margin: 0 0.125rem;
+}
+.breadcrumb-active {
+  color: #10B981;
+  font-weight: 500;
+}
+
+/* ── Page Transition Smooth Scroll ──────────────────────────────────────────── */
+.page-enter {
+  animation: pageSlideIn 0.25s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes pageSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ── Greeting Banner Gradient ──────────────────────────────────────────────── */
+.greeting-gradient {
+  background: linear-gradient(135deg, #ECFDF5 0%, #D1FAE5 25%, #CCFBF1 50%, #F0FDFA 75%, #ECFDF5 100%);
+  background-size: 300% 300%;
+  animation: greetingShift 8s ease infinite;
+}
+.dark .greeting-gradient {
+  background: linear-gradient(135deg, rgba(6, 78, 59, 0.3) 0%, rgba(4, 120, 87, 0.2) 25%, rgba(6, 95, 70, 0.15) 50%, rgba(6, 78, 59, 0.25) 75%, rgba(6, 78, 59, 0.3) 100%);
+  background-size: 300% 300%;
+}
+
+@keyframes greetingShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* ── Faded Icon Watermark ───────────────────────────────────────────────────── */
+.icon-watermark {
+  position: absolute;
+  right: -4px;
+  bottom: -8px;
+  font-size: 4.5rem;
+  line-height: 1;
+  opacity: 0.04;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.group:hover .icon-watermark {
+  opacity: 0.08;
+}
+
+/* ── Step Progress Bar ──────────────────────────────────────────────────────── */
+.step-connector {
+  height: 2px;
+  flex: 1;
+  background: oklch(0.922 0 0);
+  transition: background 0.4s ease;
+  border-radius: 1px;
+}
+.step-connector.completed {
+  background: linear-gradient(90deg, #10B981, #14B8A6);
+}
+.dark .step-connector {
+  background: oklch(0.3 0 0);
+}
+.dark .step-connector.completed {
+  background: linear-gradient(90deg, #10B981, #14B8A6);
+}
+
+/* ── Quick Create FAB ───────────────────────────────────────────────────────── */
+.quick-create-fab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #10B981, #14B8A6);
+  color: white;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.4);
+  transition: all 0.2s ease;
+}
+.quick-create-fab:hover {
+  transform: scale(1.1);
+  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.5);
+}
+.quick-create-fab:active {
+  transform: scale(0.95);
+}
+
+/* ── Sidebar Nav Section Separator ──────────────────────────────────────────── */
+.nav-section-label {
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: oklch(0.45 0 0);
+  padding: 0.5rem 0.75rem 0.25rem;
+  margin-top: 0.25rem;
+}
+.dark .nav-section-label {
+  color: oklch(0.4 0 0);
+}
+
+/* ── Sidebar Nav Ripple Effect ─────────────────────────────────────────────── */
+.nav-ripple {
+  position: relative;
+  overflow: hidden;
+}
+.nav-ripple::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(16, 185, 129, 0.25);
+  width: 100px;
+  height: 100px;
+  margin-top: -50px;
+  margin-left: -50px;
+  top: 50%;
+  left: 50%;
+  transform: scale(0);
+  opacity: 1;
+  pointer-events: none;
+}
+.nav-ripple:active::after {
+  animation: ripple-expand 0.6s ease-out forwards;
+}
+
+@keyframes ripple-expand {
+  0% { transform: scale(0); opacity: 0.5; }
+  100% { transform: scale(4); opacity: 0; }
+}
+
+/* ── Button Click Flash ─────────────────────────────────────────────────────── */
+.btn-flash {
+  position: relative;
+  overflow: hidden;
+}
+.btn-flash::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(16, 185, 129, 0.2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+.btn-flash:active::after {
+  animation: btn-emerald-flash 0.4s ease-out forwards;
+}
+
+@keyframes btn-emerald-flash {
+  0% { opacity: 0.6; }
+  100% { opacity: 0; }
+}
+
+/* ── Gradient Border Glow Animation (left-to-right sweep) ──────────────────── */
+.gradient-border-glow {
+  position: relative;
+}
+.gradient-border-glow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(90deg, transparent 0%, #10B981 30%, #14B8A6 50%, #8B5CF6 80%, transparent 100%);
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.gradient-border-glow:hover::before {
+  opacity: 1;
+  animation: border-glow-sweep 1.5s ease-in-out infinite;
+}
+
+.dark .gradient-border-glow::before {
+  background: linear-gradient(90deg, transparent 0%, #10B981 30%, #14B8A6 50%, #7C3AED 80%, transparent 100%);
+  background-size: 300% 100%;
+}
+
+@keyframes border-glow-sweep {
+  0% { background-position: 100% 0; }
+  100% { background-position: 0% 0; }
+}
+
+/* ── Color Bar Pulse ────────────────────────────────────────────────────────── */
+.color-bar-pulse {
+  transition: all 0.3s ease;
+}
+.color-bar-pulse:hover,
+.group:hover .color-bar-pulse {
+  animation: color-bar-pulse-anim 1.2s ease-in-out infinite;
+}
+
+@keyframes color-bar-pulse-anim {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+/* ── Shadow Expansion on Hover ──────────────────────────────────────────────── */
+.shadow-expand {
+  transition: box-shadow 0.3s ease, transform 0.3s ease;
+}
+.shadow-expand:hover {
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+.dark .shadow-expand:hover {
+  box-shadow: 0 8px 30px rgba(16, 185, 129, 0.08), 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+/* ── Avatar Hover Rotation ──────────────────────────────────────────────────── */
+.avatar-hover-rotate {
+  transition: transform 0.3s ease;
+}
+.avatar-hover-rotate:hover,
+.group:hover .avatar-hover-rotate {
+  transform: rotate(-8deg) scale(1.05);
+}
+
+/* ── Toggle Switch Ripple ───────────────────────────────────────────────────── */
+.toggle-ripple {
+  position: relative;
+  overflow: hidden;
+}
+.toggle-ripple::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(16, 185, 129, 0.2);
+  width: 40px;
+  height: 40px;
+  top: 50%;
+  left: 50%;
+  margin-top: -20px;
+  margin-left: -20px;
+  transform: scale(0);
+  pointer-events: none;
+}
+.toggle-ripple.switch-activated::after {
+  animation: toggle-ripple-expand 0.5s ease-out forwards;
+}
+
+@keyframes toggle-ripple-expand {
+  0% { transform: scale(0); opacity: 0.5; }
+  100% { transform: scale(3); opacity: 0; }
+}
+
+/* ── Toast Notification Styling ─────────────────────────────────────────────── */
+[data-sonner-toast][data-type="success"] {
+  border-left: 3px solid #10B981 !important;
+}
+[data-sonner-toast][data-type="error"] {
+  border-left: 3px solid #F43F5E !important;
+}
+[data-sonner-toast][data-type="success"],
+[data-sonner-toast][data-type="error"] {
+  animation: toast-slide-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes toast-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(100%) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+/* ── User Section Hover Expansion ───────────────────────────────────────────── */
+.user-section-expand {
+  position: relative;
+}
+.user-section-expand .user-expanded-info {
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease, opacity 0.2s ease;
+}
+.user-section-expand:hover .user-expanded-info {
+  max-height: 80px;
+  opacity: 1;
+}
+
+/* ── Prefers Reduced Motion ─────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .animate-float,
+  .animate-shimmer,
+  .animate-glow-pulse,
+  .animate-gradient-shift,
+  .animate-pulse-ring,
+  .animate-confetti-particle,
+  .animate-success-flash,
+  .animate-bounce-in {
+    animation: none !important;
+  }
+}

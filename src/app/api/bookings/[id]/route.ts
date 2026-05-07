@@ -71,7 +71,7 @@ export async function PATCH(
   try {
     const { id } = await params
     const body = await request.json()
-    const { status, startTime, endTime, timezone } = body
+    const { status, startTime, endTime, timezone, cancellationReason } = body
 
     // Support both status-only updates and rescheduling
     const isReschedule = startTime && endTime
@@ -104,6 +104,12 @@ export async function PATCH(
     // Build update data
     const updateData: Record<string, unknown> = {}
     if (status) updateData.status = status
+
+    // Handle cancellation reason — prepend to existing notes
+    if (status === 'cancelled' && cancellationReason && typeof cancellationReason === 'string' && cancellationReason.trim()) {
+      const existingNotes = (existing.notes as string | null) || ''
+      updateData.notes = `CANCELLATION REASON: ${cancellationReason.trim()}${existingNotes ? '\n' + existingNotes : ''}`
+    }
 
     if (isReschedule) {
       updateData.startTime = new Date(startTime)

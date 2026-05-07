@@ -1150,3 +1150,428 @@ Bookify is a Calendly clone built with Next.js 16, TypeScript, Tailwind CSS, sha
 5. Add booking page timezone-aware slot display
 6. Add custom email templates with AI generation
 7. Add drag-and-drop event type reordering
+
+---
+
+## Phase 9: Visual Polish & Styling Improvements (Task 12)
+
+### 1. Availability Editor (`src/components/bookify/availability-editor.tsx`)
+
+**Added:**
+- **Weekly Overview Stat Bar** — Premium card at the top with 3 stat columns: Total hours/week, Avg hours/day, Active days. Includes a mini bar visualization showing relative hours per day with emerald/teal gradient bars.
+- **Timezone indicator next to save button** — Globe icon + timezone string positioned as `ml-auto` in the action bar
+- **Prominent "Add hours" button** — Now uses `border-dashed border-2` with emerald gradient hover effect (`hover:bg-gradient-to-r hover:from-emerald-500 hover:to-teal-500`) that fills the button with color on hover
+- **Time markers / Day Timeline guide** — Dashed-border card above the weekly schedule showing key time markers (6 AM, 9 AM, 12 PM, 5 PM, 9 PM) with Sunrise/Sun/Sunset/Moon icons
+- **"Copy Monday to All" quick action button** — Copies Monday's time slots to all other active days with a toast confirmation
+- **Moved timezone badge** to a shared row with the Copy Monday button and a vertical separator
+
+### 2. Booking Detail (`src/components/bookify/booking-detail.tsx`)
+
+**Added:**
+- **Visual location card** — Enhanced location display: physical addresses get an amber-themed card with Navigation icon and map pin accent; virtual links get emerald-themed card with Video icon. Includes "Open in maps" link for physical locations.
+- **Booking QR Code card** — New section with a deterministic QR-like visual pattern generated from the booking ID (11x11 grid with corner finder patterns), plus booking ID and status badges.
+- **Color-coded status timeline** — Timeline dots now use semantic colors: emerald (confirmed), amber (pending), red (cancelled), teal (rescheduled). Includes a color legend at the top of the timeline section. Larger dots (size-3) with white ring and spring entrance animation.
+- **Animated status transition indicator** — When a booking's status changes (e.g., cancel, confirm), shows an animated banner indicating the previous → new status transition with a RefreshCw icon.
+- **Animated status badge** — `AnimatePresence` with spring animation when the status badge changes (scale 0.8→1).
+- **Gradient avatar** — Invitee avatar fallback uses emerald-to-teal gradient instead of muted gray.
+- **Card glow shadow** — Main card has a dynamic glow shadow matching the current status color.
+
+### 3. Integrations Panel (`src/components/bookify/integrations-panel.tsx`)
+
+**Added:**
+- **Category icons next to section headers** — Each section (Calendar, Video, Notification, Automation) now has a colored icon in a rounded container (Calendar=red, Video=sky, Bell=amber, Zap=orange) placed next to the section title with the description offset.
+- **"Recently Connected" section** — New section at top with Sparkles icon, showing the last 3 connected integrations as featured cards with emerald gradient accent bar, ping animation on green status dot, and "Connected X ago" timestamp.
+- **Connection status dot on each integration card icon** — Each integration card icon now has a small colored dot overlay: green (connected/always-on) or gray (disconnected), with a white border ring.
+- **Pulse animation on Connect switch** — When an integration is disconnected, the Switch toggle has a subtle `animate-ping` background in emerald to draw attention.
+- **`connectedAt` timestamps** — Each integration now tracks when it was connected, displayed in Recently Connected cards.
+- **Status dot in badges** — Connected badge shows a small green dot, "Always on" badge has a ping animation dot, "Not connected" shows a gray dot inline.
+
+### 4. Schedule Overrides (`src/components/bookify/schedule-overrides.tsx`)
+
+**Added:**
+- **Color-coded override types** — New semantic categorization system:
+  - **Vacation** (amber) — Umbrella icon, amber gradient top bar, amber badge
+  - **Sick** (red) — HeartPulse icon, red gradient top bar, red badge
+  - **Custom Hours** (teal) — CalendarClock icon, teal gradient top bar, teal badge
+  - **Block** (rose) — ShieldOff icon, rose gradient top bar, rose badge
+  - Category is auto-detected from the reason text (e.g., "vacation", "sick", "medical")
+- **Quick Block section** — New prominent card below the header with preset buttons:
+  - "Block Today" (Zap icon, dashed rose border)
+  - "Block This Week" (ShieldOff icon)
+  - "Block Next Monday" (CalendarDays icon, dashed amber border)
+  - "Vacation Day" (Umbrella icon, amber themed)
+  - "Sick Day" (HeartPulse icon, red themed)
+- **Header quick actions** — Block Today, Block This Week, Block Next Monday also appear in the header row for quick access.
+- **Enhanced mini calendar** — Calendar now color-codes dates by category (amber=vacation, red=sick, teal=custom, rose=block) instead of just block/override. Updated legend with all 5 categories.
+- **Enhanced Quick Stats** — Now shows Vacation, Sick, Custom Hours, and Blocked counts separately with category-specific icons and badge colors.
+- **Date picker conflict indicator** — When adding a new override, if the date already has an override, the date input gets an amber border/ring and a warning message appears.
+- **New imports**: Zap, Umbrella, HeartPulse, CalendarClock icons
+- **New helper functions**: `getOverrideCategory()`, `CATEGORY_STYLES` configuration object
+
+### 5. Email Templates (`src/components/bookify/email-templates.tsx`)
+
+**Added:**
+- **Live Preview panel** — Always-visible (with toggle) right-side panel showing a realistic email client mockup with:
+  - Traffic light dots (red/amber/green) for macOS-style window chrome
+  - To/Subject fields with sample data rendered
+  - Body rendered with `renderTemplate()` using sample data
+  - "Sent from Bookify" footer
+  - Layout changed from 3-column (editor + sidebar) to 2-column (editor + live preview)
+- **Template variable highlighting** — New `highlightVariables()` function renders `{{variable_name}}` patterns in emerald with a subtle background highlight in both the subject line preview and the editor.
+- **Template categories with icons** — Each tab now has a category-specific icon:
+  - Confirmation: CheckCircle2 (emerald)
+  - Reminder: Clock (amber)
+  - Cancellation: XCircle (rose)
+  - Reschedule: RefreshCw (teal)
+  - Follow-up: ArrowRight (violet) — **NEW template added!**
+- **"Send Test Email" button** — Added in both the header and a dedicated card below the preview. Shows a loading spinner, then displays a success toast notification after 1.2s simulated delay.
+- **"Follow-up" email template** — New template type added with a thank-you-for-meeting email body.
+- **Test email card** — Dashed emerald border card below the preview with Send icon and "Send Test" button.
+
+### Lint & Build Status
+- ✅ Lint passes (0 errors, 1 pre-existing warning from react-hook-form)
+- ✅ Dev server running without errors
+- ✅ All changes maintain dark mode support
+- ✅ No existing functionality broken
+
+---
+
+## Phase 9: Booking Export CSV + Enhanced Notes System
+
+### Task 3-a: Booking Export to CSV API + UI Button + Booking Notes/Comments Feature
+
+#### Part A: Booking Export to CSV
+
+**1. Created CSV Export API** (`src/app/api/bookings/export/route.ts`):
+- GET endpoint accepting `userId` query parameter
+- Fetches all bookings for the user with `eventType` relation included
+- Generates CSV with columns: Invitee Name, Invitee Email, Event Type, Duration (min), Start Time, End Time, Status, Timezone, Notes, Created At
+- Dates formatted in human-readable format (e.g., "May 9, 2026, 2:00 PM")
+- Returns CSV with proper `Content-Disposition` header for browser download
+- Proper CSV escaping for cells containing commas, quotes, or newlines
+- Filename includes current date: `bookify-bookings-YYYY-MM-DD.csv`
+- Validated via curl: returns 200 with correct CSV content and headers
+
+**2. Updated Bookings List Export Button** (`src/components/bookify/bookings-list.tsx`):
+- Replaced client-side `exportToCSV` function with server-side `exportToCSVFromServer` function
+- Export button now calls `/api/bookings/export?userId=xxx` API endpoint
+- Added `exporting` loading state with animated spinner
+- Button shows "Exporting..." with rotating border spinner during API call
+- Error handling with toast notification on failure
+- Spinner uses emerald color scheme matching app theme
+- Disabled state during export prevents double-clicks
+
+#### Part B: Enhanced Booking Notes System
+
+**3. Created Notes API** (`src/app/api/bookings/[id]/notes/route.ts`):
+- POST endpoint: Add a note to booking
+  - Accepts `{ text: string }` in request body
+  - Validates note text is non-empty
+  - Appends new note to JSON array in `notes` field on Booking model
+  - Each note has: `id` (unique), `text`, `createdAt` (ISO timestamp)
+  - Returns full updated booking with all relations
+- DELETE endpoint: Remove a note by ID
+  - Accepts `noteId` query parameter
+  - Filters note from JSON array by ID
+  - Returns 404 if note not found
+  - Returns full updated booking with all relations
+- `parseNotes` helper: Handles both JSON array format and legacy plain text notes
+- `serializeNotes` helper: Converts note array back to JSON string for storage
+
+**4. Added API Helper Functions** (`src/lib/api.ts`):
+- `addBookingNote(bookingId: string, text: string)` — POST to `/bookings/[id]/notes`
+- `deleteBookingNote(bookingId: string, noteId: string)` — DELETE to `/bookings/[id]/notes?noteId=xxx`
+
+**5. Enhanced Booking Detail Notes System** (`src/components/bookify/booking-detail.tsx`):
+- Added `NoteItem` interface with `id`, `text`, `createdAt` fields
+- Added `parseNotes` helper: Parses JSON array from notes field, handles legacy plain text format
+- Added `timeAgo` helper: Relative time formatting ("Just now", "5 minutes ago", "2 hours ago", "3 days ago", or date)
+- Added imports: `Plus`, `Trash2`, `MessageSquare` icons; `addBookingNote`, `deleteBookingNote` from API
+- Replaced old "Host Notes" single-textarea section with full enhanced notes system:
+
+**Notes Section Features:**
+- **Header**: MessageSquare icon with emerald color, "Notes" title, note count badge (emerald variant)
+- **Add Note Button**: "Add Note" with Plus icon, emerald outline styling, hidden when form is open
+- **Add Note Form** (AnimatePresence animated):
+  - Emerald-bordered container with subtle emerald background
+  - Textarea with auto-focus, emerald focus ring, proper placeholder
+  - Character count / "Press Ctrl+Enter to submit" hint
+  - Cancel and "Add Note" (emerald gradient) buttons
+  - Loading spinner during API call
+  - Smooth slide-down animation on open, slide-up on close
+- **Notes Timeline**:
+  - Notes displayed newest-first in timeline format
+  - Each note: emerald dot + connecting line (emerald color), text content, relative timestamp
+  - Delete button: ghost icon, appears on hover, red on hover, loading spinner during delete
+  - Scrollable area with max-height (max-h-96)
+  - Staggered framer-motion entrance animation
+- **Empty State**: Centered StickyNote icon in emerald circle, "No notes yet" message, CTA text
+- **Emerald accent bar** at top of card (gradient from emerald to teal)
+- Full dark mode support on all new elements
+- Removed old plain "Notes" display from main card (notes now in dedicated section)
+- State management: `notes`, `newNoteText`, `addingNote`, `deletingNoteId`, `showAddNote`
+
+### Files Created
+- `src/app/api/bookings/export/route.ts` — NEW: CSV export API endpoint
+- `src/app/api/bookings/[id]/notes/route.ts` — NEW: Notes API (POST + DELETE)
+
+### Files Modified
+- `src/components/bookify/bookings-list.tsx` — Server-side CSV export with loading state
+- `src/components/bookify/booking-detail.tsx` — Enhanced notes timeline system
+- `src/lib/api.ts` — Added `addBookingNote` and `deleteBookingNote` helpers
+
+### Lint & Build Status
+- ✅ Lint passes (0 errors, 1 pre-existing warning)
+- ✅ CSV Export API tested via curl (200 OK, correct CSV output with headers)
+- ✅ All new UI elements have dark mode variants
+
+---
+
+## Task 5-a: Drag-and-Drop Reorder for Event Types
+
+### Feature: Drag-reorder Event Types
+
+Users can now reorder event types by dragging them via the GripVertical handle, matching Calendly's drag-reorder feature.
+
+### Files Modified
+
+1. **`src/lib/api.ts`** — Added `reorderEventTypes` function:
+   - Sends PATCH to `/api/event-types` with `{ action: 'reorder', orders: Record<string, number> }`
+   - Returns updated `EventType[]`
+
+2. **`src/app/api/event-types/route.ts`** — Added PATCH handler:
+   - Accepts `{ action: 'reorder', orders: { [id]: position } }` body
+   - Updates `position` field for each event type in a Prisma `$transaction`
+   - Returns all event types for the user ordered by new positions
+   - Validates `orders` object is provided and non-empty
+
+3. **`src/components/bookify/event-types-list.tsx`** — Full drag-and-drop implementation:
+   - **Drag state**: `dragIndex`, `dragOverIndex`, `dragOverPosition` ('top'/'bottom'), `localOrder`
+   - **Drag handle**: GripVertical icon with `data-drag-handle` attribute, only allows drag initiation from handle
+   - **Visual feedback during drag**:
+     - Dragged card: `opacity-50`, emerald border highlight, `scale-[0.98]`, shadow glow
+     - Insertion indicator: emerald-to-teal gradient line (`h-0.5`) between cards at top or bottom of target
+   - **Drag-and-drop flow**:
+     1. `onDragStart`: Checks if drag initiated from handle element, sets drag index
+     2. `onDragOver`: Determines top/bottom position based on mouse Y within element
+     3. `onDrop`: Reorders array locally, builds `orders` map, calls `reorderEventTypes` API
+     4. `onDragEnd`: Resets all drag state
+   - **Reorder mutation**: Uses TanStack Query `useMutation`, on success invalidates `['event-types']` cache, shows "Event types reordered" toast
+   - **Error handling**: On failure, resets local order and shows "Failed to reorder event types" toast
+   - **Accessibility**: `aria-label`, `role="button"`, `tabIndex={0}`, keyboard `onKeyDown` handler, `focus-visible:ring-2 focus-visible:ring-emerald-500`
+   - **Dark mode**: All new styles include `dark:` variants (border, shadow, text colors)
+   - **Only active in "Custom order" sort mode**: Drag reorder only works when `sortBy === 'custom'`; other sort modes (duration, name, bookings) use computed sort
+   - `localOrder` state used to immediately show reordered list after drop while API processes
+
+### Lint Status
+- ✅ Lint passes (0 errors, 1 pre-existing warning)
+
+---
+
+## Phase 9: Major Styling Improvements - Heatmap + Empty States + Mobile
+
+### Task 4-a: Dashboard Booking Heatmap + Enhanced Empty States + Mobile Responsiveness
+
+#### Part A: Booking Activity Heatmap
+
+**1. Created `BookingActivityHeatmap` component** (`src/components/bookify/dashboard.tsx`):
+- GitHub contribution-graph style heatmap showing last 12 weeks (3 months)
+- Each cell = 1 day, arranged in 7 rows (Mon–Sat) x 12 columns (weeks)
+- Color intensity: 0 bookings = emerald-100, 1 = emerald-300, 2 = emerald-500, 3+ = emerald-700
+- Dark mode variants for all levels (emerald-900/30 → emerald-400)
+- Month labels on top showing month transitions across the 12-week range
+- Compact day labels (Mon, Wed, Fri) on the left side
+- shadcn/ui Tooltip on hover: "X bookings on [date]" for past dates, date-only for future
+- Legend: Less → More with 4 colored squares
+- Premium card with shadow, rounded corners, Calendar icon in header
+- Horizontal scroll on mobile via `overflow-x-auto` with `min-w-[640px]`
+- Data computed from bookings array using `useMemo` with booking count per date map
+- Future dates shown as muted/empty cells (bg-muted/30)
+- Hover effect: ring-1 ring-emerald-400/50 with ring-offset
+
+**2. Added to dashboard**: Placed after Quick Stats Summary Bar, before Weekly Heatmap
+
+#### Part B: Enhanced Empty States
+
+**3. Dashboard empty state** (`src/components/bookify/dashboard.tsx`):
+- Replaced AnimatedEmptySVG with gradient circle icon container + `animate-float` animation
+- Added floating decorative orbs with staggered animation delays
+- Added gradient background + noise overlay
+
+**4. Bookings List empty state** (`src/components/bookify/bookings-list.tsx`):
+- Added contextual CTA for "Upcoming" tab: "Share Booking Link" button navigates to first active event type
+- Past and Cancelled tabs remain informational (no CTA)
+- Added third decorative orb, upgraded title to `text-lg`
+- Added `useQuery` + `useAppStore` for event type fetching in empty state
+
+**5. Event Types empty state** (`src/components/bookify/event-types-list.tsx`):
+- Added step-by-step guide with 3 numbered steps (Create → Set Availability → Share)
+- Steps displayed in responsive flex (vertical mobile, horizontal sm+)
+- Each step card: gradient number badge, backdrop blur, staggered entrance animation
+- Added visual preview card mockup with dashed border and skeleton-style blocks
+- Uses Clock and MapPin icons in preview for visual fidelity
+
+#### Part C: Mobile Responsiveness
+
+**6. Dashboard** (`src/components/bookify/dashboard.tsx`):
+- Stat cards: `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3`
+- Booking heatmap: horizontal scroll with `overflow-x-auto`
+- Reduced padding: `px-3 py-6` → `sm:px-6 sm:py-8 lg:px-8`
+- Greeting: `p-4 sm:p-6 lg:p-8`, `text-xl sm:text-2xl lg:text-3xl`
+
+**7. Event Types List** (`src/components/bookify/event-types-list.tsx`):
+- Container: `px-3 sm:px-0` mobile padding
+- Header: `text-xl sm:text-2xl`, `text-xs sm:text-sm`, `mb-6 sm:mb-8`
+- Cards: `p-3 sm:p-5` header, `px-3 sm:px-5` content
+- Card title: `text-sm sm:text-base` / `text-base sm:text-lg`
+- View + Edit buttons: hidden on small screens (`hidden sm:flex`), available via DropdownMenu
+- Sort/filter icons: `size-3.5 sm:size-4`
+
+**8. Booking Page** (`src/components/bookify/booking-page.tsx`):
+- Left panel: `px-5 py-6 sm:px-6 sm:py-8`
+- Right panel: `p-4 sm:p-6 lg:p-8`
+- Calendar grid gap: `gap-4 sm:gap-6`
+- Form: `w-full max-w-md`
+- Headings: `text-base sm:text-lg`
+- Event title: `text-xl sm:text-2xl`
+- Select triggers: compact `h-8 text-xs` on mobile
+
+### Build & Lint Status
+- ✅ Lint passes (0 errors, 1 pre-existing warning)
+- ✅ Dev server running (HTTP 200, no compilation errors)
+- ✅ All changes are CSS/Tailwind + component additions — no API or schema modifications
+
+---
+
+## Phase 13: QA, Feature Expansion & Styling Polish
+
+### QA Testing Results
+- Dev server confirmed running (HTTP 200) with all API routes functional
+- Lint passes (0 errors, 1 pre-existing warning from react-hook-form)
+- Cross-origin warning identified and fixed in `next.config.ts` (added `allowedDevOrigins`)
+- All API endpoints tested via dev log: seed, users, event-types, bookings, slots — all returning 200
+
+### Bugs Fixed
+1. **Cross-origin request warning** — Next.js 16 detected cross-origin requests from Caddy gateway (0.0.0.0). Fixed by adding `allowedDevOrigins: ['0.0.0.0', 'localhost', '127.0.0.1', '21.0.9.98']` in `next.config.ts`
+
+### New Features Added
+
+1. **Booking Export to CSV** — Full server-side CSV export:
+   - New API: `GET /api/bookings/export?userId=xxx` — generates CSV with 10 columns
+   - Export button in Bookings List header with loading spinner
+   - Proper Content-Disposition header for browser download
+   - Human-readable date formatting
+
+2. **Enhanced Booking Notes/Comments System** — Full note timeline:
+   - New API: `POST /api/bookings/[id]/notes` — add note, `DELETE` — remove note
+   - Notes displayed as timeline with relative timestamps ("2 hours ago")
+   - Each note shows text, timestamp, delete button (appears on hover)
+   - AnimatePresence transitions for add/delete
+   - Note count badge in header
+   - Full dark mode support
+
+3. **Booking Activity Heatmap** — GitHub-style contribution graph on Dashboard:
+   - Last 12 weeks of booking activity visualization
+   - Color intensity: 0=empty, 1=light emerald, 2=medium, 3+=dark emerald
+   - Hover tooltips showing "X bookings on [date]"
+   - Month labels and day labels
+   - Horizontal scroll on mobile
+   - Legend: Less → More
+
+4. **Booking Conflict Detection** — Prevent double-booking:
+   - New API: `GET /api/bookings/check-conflict?userId&startTime&endTime`
+   - Checks for overlapping confirmed/pending bookings
+   - Warning banner with conflicting booking details (rose-themed)
+   - "Book Anyway" option for override
+   - Auto-reset on slot change
+
+5. **Quick Book Widget** — Instant booking creation on Dashboard:
+   - Mini booking form: select event type, date, time slot, name, email
+   - "Quick Book" submit with loading state
+   - Success toast + notification on creation
+   - Emerald gradient accent styling
+
+6. **Drag-and-Drop Reorder for Event Types**:
+   - HTML5 Drag and Drop API implementation
+   - GripVertical drag handle on each card
+   - Visual feedback: opacity reduction, emerald border highlight, gradient insertion line
+   - PATCH API with transaction-based position updates
+   - Toast notification "Event types reordered" on success
+   - Error handling with state rollback
+   - Keyboard accessible with aria-label and focus ring
+
+7. **Enhanced Empty States**:
+   - Dashboard: gradient icon container + floating animation
+   - Bookings List: contextual CTA buttons ("Share Booking Link" for Upcoming tab)
+   - Event Types List: step-by-step guide (3 numbered steps) with staggered entrance animations
+
+8. **Mobile Responsiveness Improvements**:
+   - Dashboard: stat cards stack vertically, heatmap scrolls horizontally, responsive padding
+   - Event Types List: responsive card padding, hidden View/Edit buttons on small screens
+   - Booking Page: responsive padding, smaller headings, compact select triggers
+
+9. **Timezone Display Enhancements**:
+   - Timezone abbreviation displayed alongside full name (e.g., "EST · America/New_York")
+   - "Change timezone" link with Select dropdown for common timezones
+   - Visual timezone indicator with Globe2 icon
+   - Emerald-themed timezone badge
+
+### Files Created
+- `src/app/api/bookings/export/route.ts` — CSV export endpoint
+- `src/app/api/bookings/[id]/notes/route.ts` — Notes CRUD endpoint
+- `src/app/api/bookings/check-conflict/route.ts` — Conflict check endpoint
+
+### Files Modified
+- `next.config.ts` — Added `allowedDevOrigins` for cross-origin fix
+- `src/components/bookify/bookings-list.tsx` — Export CSV button + enhanced empty states
+- `src/components/bookify/booking-detail.tsx` — Enhanced notes timeline
+- `src/components/bookify/dashboard.tsx` — Booking heatmap + Quick Book widget + empty states + mobile
+- `src/components/bookify/event-types-list.tsx` — Drag-and-drop reorder + mobile responsiveness
+- `src/components/bookify/booking-page.tsx` — Conflict detection + timezone enhancements
+- `src/app/api/event-types/route.ts` — PATCH handler for reorder
+- `src/lib/api.ts` — Added `reorderEventTypes`, `addBookingNote`, `deleteBookingNote`
+- `src/app/globals.css` — Already had comprehensive micro-interactions
+
+### Build & Lint Status
+- ✅ Lint passes (0 errors, 1 pre-existing warning)
+- ✅ Dev server running without errors
+- ✅ All new features tested via dev server logs
+- ✅ All new styling includes dark mode variants
+- ✅ prefers-reduced-motion respected for all animations
+
+### Current Project Status (Complete Feature Set)
+- ✅ 14+ API route files
+- ✅ 22+ frontend component files
+- ✅ Dark mode with next-themes (Light/Dark/System toggle)
+- ✅ AI scheduling assistant chatbot with z-ai-web-dev-sdk
+- ✅ Batch slot API for performance optimization
+- ✅ Booking conflict detection
+- ✅ Quick Book widget on Dashboard
+- ✅ Drag-and-drop event type reordering
+- ✅ CSV export for bookings
+- ✅ Enhanced booking notes/comments system
+- ✅ Booking activity heatmap on Dashboard
+- ✅ Timezone display with abbreviation + selector
+- ✅ Comprehensive micro-interactions (ripple, flash, glow, etc.)
+- ✅ Toast notifications with slide-in animation and color-coded borders
+- ✅ Mobile responsive across all components
+- ✅ prefers-reduced-motion support
+
+### Unresolved Issues / Risks
+- React Hook Form `watch()` causes a compiler warning (non-blocking, pre-existing)
+- No real authentication (demo user seeded on load)
+- No real calendar integration (UI only for integrations page)
+- Webhook URL is hardcoded placeholder
+- Team members use mock data (no real multi-user support)
+- No real-time updates (polling only via TanStack Query refetch)
+- Dev server occasionally stops (needs process management)
+
+### Next Phase Recommendations
+1. Add WebSocket/SSE for real-time booking notifications
+2. Implement real OAuth for Google/Zoom integrations
+3. Add AI-powered scheduling suggestions (using LLM skill)
+4. Implement real multi-user support with authentication
+5. Add booking page performance optimization (slot caching)
+6. Add custom email templates with real email sending
+7. Add booking rescheduling link in confirmation emails
+8. Implement real-time availability sync across tabs

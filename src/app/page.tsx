@@ -27,6 +27,7 @@ import { QuestionsManager } from '@/components/bookify/questions-manager';
 import { EmailTemplates } from '@/components/bookify/email-templates';
 import { WebhooksPage } from '@/components/bookify/webhooks-page';
 import { OnboardingWizard } from '@/components/bookify/onboarding-wizard';
+import { CommandPalette } from '@/components/bookify/command-palette';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
@@ -114,15 +115,16 @@ export default function Home() {
         <AnimatePresence mode="wait">
           <motion.div
             key={currentView}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            initial={{ opacity: 0, scale: 0.98 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.98 }}
+            transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
             className="min-h-screen"
           >
             {renderView()}
           </motion.div>
         </AnimatePresence>
+        <CommandPalette />
         <AIChat />
       </>
     );
@@ -167,10 +169,10 @@ export default function Home() {
             <AnimatePresence mode="wait">
               <motion.div
                 key={currentView}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.2 }}
+                initial={{ opacity: 0, scale: 0.98, filter: 'blur(4px)' }}
+                animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+                exit={{ opacity: 0, scale: 0.98, filter: 'blur(4px)' }}
+                transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
               >
                 {renderView()}
               </motion.div>
@@ -178,6 +180,7 @@ export default function Home() {
           </div>
         </ScrollArea>
       </main>
+      <CommandPalette />
       <AIChat />
     </div>
   );

@@ -101,7 +101,7 @@ function StatCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay }}
     >
-      <Card className="relative overflow-hidden border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5 card-glow gradient-border">
+      <Card className="relative overflow-hidden border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5 card-glow gradient-border-glow">
         <div className={`absolute inset-0 ${gradient} opacity-[0.07]`} />
         <CardContent className="relative p-6">
           <div className="flex items-start justify-between">

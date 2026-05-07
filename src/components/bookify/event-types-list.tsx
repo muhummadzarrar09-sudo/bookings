@@ -19,6 +19,10 @@ import {
   Users,
   ArrowUpDown,
   Filter,
+  LayoutGrid,
+  LayoutList,
+  Home,
+  ChevronRight,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -29,6 +33,7 @@ import {
   deleteEventType,
   createEventType,
   getBookings,
+  reorderEventTypes,
 } from '@/lib/api';
 import type { EventType } from '@/lib/types';
 
@@ -123,12 +128,18 @@ function EventTypesListSkeleton() {
 // ── Empty State ────────────────────────────────────────────────────────────────
 
 function EmptyState({ onCreate }: { onCreate: () => void }) {
+  const steps = [
+    { num: 1, title: 'Create an event type', desc: 'Define your meeting details' },
+    { num: 2, title: 'Set availability', desc: 'Choose when you\'re free' },
+    { num: 3, title: 'Share your link', desc: 'Let others book time with you' },
+  ];
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
-      className="relative flex flex-col items-center justify-center py-24 text-center overflow-hidden rounded-2xl"
+      className="relative flex flex-col items-center justify-center py-16 sm:py-24 text-center overflow-hidden rounded-2xl"
     >
       {/* Gradient background */}
       <div className="absolute inset-0 bg-gradient-to-br from-emerald-50/60 via-teal-50/40 to-violet-50/30 dark:from-emerald-950/30 dark:via-teal-950/20 dark:to-violet-950/10" />
@@ -138,7 +149,7 @@ function EmptyState({ onCreate }: { onCreate: () => void }) {
       <div className="absolute bottom-10 right-1/4 size-8 rounded-full bg-teal-200/40 dark:bg-teal-800/20 blur-sm animate-float" style={{ animationDelay: '1s' }} />
       <div className="absolute top-1/2 right-6 size-5 rounded-full bg-violet-200/30 dark:bg-violet-800/15 blur-sm animate-float" style={{ animationDelay: '2s' }} />
 
-      <div className="relative z-10">
+      <div className="relative z-10 max-w-lg mx-auto">
         <div className="mx-auto mb-6 flex size-24 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-900/50 dark:to-teal-900/40 shadow-xl shadow-emerald-200/30 dark:shadow-emerald-900/30 animate-float">
           <CalendarPlus className="size-12 text-emerald-600 dark:text-emerald-400" />
         </div>
@@ -149,6 +160,46 @@ function EmptyState({ onCreate }: { onCreate: () => void }) {
           Event types let you define different meetings you offer. Set the
           duration, location, and availability for each one.
         </p>
+
+        {/* Step-by-step guide */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-start gap-3 sm:gap-4 mb-8">
+          {steps.map((step, i) => (
+            <motion.div
+              key={step.num}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 + i * 0.1, duration: 0.3 }}
+              className="flex sm:flex-col items-center sm:items-center gap-3 sm:gap-2 bg-white/60 dark:bg-card/60 backdrop-blur-sm rounded-xl p-3 sm:p-4 border border-emerald-100 dark:border-emerald-900/40 flex-1"
+            >
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-500 text-white text-sm font-bold shadow-md">
+                {step.num}
+              </div>
+              <div className="text-left sm:text-center">
+                <p className="text-sm font-semibold text-foreground">{step.title}</p>
+                <p className="text-xs text-muted-foreground">{step.desc}</p>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+
+        {/* Visual preview card mockup */}
+        <div className="mb-8 mx-auto max-w-xs">
+          <div className="rounded-xl border border-dashed border-emerald-300 dark:border-emerald-700 p-4 bg-white/40 dark:bg-card/40 backdrop-blur-sm">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="size-3 rounded-full bg-emerald-500" />
+              <div className="h-4 w-32 rounded bg-emerald-200/60 dark:bg-emerald-800/40" />
+            </div>
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Clock className="size-3" />
+              <div className="h-3 w-16 rounded bg-emerald-100/60 dark:bg-emerald-900/30" />
+            </div>
+            <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
+              <MapPin className="size-3" />
+              <div className="h-3 w-24 rounded bg-emerald-100/60 dark:bg-emerald-900/30" />
+            </div>
+          </div>
+        </div>
+
         <Button
           onClick={onCreate}
           className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white shadow-lg shadow-emerald-200/40 dark:shadow-emerald-900/30 hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
@@ -172,6 +223,18 @@ function EventTypeCard({
   onBook,
   onView,
   bookingCount,
+  viewMode,
+  index,
+  isDragging,
+  isDragOverTop,
+  isDragOverBottom,
+  onDragStart,
+  onDragOver,
+  onDragEnter,
+  onDragLeave,
+  onDragEnd,
+  onDrop,
+  dragHandleRef,
 }: {
   eventType: EventType;
   onEdit: (id: string) => void;
@@ -181,6 +244,18 @@ function EventTypeCard({
   onBook: (slug: string) => void;
   onView: (slug: string) => void;
   bookingCount: number;
+  viewMode: 'card' | 'list';
+  index: number;
+  isDragging: boolean;
+  isDragOverTop: boolean;
+  isDragOverBottom: boolean;
+  onDragStart: (e: React.DragEvent<HTMLDivElement>, index: number) => void;
+  onDragOver: (e: React.DragEvent<HTMLDivElement>, index: number) => void;
+  onDragEnter: (e: React.DragEvent<HTMLDivElement>, index: number) => void;
+  onDragLeave: (e: React.DragEvent<HTMLDivElement>) => void;
+  onDragEnd: () => void;
+  onDrop: (e: React.DragEvent<HTMLDivElement>, index: number) => void;
+  dragHandleRef: (el: HTMLDivElement | null) => void;
 }) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const bookingUrl = slugToUrl(eventType.slug);
@@ -202,12 +277,29 @@ function EventTypeCard({
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -12 }}
         transition={{ duration: 0.25 }}
+        draggable
+        onDragStart={(e) => onDragStart(e, index)}
+        onDragOver={(e) => onDragOver(e, index)}
+        onDragEnter={(e) => onDragEnter(e, index)}
+        onDragLeave={onDragLeave}
+        onDragEnd={onDragEnd}
+        onDrop={(e) => onDrop(e, index)}
       >
-        <Card className="overflow-hidden group transition-all duration-300 hover:shadow-xl hover:shadow-emerald-500/5 dark:hover:shadow-emerald-500/10 border border-transparent hover:border-emerald-200/50 dark:hover:border-emerald-700/50 card-glow">
+        {/* Top insertion indicator */}
+        {isDragOverTop && (
+          <div className="h-0.5 bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full mb-1 transition-all duration-200" />
+        )}
+        <Card
+          className={`overflow-hidden group transition-all duration-300 hover:shadow-xl hover:shadow-emerald-500/5 dark:hover:shadow-emerald-500/10 border hover:border-emerald-200/50 dark:hover:border-emerald-700/50 card-glow ${viewMode === 'list' ? '' : ''} ${
+            isDragging
+              ? 'opacity-50 border-emerald-400 dark:border-emerald-500 shadow-lg shadow-emerald-200/30 dark:shadow-emerald-800/30 scale-[0.98]'
+              : 'border-transparent'
+          }`}
+        >
           <div className="flex items-stretch">
-            {/* Gradient color indicator */}
+            {/* Gradient color indicator with pulse */}
             <div
-              className="w-1.5 shrink-0 rounded-l-xl transition-all duration-200 group-hover:w-2 group-hover:shadow-[0_0_8px]"
+              className="w-1.5 shrink-0 rounded-l-xl transition-all duration-200 group-hover:w-2 group-hover:shadow-[0_0_8px] color-bar-pulse"
               style={{
                 background: `linear-gradient(to bottom, ${eventType.color}, ${eventType.color}90, ${eventType.color}40)`,
                 boxShadow: undefined,
@@ -217,15 +309,26 @@ function EventTypeCard({
             />
 
             <div className="flex-1">
-              <CardHeader className="pb-0">
-                <div className="flex items-start justify-between gap-4">
+              <CardHeader className="pb-0 p-3 sm:p-5">
+                <div className="flex items-start justify-between gap-2 sm:gap-4">
                   <div className="flex items-start gap-3 min-w-0 flex-1">
-                    <div className="mt-1 cursor-grab text-muted-foreground/20 hover:text-muted-foreground/60 transition-all duration-200 hidden sm:block hover:scale-110">
+                    <div
+                      ref={dragHandleRef}
+                      className="mt-1 cursor-grab active:cursor-grabbing text-muted-foreground/20 hover:text-muted-foreground/60 dark:text-muted-foreground/30 dark:hover:text-muted-foreground/60 transition-all duration-200 hidden sm:flex items-center justify-center hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-1 rounded"
+                      aria-label={`Drag to reorder ${eventType.title}`}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                        }
+                      }}
+                    >
                       <GripVertical className="h-5 w-5" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <CardTitle className="text-lg leading-tight">
+                        <CardTitle className={`leading-tight ${viewMode === 'list' ? 'text-sm sm:text-base' : 'text-base sm:text-lg'}`}>
                           {eventType.title}
                         </CardTitle>
                         {eventType.secret && (
@@ -268,15 +371,15 @@ function EventTypeCard({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    {/* View button */}
+                  <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    {/* View button - hidden on very small screens */}
                     <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-8 w-8 text-muted-foreground hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition-all duration-200 hover:scale-110 active:scale-95"
+                            className="hidden sm:flex h-8 w-8 text-muted-foreground hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition-all duration-200 hover:scale-110 active:scale-95"
                             onClick={() => onView(eventType.slug)}
                           >
                             <Eye className="h-4 w-4" />
@@ -296,7 +399,7 @@ function EventTypeCard({
                               onCheckedChange={(checked) =>
                                 onToggle(eventType.id, checked)
                               }
-                              className="data-[state=checked]:bg-emerald-500 transition-transform duration-200"
+                              className="data-[state=checked]:bg-emerald-500 transition-all duration-300 data-[state=checked]:shadow-[0_0_8px_rgba(16,185,129,0.4)]"
                             />
                           </div>
                         </TooltipTrigger>
@@ -309,7 +412,7 @@ function EventTypeCard({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:text-emerald-600 dark:hover:text-emerald-400 transition-all duration-200 hover:scale-110 active:scale-95"
+                      className="hidden sm:flex h-8 w-8 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:text-emerald-600 dark:hover:text-emerald-400 transition-all duration-200 hover:scale-110 active:scale-95"
                       onClick={() => onEdit(eventType.id)}
                     >
                       <Pencil className="h-4 w-4" />
@@ -356,9 +459,9 @@ function EventTypeCard({
                 </div>
               </CardHeader>
 
-              <CardContent className="pt-2 pb-4">
+              <CardContent className="pt-2 pb-3 sm:pb-4 px-3 sm:px-5">
                 {eventType.description && (
-                  <p className="text-[15px] leading-relaxed text-muted-foreground line-clamp-2 mb-3">
+                  <p className="text-sm sm:text-[15px] leading-relaxed text-muted-foreground line-clamp-2 mb-3">
                     {eventType.description}
                   </p>
                 )}
@@ -385,6 +488,10 @@ function EventTypeCard({
             </div>
           </div>
         </Card>
+        {/* Bottom insertion indicator */}
+        {isDragOverBottom && (
+          <div className="h-0.5 bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full mt-1 transition-all duration-200" />
+        )}
       </motion.div>
 
       {/* Delete Confirmation Dialog */}
@@ -424,6 +531,13 @@ export function EventTypesList() {
   // Sort and filter state
   const [sortBy, setSortBy] = useState<string>('custom');
   const [filterBy, setFilterBy] = useState<string>('all');
+  const [viewMode, setViewMode] = useState<'card' | 'list'>('card');
+
+  // Drag-and-drop state
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  const [dragOverPosition, setDragOverPosition] = useState<'top' | 'bottom' | null>(null);
+  const [localOrder, setLocalOrder] = useState<EventType[] | null>(null);
 
   // Fetch event types
   const {
@@ -488,6 +602,20 @@ export function EventTypesList() {
     },
   });
 
+  // Reorder mutation
+  const reorderMutation = useMutation({
+    mutationFn: (orders: Record<string, number>) => reorderEventTypes(orders),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['event-types'] });
+      setLocalOrder(null);
+      toast.success('Event types reordered');
+    },
+    onError: () => {
+      setLocalOrder(null);
+      toast.error('Failed to reorder event types');
+    },
+  });
+
   const handleToggle = (id: string, active: boolean) => {
     toggleMutation.mutate({ id, active });
   };
@@ -520,34 +648,143 @@ export function EventTypesList() {
     return true; // 'all'
   });
 
-  // Apply sort
-  const sortedEventTypes = [...filteredEventTypes].sort((a, b) => {
-    switch (sortBy) {
-      case 'duration':
-        return a.duration - b.duration;
-      case 'name':
-        return a.title.localeCompare(b.title);
-      case 'bookings':
-        return (bookingCounts.get(b.id) ?? 0) - (bookingCounts.get(a.id) ?? 0);
-      case 'custom':
-      default:
-        return a.position - b.position;
+  // Apply sort (use local order if dragging, otherwise sort by criteria)
+  const sortedEventTypes = localOrder
+    ? localOrder
+    : [...filteredEventTypes].sort((a, b) => {
+        switch (sortBy) {
+          case 'duration':
+            return a.duration - b.duration;
+          case 'name':
+            return a.title.localeCompare(b.title);
+          case 'bookings':
+            return (bookingCounts.get(b.id) ?? 0) - (bookingCounts.get(a.id) ?? 0);
+          case 'custom':
+          default:
+            return a.position - b.position;
+        }
+      });
+
+  // ── Drag-and-drop handlers ──────────────────────────────────────────────
+
+  const handleDragStart = (e: React.DragEvent<HTMLDivElement>, index: number) => {
+    // Only allow drag from the drag handle
+    const target = e.target as HTMLElement;
+    const handle = target.closest('[data-drag-handle]');
+    if (!handle) {
+      e.preventDefault();
+      return;
     }
-  });
+    setDragIndex(index);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', index.toString());
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>, index: number) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (dragIndex === null || dragIndex === index) return;
+
+    // Determine top/bottom position based on mouse position within element
+    const rect = e.currentTarget.getBoundingClientRect();
+    const midY = rect.top + rect.height / 2;
+    const position = e.clientY < midY ? 'top' : 'bottom';
+
+    setDragOverIndex(index);
+    setDragOverPosition(position);
+  };
+
+  const handleDragEnter = (e: React.DragEvent<HTMLDivElement>, index: number) => {
+    e.preventDefault();
+    if (dragIndex === null || dragIndex === index) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const midY = rect.top + rect.height / 2;
+    const position = e.clientY < midY ? 'top' : 'bottom';
+    setDragOverIndex(index);
+    setDragOverPosition(position);
+  };
+
+  const handleDragLeave = () => {
+    // Don't clear if entering a child element
+  };
+
+  const handleDragEnd = () => {
+    setDragIndex(null);
+    setDragOverIndex(null);
+    setDragOverPosition(null);
+    setLocalOrder(null);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>, dropIndex: number) => {
+    e.preventDefault();
+    if (dragIndex === null || dragIndex === dropIndex) {
+      handleDragEnd();
+      return;
+    }
+
+    // Determine the target insertion index based on top/bottom position
+    let targetIndex = dropIndex;
+    if (dragOverPosition === 'bottom') {
+      targetIndex = dropIndex + (dragIndex < dropIndex ? 0 : 1);
+    } else {
+      targetIndex = dropIndex - (dragIndex > dropIndex ? 0 : 1);
+    }
+
+    // Reorder locally
+    const newOrder = [...sortedEventTypes];
+    const [movedItem] = newOrder.splice(dragIndex, 1);
+    newOrder.splice(targetIndex, 0, movedItem);
+    setLocalOrder(newOrder);
+
+    // Build the orders map for the API
+    const orders: Record<string, number> = {};
+    newOrder.forEach((et, i) => {
+      orders[et.id] = i;
+    });
+
+    // Reset drag state
+    setDragIndex(null);
+    setDragOverIndex(null);
+    setDragOverPosition(null);
+
+    // Send reorder to API
+    reorderMutation.mutate(orders);
+  };
+
+  const dragHandleRef = (_el: HTMLDivElement | null) => {
+    // Mark the handle element so we can identify it during drag start
+    if (_el) {
+      _el.setAttribute('data-drag-handle', 'true');
+    }
+  };
 
   return (
-    <div className="w-full max-w-3xl mx-auto">
+    <div className="w-full max-w-3xl mx-auto px-3 sm:px-0">
+      {/* Breadcrumb */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.3 }}
+        className="mb-4 flex items-center gap-1.5 text-sm text-muted-foreground"
+      >
+        <Home className="size-3.5" />
+        <ChevronRight className="size-3" />
+        <span className="breadcrumb-item">Dashboard</span>
+        <ChevronRight className="size-3" />
+        <span className="breadcrumb-active">Event Types</span>
+      </motion.div>
+
       {/* Header */}
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex items-center justify-between mb-6 sm:mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Event Types</h1>
-          <p className="text-sm text-muted-foreground mt-1">
+          <h1 className="text-xl sm:text-2xl font-bold text-foreground">Event Types</h1>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
             Create events to share for people to book on your calendar.
           </p>
         </div>
         <Button
           onClick={() => navigateToEventType(null)}
-          className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white shadow-sm shadow-emerald-200/40 dark:shadow-emerald-900/30 hover:shadow-lg hover:scale-[1.01] active:scale-[0.99] transition-all duration-200"
+          className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white shadow-sm shadow-emerald-200/40 dark:shadow-emerald-900/30 hover:shadow-lg hover:scale-[1.01] active:scale-95 btn-flash transition-all duration-200"
         >
           <Plus className="mr-2 h-4 w-4" />
           <span className="hidden sm:inline">New Event Type</span>
@@ -555,10 +792,10 @@ export function EventTypesList() {
         </Button>
       </div>
 
-      {/* Sort & Filter Bar */}
-      <div className="flex items-center gap-3 mb-6 flex-wrap">
-        <div className="flex items-center gap-2">
-          <ArrowUpDown className="size-4 text-muted-foreground" />
+      {/* Sort, Filter & View Toggle Bar */}
+      <div className="flex items-center gap-2 sm:gap-3 mb-4 sm:mb-6 flex-wrap">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <ArrowUpDown className="size-3.5 sm:size-4 text-muted-foreground" />
           <Select value={sortBy} onValueChange={setSortBy}>
             <SelectTrigger className="w-[160px] h-8 text-xs">
               <SelectValue placeholder="Sort by" />
@@ -572,7 +809,7 @@ export function EventTypesList() {
           </Select>
         </div>
         <div className="flex items-center gap-2">
-          <Filter className="size-4 text-muted-foreground" />
+          <Filter className="size-3.5 sm:size-4 text-muted-foreground" />
           <Select value={filterBy} onValueChange={setFilterBy}>
             <SelectTrigger className="w-[120px] h-8 text-xs">
               <SelectValue placeholder="Filter" />
@@ -583,6 +820,27 @@ export function EventTypesList() {
               <SelectItem value="inactive">Inactive</SelectItem>
             </SelectContent>
           </Select>
+        </div>
+        {/* Card / List View Toggle */}
+        <div className="flex items-center rounded-lg border border-border bg-muted/50 p-0.5 ml-auto">
+          <Button
+            variant={viewMode === 'card' ? 'default' : 'ghost'}
+            size="sm"
+            onClick={() => setViewMode('card')}
+            className={`h-7 text-xs gap-1.5 px-2.5 ${viewMode === 'card' ? 'bg-emerald-500 text-white hover:bg-emerald-600' : ''}`}
+          >
+            <LayoutGrid className="size-3.5" />
+            Card
+          </Button>
+          <Button
+            variant={viewMode === 'list' ? 'default' : 'ghost'}
+            size="sm"
+            onClick={() => setViewMode('list')}
+            className={`h-7 text-xs gap-1.5 px-2.5 ${viewMode === 'list' ? 'bg-emerald-500 text-white hover:bg-emerald-600' : ''}`}
+          >
+            <LayoutList className="size-3.5" />
+            List
+          </Button>
         </div>
       </div>
 
@@ -607,7 +865,7 @@ export function EventTypesList() {
       ) : (
         <AnimatePresence mode="popLayout">
           <div className="space-y-4">
-            {sortedEventTypes.map((eventType) => (
+            {sortedEventTypes.map((eventType, index) => (
               <EventTypeCard
                 key={eventType.id}
                 eventType={eventType}
@@ -618,6 +876,18 @@ export function EventTypesList() {
                 onBook={(slug) => navigateToBookingPage(slug)}
                 onView={(slug) => navigateToBookingPage(slug)}
                 bookingCount={bookingCounts.get(eventType.id) ?? 0}
+                viewMode={viewMode}
+                index={index}
+                isDragging={dragIndex === index}
+                isDragOverTop={dragOverIndex === index && dragOverPosition === 'top' && dragIndex !== null}
+                isDragOverBottom={dragOverIndex === index && dragOverPosition === 'bottom' && dragIndex !== null}
+                onDragStart={handleDragStart}
+                onDragOver={handleDragOver}
+                onDragEnter={handleDragEnter}
+                onDragLeave={handleDragLeave}
+                onDragEnd={handleDragEnd}
+                onDrop={handleDrop}
+                dragHandleRef={dragHandleRef}
               />
             ))}
           </div>

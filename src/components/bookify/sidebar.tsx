@@ -25,6 +25,8 @@ import {
   HelpCircle,
   Mail,
   Globe,
+  Plus,
+  Pin,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -51,6 +53,9 @@ const navItems: NavItem[] = [
   { label: 'Event Types', icon: Clock, view: 'event-types', shortcut: '⌘2' },
   { label: 'Availability', icon: CalendarDays, view: 'availability', shortcut: '⌘3' },
   { label: 'Date Overrides', icon: CalendarOff, view: 'schedule-overrides' },
+];
+
+const navItemsScheduling: NavItem[] = [
   { label: 'Analytics', icon: BarChart3, view: 'analytics', shortcut: '⌘4' },
   { label: 'Branding', icon: Palette, view: 'branding' },
   { label: 'Questions', icon: HelpCircle, view: 'questions' },
@@ -58,6 +63,9 @@ const navItems: NavItem[] = [
   { label: 'Webhooks', icon: Globe, view: 'webhooks' },
   { label: 'Integrations', icon: Puzzle, view: 'integrations' },
   { label: 'Team', icon: Users, view: 'team' },
+];
+
+const navItemsAccount: NavItem[] = [
   { label: 'Bookings', icon: CalendarCheck, view: 'bookings', shortcut: '⌘5' },
   { label: 'Notifications', icon: Bell, view: 'notifications' },
   { label: 'Settings', icon: Settings, view: 'settings', shortcut: '⌘,' },
@@ -125,7 +133,7 @@ function CurrentTimeClock() {
 }
 
 export function BookifySidebar() {
-  const { currentView, setView, sidebarCollapsed, toggleSidebar, userId, navigateToBookingPage } = useAppStore();
+  const { currentView, setView, sidebarCollapsed, toggleSidebar, userId, navigateToBookingPage, navigateToEventType } = useAppStore();
   const [copiedLink, setCopiedLink] = useState(false);
 
   const { data: user } = useQuery({
@@ -192,20 +200,25 @@ export function BookifySidebar() {
       {/* Background particles */}
       <SidebarParticles />
 
-      {/* Logo Section with Glow */}
+      {/* Logo Section with Glow - Staggered Entrance */}
       <div className="relative flex h-16 items-center gap-3 px-4">
         {/* Glow effect behind logo */}
         <div className="absolute left-4 top-1/2 -translate-y-1/2 size-9 rounded-lg bg-emerald-500/30 dark:bg-emerald-500/20 blur-lg" />
-        <div className="relative flex size-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-400 to-emerald-600 shadow-lg shadow-emerald-500/25 animate-gradient-shift">
+        <motion.div
+          initial={{ scale: 0, rotate: -20 }}
+          animate={{ scale: 1, rotate: 0 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 20, delay: 0.1 }}
+          className="relative flex size-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-400 to-emerald-600 shadow-lg shadow-emerald-500/25 animate-gradient-shift"
+        >
           <Calendar className="size-5 text-white" />
-        </div>
+        </motion.div>
         <AnimatePresence initial={false}>
           {!sidebarCollapsed && (
             <motion.span
-              initial={{ opacity: 0, width: 0 }}
-              animate={{ opacity: 1, width: 'auto' }}
-              exit={{ opacity: 0, width: 0 }}
-              transition={{ duration: 0.2 }}
+              initial={{ opacity: 0, x: -12 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -12 }}
+              transition={{ duration: 0.3, delay: 0.15 }}
               className="overflow-hidden whitespace-nowrap text-lg font-bold tracking-tight"
             >
               Bookify
@@ -219,6 +232,23 @@ export function BookifySidebar() {
       {/* Navigation */}
       <ScrollArea className="flex-1 px-2 py-3">
         <nav className="flex flex-col gap-1">
+          {/* Pinned/Favorites Section */}
+          {!sidebarCollapsed && (
+            <div className="flex items-center gap-1.5 px-3 py-1 mb-1">
+              <Pin className="size-2.5 text-slate-500" />
+              <span className="nav-section-label" style={{ padding: 0, marginTop: 0 }}>Pinned</span>
+            </div>
+          )}
+          {sidebarCollapsed && (
+            <Tooltip delayDuration={0}>
+              <TooltipTrigger asChild>
+                <div className="flex justify-center py-1">
+                  <div className="size-1 rounded-full bg-emerald-500/40" />
+                </div>
+              </TooltipTrigger>
+              <TooltipContent side="right" sideOffset={8}>Pinned</TooltipContent>
+            </Tooltip>
+          )}
           {navItems.map((item) => {
             const active = isActive(item.view);
             const Icon = item.icon;
@@ -230,7 +260,7 @@ export function BookifySidebar() {
                 className={`
                   group relative flex w-full items-center gap-3 rounded-lg px-3 py-2.5
                   text-sm font-medium transition-all duration-200
-                  hover:scale-[1.02] hover:shadow-sm active:scale-[0.98]
+                  hover:scale-[1.02] hover:shadow-sm active:scale-[0.98] nav-ripple
                   ${
                     active
                       ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-400 shadow-sm shadow-emerald-500/10'
@@ -238,11 +268,11 @@ export function BookifySidebar() {
                   }
                 `}
               >
-                {/* Active indicator bar */}
+                {/* Active indicator bar with glow pulse */}
                 {active && (
                   <motion.div
                     layoutId="sidebar-active-indicator"
-                    className="absolute left-0 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-r-full bg-gradient-to-b from-emerald-400 to-teal-400 shadow-[0_0_8px_rgba(16,185,129,0.5)]"
+                    className="absolute left-0 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-r-full bg-gradient-to-b from-emerald-400 to-teal-400 shadow-[0_0_8px_rgba(16,185,129,0.5)] animate-glow-pulse"
                     transition={{ type: 'spring', stiffness: 350, damping: 30 }}
                   />
                 )}
@@ -254,10 +284,10 @@ export function BookifySidebar() {
                 <AnimatePresence initial={false}>
                   {!sidebarCollapsed && (
                     <motion.span
-                      initial={{ opacity: 0, width: 0 }}
-                      animate={{ opacity: 1, width: 'auto' }}
-                      exit={{ opacity: 0, width: 0 }}
-                      transition={{ duration: 0.2 }}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.15 }}
                       className="overflow-hidden whitespace-nowrap flex-1"
                     >
                       {item.label}
@@ -265,6 +295,178 @@ export function BookifySidebar() {
                   )}
                 </AnimatePresence>
                 {/* Keyboard shortcut hint - only show when expanded */}
+                {!sidebarCollapsed && item.shortcut && (
+                  <span className="shrink-0 text-[10px] font-mono text-slate-600 group-hover:text-slate-500 transition-colors bg-slate-800/50 px-1 py-0.5 rounded">
+                    {item.shortcut}
+                  </span>
+                )}
+              </button>
+            );
+
+            if (sidebarCollapsed) {
+              return (
+                <Tooltip key={item.view} delayDuration={0}>
+                  <TooltipTrigger asChild>{navButton}</TooltipTrigger>
+                  <TooltipContent side="right" sideOffset={8}>
+                    <div className="flex items-center gap-2">
+                      {item.label}
+                      {item.shortcut && (
+                        <span className="text-[10px] font-mono text-muted-foreground bg-muted px-1 py-0.5 rounded">{item.shortcut}</span>
+                      )}
+                    </div>
+                  </TooltipContent>
+                </Tooltip>
+              );
+            }
+
+            return navButton;
+          })}
+
+          {/* Separator + Scheduling Section */}
+          <div className="my-2 mx-3 h-px bg-gradient-to-r from-transparent via-slate-700/60 to-transparent" />
+          {!sidebarCollapsed && (
+            <span className="nav-section-label">Scheduling</span>
+          )}
+          {sidebarCollapsed && (
+            <Tooltip delayDuration={0}>
+              <TooltipTrigger asChild>
+                <div className="flex justify-center py-1">
+                  <div className="size-1 rounded-full bg-teal-500/40" />
+                </div>
+              </TooltipTrigger>
+              <TooltipContent side="right" sideOffset={8}>Scheduling</TooltipContent>
+            </Tooltip>
+          )}
+          {navItemsScheduling.map((item) => {
+            const active = isActive(item.view);
+            const Icon = item.icon;
+
+            const navButton = (
+              <button
+                key={item.view}
+                onClick={() => setView(item.view)}
+                className={`
+                  group relative flex w-full items-center gap-3 rounded-lg px-3 py-2.5
+                  text-sm font-medium transition-all duration-200
+                  hover:scale-[1.02] hover:shadow-sm active:scale-[0.98] nav-ripple
+                  ${
+                    active
+                      ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-400 shadow-sm shadow-emerald-500/10'
+                      : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-200 hover:backdrop-blur-sm'
+                  }
+                `}
+              >
+                {active && (
+                  <motion.div
+                    layoutId="sidebar-active-indicator"
+                    className="absolute left-0 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-r-full bg-gradient-to-b from-emerald-400 to-teal-400 shadow-[0_0_8px_rgba(16,185,129,0.5)] animate-glow-pulse"
+                    transition={{ type: 'spring', stiffness: 350, damping: 30 }}
+                  />
+                )}
+                <Icon
+                  className={`size-5 shrink-0 transition-colors duration-200 ${
+                    active ? 'text-emerald-400' : 'text-slate-500 group-hover:text-slate-300'
+                  }`}
+                />
+                <AnimatePresence initial={false}>
+                  {!sidebarCollapsed && (
+                    <motion.span
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.15 }}
+                      className="overflow-hidden whitespace-nowrap flex-1"
+                    >
+                      {item.label}
+                    </motion.span>
+                  )}
+                </AnimatePresence>
+                {!sidebarCollapsed && item.shortcut && (
+                  <span className="shrink-0 text-[10px] font-mono text-slate-600 group-hover:text-slate-500 transition-colors bg-slate-800/50 px-1 py-0.5 rounded">
+                    {item.shortcut}
+                  </span>
+                )}
+              </button>
+            );
+
+            if (sidebarCollapsed) {
+              return (
+                <Tooltip key={item.view} delayDuration={0}>
+                  <TooltipTrigger asChild>{navButton}</TooltipTrigger>
+                  <TooltipContent side="right" sideOffset={8}>
+                    <div className="flex items-center gap-2">
+                      {item.label}
+                      {item.shortcut && (
+                        <span className="text-[10px] font-mono text-muted-foreground bg-muted px-1 py-0.5 rounded">{item.shortcut}</span>
+                      )}
+                    </div>
+                  </TooltipContent>
+                </Tooltip>
+              );
+            }
+
+            return navButton;
+          })}
+
+          {/* Separator + Account Section */}
+          <div className="my-2 mx-3 h-px bg-gradient-to-r from-transparent via-slate-700/60 to-transparent" />
+          {!sidebarCollapsed && (
+            <span className="nav-section-label">Account</span>
+          )}
+          {sidebarCollapsed && (
+            <Tooltip delayDuration={0}>
+              <TooltipTrigger asChild>
+                <div className="flex justify-center py-1">
+                  <div className="size-1 rounded-full bg-amber-500/40" />
+                </div>
+              </TooltipTrigger>
+              <TooltipContent side="right" sideOffset={8}>Account</TooltipContent>
+            </Tooltip>
+          )}
+          {navItemsAccount.map((item) => {
+            const active = isActive(item.view);
+            const Icon = item.icon;
+
+            const navButton = (
+              <button
+                key={item.view}
+                onClick={() => setView(item.view)}
+                className={`
+                  group relative flex w-full items-center gap-3 rounded-lg px-3 py-2.5
+                  text-sm font-medium transition-all duration-200
+                  hover:scale-[1.02] hover:shadow-sm active:scale-[0.98] nav-ripple
+                  ${
+                    active
+                      ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-400 shadow-sm shadow-emerald-500/10'
+                      : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-200 hover:backdrop-blur-sm'
+                  }
+                `}
+              >
+                {active && (
+                  <motion.div
+                    layoutId="sidebar-active-indicator"
+                    className="absolute left-0 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-r-full bg-gradient-to-b from-emerald-400 to-teal-400 shadow-[0_0_8px_rgba(16,185,129,0.5)] animate-glow-pulse"
+                    transition={{ type: 'spring', stiffness: 350, damping: 30 }}
+                  />
+                )}
+                <Icon
+                  className={`size-5 shrink-0 transition-colors duration-200 ${
+                    active ? 'text-emerald-400' : 'text-slate-500 group-hover:text-slate-300'
+                  }`}
+                />
+                <AnimatePresence initial={false}>
+                  {!sidebarCollapsed && (
+                    <motion.span
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.15 }}
+                      className="overflow-hidden whitespace-nowrap flex-1"
+                    >
+                      {item.label}
+                    </motion.span>
+                  )}
+                </AnimatePresence>
                 {!sidebarCollapsed && item.shortcut && (
                   <span className="shrink-0 text-[10px] font-mono text-slate-600 group-hover:text-slate-500 transition-colors bg-slate-800/50 px-1 py-0.5 rounded">
                     {item.shortcut}
@@ -383,7 +585,7 @@ export function BookifySidebar() {
       <Separator className="bg-slate-700/60" />
 
       {/* User Section with Notification Bell, Theme Toggle, Clock and Pro Badge */}
-      <div className="flex items-center gap-2 px-3 py-3">
+      <div className="user-section-expand flex items-center gap-2 px-3 py-3">
         {/* Notification Bell */}
         <NotificationBell />
 
@@ -399,10 +601,10 @@ export function BookifySidebar() {
         <AnimatePresence initial={false}>
           {!sidebarCollapsed && (
             <motion.div
-              initial={{ opacity: 0, width: 0 }}
-              animate={{ opacity: 1, width: 'auto' }}
-              exit={{ opacity: 0, width: 0 }}
-              transition={{ duration: 0.2 }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
               className="flex min-w-0 flex-1 items-center justify-between overflow-hidden"
             >
               <div className="min-w-0">
@@ -416,6 +618,13 @@ export function BookifySidebar() {
                 <div className="flex items-center gap-2">
                   <p className="truncate text-xs text-slate-500">{userEmail}</p>
                   <CurrentTimeClock />
+                </div>
+                {/* Expanded info on hover */}
+                <div className="user-expanded-info">
+                  <div className="flex items-center gap-2 pt-1">
+                    <Mail className="size-3 text-slate-500" />
+                    <span className="truncate text-[10px] text-slate-400">{userEmail}</span>
+                  </div>
                 </div>
               </div>
               <Tooltip delayDuration={0}>
@@ -444,6 +653,21 @@ export function BookifySidebar() {
           <ChevronLeft className="size-3.5" />
         )}
       </button>
+
+      {/* Quick Create FAB */}
+      <Tooltip delayDuration={0}>
+        <TooltipTrigger asChild>
+          <button
+            onClick={() => navigateToEventType(null)}
+            className="absolute -right-3 bottom-20 z-10 quick-create-fab"
+          >
+            <Plus className="size-4" />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="right" sideOffset={8}>
+          Create new event type
+        </TooltipContent>
+      </Tooltip>
     </motion.aside>
   );
 }

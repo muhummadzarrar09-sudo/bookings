@@ -127,6 +127,72 @@ export async function POST(request: NextRequest) {
   }
 }
 
+// PATCH /api/event-types — supports reorder action
+export async function PATCH(request: NextRequest) {
+  try {
+    const body = await request.json()
+    const { action, orders } = body
+
+    if (action === 'reorder') {
+      if (!orders || typeof orders !== 'object') {
+        return NextResponse.json(
+          { error: 'orders object is required for reorder action' },
+          { status: 400 }
+        )
+      }
+
+      // Update positions in a transaction
+      await db.$transaction(
+        Object.entries(orders as Record<string, number>).map(([id, position]) =>
+          db.eventType.update({
+            where: { id },
+            data: { position },
+          })
+        )
+      )
+
+      // Return updated event types ordered by position
+      // Get the userId from the first updated event type
+      const firstId = Object.keys(orders)[0]
+      const firstEvent = await db.eventType.findUnique({ where: { id: firstId } })
+      if (!firstEvent) {
+        return NextResponse.json(
+          { error: 'Event type not found' },
+          { status: 404 }
+        )
+      }
+
+      const eventTypes = await db.eventType.findMany({
+        where: { userId: firstEvent.userId },
+        include: {
+          _count: {
+            select: { questions: true },
+          },
+        },
+        orderBy: { position: 'asc' },
+      })
+
+      const result = eventTypes.map(({ _count, ...eventType }) => ({
+        ...eventType,
+        questionCount: _count.questions,
+      }))
+
+      return NextResponse.json(result)
+    }
+
+    return NextResponse.json(
+      { error: 'Unknown action. Supported actions: reorder' },
+      { status: 400 }
+    )
+  } catch (error) {
+    console.error('Error in PATCH event-types:', error)
+    return NextResponse.json(
+      { error: 'Failed to process request' },
+      { status: 500 }
+    )
+  }
+}
+
 // PUT /api/event-types
 export async function PUT(request: NextRequest) {
   try {

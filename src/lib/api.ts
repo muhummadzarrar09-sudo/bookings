@@ -51,6 +51,12 @@ export const updateEventType = (id: string, data: Partial<EventType>) =>
 export const deleteEventType = (id: string) =>
   fetchAPI<void>(`/event-types/${id}`, { method: 'DELETE' });
 
+export const reorderEventTypes = (orders: Record<string, number>) =>
+  fetchAPI<EventType[]>('/event-types', {
+    method: 'PATCH',
+    body: JSON.stringify({ action: 'reorder', orders }),
+  });
+
 // ── Availability ───────────────────────────────────────────────────────────────
 
 export const getAvailability = (userId: string) =>
@@ -98,10 +104,10 @@ export const createBooking = (data: {
     body: JSON.stringify(data),
   });
 
-export const cancelBooking = (id: string) =>
+export const cancelBooking = (id: string, cancellationReason?: string) =>
   fetchAPI<Booking>(`/bookings/${id}`, {
     method: 'PATCH',
-    body: JSON.stringify({ status: 'cancelled' }),
+    body: JSON.stringify({ status: 'cancelled', cancellationReason }),
   });
 
 export const rescheduleBooking = (id: string, data: { startTime: string; endTime: string; timezone?: string }) =>
@@ -112,6 +118,19 @@ export const rescheduleBooking = (id: string, data: { startTime: string; endTime
 
 export const deleteBooking = (id: string) =>
   fetchAPI<void>(`/bookings/${id}`, { method: 'DELETE' });
+
+// ── Booking Notes ──────────────────────────────────────────────────────────────
+
+export const addBookingNote = (bookingId: string, text: string) =>
+  fetchAPI<Booking>(`/bookings/${bookingId}/notes`, {
+    method: 'POST',
+    body: JSON.stringify({ text }),
+  });
+
+export const deleteBookingNote = (bookingId: string, noteId: string) =>
+  fetchAPI<Booking>(`/bookings/${bookingId}/notes?noteId=${encodeURIComponent(noteId)}`, {
+    method: 'DELETE',
+  });
 
 // ── Time Slots ─────────────────────────────────────────────────────────────────
 

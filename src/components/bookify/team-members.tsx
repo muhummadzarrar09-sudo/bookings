@@ -122,7 +122,7 @@ function TeamMemberCard({
             {/* Avatar + Info */}
             <div className="flex items-start gap-3 min-w-0">
               <div className="relative shrink-0">
-                <Avatar className="size-11 border-2 border-background shadow-sm">
+                <Avatar className="size-11 border-2 border-background shadow-sm avatar-hover-rotate">
                   <AvatarFallback className="bg-gradient-to-br from-emerald-500 to-teal-600 text-white text-sm font-semibold">
                     {getInitials(member.name)}
                   </AvatarFallback>
@@ -398,7 +398,7 @@ export function TeamMembers() {
 
         <Button
           onClick={() => setInviteOpen(true)}
-          className="text-white bg-emerald-500 hover:bg-emerald-600 gap-1.5 shadow-md shadow-emerald-500/20"
+          className="text-white bg-emerald-500 hover:bg-emerald-600 gap-1.5 shadow-md shadow-emerald-500/20 active:scale-95 btn-flash transition-all duration-200"
         >
           <UserPlus className="size-4" />
           Invite Member
