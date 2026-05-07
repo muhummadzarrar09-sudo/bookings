@@ -9,12 +9,14 @@ import {
   Copy,
   Pencil,
   Trash2,
-  Clone,
+  Files,
   Clock,
   MapPin,
   Link2,
   GripVertical,
   CalendarPlus,
+  Eye,
+  Users,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -24,6 +26,7 @@ import {
   updateEventType,
   deleteEventType,
   createEventType,
+  getBookings,
 } from '@/lib/api';
 import type { EventType } from '@/lib/types';
 
@@ -147,12 +150,18 @@ function EventTypeCard({
   onDelete,
   onToggle,
   onDuplicate,
+  onBook,
+  onView,
+  bookingCount,
 }: {
   eventType: EventType;
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
   onToggle: (id: string, active: boolean) => void;
   onDuplicate: (eventType: EventType) => void;
+  onBook: (slug: string) => void;
+  onView: (slug: string) => void;
+  bookingCount: number;
 }) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const bookingUrl = slugToUrl(eventType.slug);
@@ -177,10 +186,12 @@ function EventTypeCard({
       >
         <Card className="overflow-hidden group transition-shadow hover:shadow-md">
           <div className="flex items-stretch">
-            {/* Color indicator */}
+            {/* Gradient color indicator */}
             <div
               className="w-1.5 shrink-0 rounded-l-xl"
-              style={{ backgroundColor: eventType.color }}
+              style={{
+                background: `linear-gradient(to bottom, ${eventType.color}, ${eventType.color}90, ${eventType.color}40)`,
+              }}
             />
 
             <div className="flex-1">
@@ -211,6 +222,14 @@ function EventTypeCard({
                             Inactive
                           </Badge>
                         )}
+                        {/* Booking count badge */}
+                        <Badge
+                          variant="secondary"
+                          className="text-xs bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 gap-1"
+                        >
+                          <Users className="size-3" />
+                          {bookingCount} {bookingCount === 1 ? 'booking' : 'bookings'}
+                        </Badge>
                       </div>
                       <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
                         <span className="flex items-center gap-1">
@@ -228,6 +247,24 @@ function EventTypeCard({
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
+                    {/* View button */}
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-muted-foreground hover:text-emerald-600 hover:bg-emerald-50"
+                            onClick={() => onView(eventType.slug)}
+                          >
+                            <Eye className="h-4 w-4" />
+                            <span className="sr-only">View booking page</span>
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>View booking page</TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+
                     <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -269,6 +306,10 @@ function EventTypeCard({
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-44">
+                        <DropdownMenuItem onClick={() => onView(eventType.slug)}>
+                          <Eye className="mr-2 h-4 w-4" />
+                          View Booking Page
+                        </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => onEdit(eventType.id)}>
                           <Pencil className="mr-2 h-4 w-4" />
                           Edit
@@ -276,7 +317,7 @@ function EventTypeCard({
                         <DropdownMenuItem
                           onClick={() => onDuplicate(eventType)}
                         >
-                          <Clone className="mr-2 h-4 w-4" />
+                          <Files className="mr-2 h-4 w-4" />
                           Duplicate
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
@@ -295,14 +336,14 @@ function EventTypeCard({
 
               <CardContent className="pt-2 pb-4">
                 {eventType.description && (
-                  <p className="text-sm text-muted-foreground line-clamp-2 mb-3">
+                  <p className="text-[15px] leading-relaxed text-muted-foreground line-clamp-2 mb-3">
                     {eventType.description}
                   </p>
                 )}
 
                 <div className="flex items-center gap-2 flex-wrap">
                   <button
-                    onClick={handleCopyLink}
+                    onClick={() => onBook(eventType.slug)}
                     className="inline-flex items-center gap-1.5 text-sm text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300 transition-colors group/link"
                   >
                     <Link2 className="h-3.5 w-3.5" />
@@ -356,7 +397,7 @@ function EventTypeCard({
 
 export function EventTypesList() {
   const queryClient = useQueryClient();
-  const { navigateToEventType, userId } = useAppStore();
+  const { navigateToEventType, navigateToBookingPage, userId } = useAppStore();
 
   // Fetch event types
   const {
@@ -368,6 +409,20 @@ export function EventTypesList() {
     queryFn: () => getEventTypes(userId!),
     enabled: !!userId,
   });
+
+  // Fetch bookings for counting
+  const { data: bookings = [] } = useQuery({
+    queryKey: ['bookings', userId],
+    queryFn: () => getBookings({ hostId: userId! }),
+    enabled: !!userId,
+  });
+
+  // Compute booking counts per event type
+  const bookingCounts = new Map<string, number>();
+  for (const booking of bookings) {
+    const count = bookingCounts.get(booking.eventTypeId) ?? 0;
+    bookingCounts.set(booking.eventTypeId, count + 1);
+  }
 
   // Toggle active mutation
   const toggleMutation = useMutation({
@@ -485,6 +540,9 @@ export function EventTypesList() {
                 onDelete={handleDelete}
                 onToggle={handleToggle}
                 onDuplicate={handleDuplicate}
+                onBook={(slug) => navigateToBookingPage(slug)}
+                onView={(slug) => navigateToBookingPage(slug)}
+                bookingCount={bookingCounts.get(eventType.id) ?? 0}
               />
             ))}
           </div>

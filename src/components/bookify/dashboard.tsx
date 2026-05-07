@@ -10,9 +10,18 @@ import {
   ArrowRight,
   Calendar,
   Sparkles,
+  Copy,
+  Check,
+  QrCode,
+  ExternalLink,
+  Activity,
+  UserPlus,
+  CircleDot,
+  XCircle,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { format, isThisWeek, parseISO } from 'date-fns';
+import { format, isThisWeek, isToday, isTomorrow, parseISO } from 'date-fns';
+import { useState } from 'react';
 import { useAppStore } from '@/lib/store';
 import { getEventTypes, getBookings, getUser, seedDatabase } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -20,6 +29,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Separator } from '@/components/ui/separator';
 import type { Booking, EventType } from '@/lib/types';
 
 const container = {
@@ -52,7 +62,7 @@ function StatCard({
 }) {
   return (
     <motion.div variants={item}>
-      <Card className="relative overflow-hidden border-0 shadow-sm transition-shadow hover:shadow-md">
+      <Card className="relative overflow-hidden border-0 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
         <CardContent className="p-5">
           <div className="flex items-start justify-between">
             <div>
@@ -95,6 +105,23 @@ function StatusBadge({ status }: { status: Booking['status'] }) {
     <Badge variant="outline" className={`text-[11px] font-medium ${c.className}`}>
       {c.label}
     </Badge>
+  );
+}
+
+// ── Time Group Label ──────────────────────────────────────────────────────────
+
+function TimeGroupLabel({ label, color }: { label: string; color: string }) {
+  return (
+    <div className="flex items-center gap-2 py-2">
+      <span
+        className="inline-block size-2 rounded-full"
+        style={{ backgroundColor: color }}
+      />
+      <span className="text-xs font-semibold uppercase tracking-wider" style={{ color }}>
+        {label}
+      </span>
+      <div className="h-px flex-1 bg-border" />
+    </div>
   );
 }
 
@@ -246,6 +273,232 @@ function EventTypeSkeleton() {
   );
 }
 
+// ── Booking Link Card ────────────────────────────────────────────────────────
+
+function BookingLinkCard({ userSlug }: { userSlug: string }) {
+  const [copied, setCopied] = useState(false);
+  const publicLink = `${typeof window !== 'undefined' ? window.location.origin : ''}/${userSlug}`;
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(publicLink);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // silently fail
+    }
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.15, duration: 0.4 }}
+    >
+      <Card className="overflow-hidden border-0 shadow-sm">
+        <CardContent className="p-5">
+          <div className="flex items-start gap-4">
+            {/* QR Code Placeholder */}
+            <div className="flex size-20 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-50 to-slate-100 border border-slate-200/80">
+              <div className="flex flex-col items-center gap-0.5">
+                <QrCode className="size-8 text-slate-400" />
+                <span className="text-[8px] font-medium text-slate-400">QR CODE</span>
+              </div>
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-semibold">Your Booking Link</h3>
+                <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] font-semibold px-1.5">
+                  LIVE
+                </Badge>
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Share this link to let others book time with you
+              </p>
+
+              <div className="mt-3 flex items-center gap-2 rounded-lg bg-muted/60 px-3 py-2 border border-border/50">
+                <Link2Icon className="size-3.5 shrink-0 text-emerald-500" />
+                <span className="flex-1 truncate text-xs font-medium text-foreground">
+                  {publicLink}
+                </span>
+                <button
+                  onClick={handleCopy}
+                  className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-emerald-600"
+                >
+                  {copied ? (
+                    <Check className="size-3.5 text-emerald-500" />
+                  ) : (
+                    <Copy className="size-3.5" />
+                  )}
+                </button>
+              </div>
+
+              <div className="mt-2 flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 text-xs border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                  onClick={handleCopy}
+                >
+                  <Copy className="size-3" />
+                  Copy Link
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 text-xs"
+                  onClick={() => window.open(publicLink, '_blank')}
+                >
+                  <ExternalLink className="size-3" />
+                  Preview
+                </Button>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </motion.div>
+  );
+}
+
+function Link2Icon({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+    </svg>
+  );
+}
+
+// ── Recent Activity Timeline ─────────────────────────────────────────────────
+
+interface ActivityItem {
+  id: string;
+  type: 'booking_created' | 'booking_confirmed' | 'booking_cancelled';
+  title: string;
+  description: string;
+  time: string;
+  color: string;
+}
+
+function RecentActivityTimeline({ bookings }: { bookings: Booking[] }) {
+  // Build activity from recent bookings (mock-style, based on real data)
+  const activities: ActivityItem[] = bookings
+    .slice(0, 5)
+    .flatMap((b) => {
+      const start = parseISO(b.startTime);
+      const color = b.eventType?.color ?? '#10B981';
+      const items: ActivityItem[] = [
+        {
+          id: `${b.id}-created`,
+          type: 'booking_created',
+          title: `New booking with ${b.inviteeName}`,
+          description: `${b.eventType?.title ?? 'Event'} • ${format(start, 'MMM d, h:mm a')}`,
+          time: format(parseISO(b.createdAt), 'MMM d, h:mm a'),
+          color,
+        },
+      ];
+      if (b.status === 'confirmed') {
+        items.push({
+          id: `${b.id}-confirmed`,
+          type: 'booking_confirmed',
+          title: `Confirmed with ${b.inviteeName}`,
+          description: `${b.eventType?.title ?? 'Event'} confirmed`,
+          time: format(parseISO(b.updatedAt), 'MMM d, h:mm a'),
+          color: '#10B981',
+        });
+      }
+      if (b.status === 'cancelled') {
+        items.push({
+          id: `${b.id}-cancelled`,
+          type: 'booking_cancelled',
+          title: `Cancelled with ${b.inviteeName}`,
+          description: `${b.eventType?.title ?? 'Event'} was cancelled`,
+          time: format(parseISO(b.updatedAt), 'MMM d, h:mm a'),
+          color: '#EF4444',
+        });
+      }
+      return items;
+    })
+    .slice(0, 6);
+
+  const iconMap = {
+    booking_created: UserPlus,
+    booking_confirmed: CircleDot,
+    booking_cancelled: XCircle,
+  };
+
+  return (
+    <Card className="border-0 shadow-sm">
+      <CardHeader className="pb-2">
+        <div className="flex items-center gap-2">
+          <div className="flex size-8 items-center justify-center rounded-lg bg-violet-50">
+            <Activity className="size-4 text-violet-600" />
+          </div>
+          <div>
+            <CardTitle className="text-base font-semibold">Recent Activity</CardTitle>
+            <CardDescription className="text-xs mt-0.5">
+              Latest booking activity
+            </CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="pt-0">
+        {activities.length === 0 ? (
+          <div className="flex flex-col items-center py-8 text-center">
+            <Activity className="size-8 text-muted-foreground/30 mb-2" />
+            <p className="text-xs text-muted-foreground">No recent activity</p>
+          </div>
+        ) : (
+          <div className="relative">
+            {activities.map((activity, i) => {
+              const Icon = iconMap[activity.type];
+              return (
+                <div key={activity.id} className="relative flex gap-3 pb-4 last:pb-0">
+                  {/* Timeline line */}
+                  {i < activities.length - 1 && (
+                    <div className="absolute left-[11px] top-6 bottom-0 w-px bg-border" />
+                  )}
+                  {/* Icon dot */}
+                  <div
+                    className="relative z-10 flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-white shadow-sm"
+                    style={{ backgroundColor: `${activity.color}20` }}
+                  >
+                    <Icon
+                      className="size-3"
+                      style={{ color: activity.color }}
+                    />
+                  </div>
+                  {/* Content */}
+                  <div className="min-w-0 flex-1 pt-0.5">
+                    <p className="text-sm font-medium leading-tight">{activity.title}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                      {activity.description}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-[11px] text-muted-foreground/70 pt-0.5">
+                    {activity.time}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 // ── Main Dashboard ───────────────────────────────────────────────────────────
 
 export function BookifyDashboard() {
@@ -288,16 +541,47 @@ export function BookifyDashboard() {
   const thisWeekBookings =
     upcomingBookings.filter((b) => isThisWeek(parseISO(b.startTime))) ?? [];
 
+  const allBookingsSorted = [...(bookings ?? [])].sort(
+    (a, b) => parseISO(b.createdAt).getTime() - parseISO(a.createdAt).getTime(),
+  );
+
   const nextFiveBookings = upcomingBookings
     .sort((a, b) => parseISO(a.startTime).getTime() - parseISO(b.startTime).getTime())
-    .slice(0, 5);
+    .slice(0, 8);
+
+  // Group bookings by time period
+  const todayBookings = nextFiveBookings.filter((b) => isToday(parseISO(b.startTime)));
+  const tomorrowBookings = nextFiveBookings.filter((b) => isTomorrow(parseISO(b.startTime)));
+  const thisWeekOtherBookings = nextFiveBookings.filter(
+    (b) =>
+      !isToday(parseISO(b.startTime)) &&
+      !isTomorrow(parseISO(b.startTime)) &&
+      isThisWeek(parseISO(b.startTime)),
+  );
+  const laterBookings = nextFiveBookings.filter(
+    (b) =>
+      !isToday(parseISO(b.startTime)) &&
+      !isTomorrow(parseISO(b.startTime)) &&
+      !isThisWeek(parseISO(b.startTime)),
+  );
 
   const today = new Date();
+
+  const userSlug = user?.slug ?? 'alex-johnson';
 
   // ── Render ───────────────────────────────────────────────────────────────
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-emerald-50/30">
+    <div className="relative min-h-screen overflow-hidden">
+      {/* Gradient mesh background */}
+      <div className="absolute inset-0 -z-10">
+        <div className="absolute inset-0 bg-gradient-to-br from-slate-50 via-white to-emerald-50/30" />
+        <div className="absolute -top-24 -right-24 h-96 w-96 rounded-full bg-emerald-100/40 blur-3xl" />
+        <div className="absolute top-1/3 -left-20 h-72 w-72 rounded-full bg-teal-100/30 blur-3xl" />
+        <div className="absolute -bottom-20 right-1/4 h-64 w-64 rounded-full bg-violet-100/20 blur-3xl" />
+        <div className="absolute top-1/2 right-1/3 h-48 w-48 rounded-full bg-amber-100/15 blur-3xl" />
+      </div>
+
       <ScrollArea className="h-screen">
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
           {/* Header */}
@@ -315,7 +599,7 @@ export function BookifyDashboard() {
                   ) : (
                     <>
                       Welcome back,{' '}
-                      <span className="text-emerald-600">
+                      <span className="bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">
                         {user?.name?.split(' ')[0] ?? 'User'}
                       </span>{' '}
                       👋
@@ -329,7 +613,7 @@ export function BookifyDashboard() {
               <div className="flex items-center gap-3">
                 <Button
                   onClick={() => navigateToEventType(null)}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
+                  className="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-sm shadow-emerald-200"
                 >
                   <CalendarPlus className="size-4" />
                   New Event Type
@@ -378,49 +662,55 @@ export function BookifyDashboard() {
             )}
           </motion.div>
 
-          {/* Quick Actions */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2, duration: 0.4 }}
-            className="mb-8"
-          >
-            <Card className="border-0 shadow-sm bg-gradient-to-r from-emerald-50 to-teal-50">
-              <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="flex size-10 items-center justify-center rounded-lg bg-emerald-100">
-                    <Sparkles className="size-5 text-emerald-600" />
+          {/* Quick Actions + Booking Link Row */}
+          <div className="mb-8 grid gap-4 lg:grid-cols-2">
+            {/* Quick Actions */}
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2, duration: 0.4 }}
+            >
+              <Card className="border-0 shadow-sm bg-gradient-to-r from-emerald-50 to-teal-50 overflow-hidden relative">
+                <div className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-emerald-200/30 blur-xl" />
+                <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between relative">
+                  <div className="flex items-center gap-3">
+                    <div className="flex size-10 items-center justify-center rounded-lg bg-emerald-100">
+                      <Sparkles className="size-5 text-emerald-600" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-emerald-900">Quick Actions</p>
+                      <p className="text-xs text-emerald-700/70">
+                        Create events or manage your schedule
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-sm font-semibold text-emerald-900">Quick Actions</p>
-                    <p className="text-xs text-emerald-700/70">
-                      Create events or manage your schedule
-                    </p>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => navigateToEventType(null)}
+                      className="border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                    >
+                      <CalendarPlus className="size-3.5" />
+                      New Event Type
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setView('bookings')}
+                      className="border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                    >
+                      <Users className="size-3.5" />
+                      View Bookings
+                    </Button>
                   </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => navigateToEventType(null)}
-                    className="border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
-                  >
-                    <CalendarPlus className="size-3.5" />
-                    New Event Type
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setView('bookings')}
-                    className="border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
-                  >
-                    <Users className="size-3.5" />
-                    View Bookings
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
+                </CardContent>
+              </Card>
+            </motion.div>
+
+            {/* Booking Link Card */}
+            <BookingLinkCard userSlug={userSlug} />
+          </div>
 
           {/* Main Content: Bookings + Event Types */}
           <div className="grid gap-8 lg:grid-cols-5">
@@ -478,20 +768,65 @@ export function BookifyDashboard() {
                       }
                     />
                   ) : (
-                    <ScrollArea className="max-h-[420px]">
+                    <ScrollArea className="max-h-[520px]">
                       <motion.div
                         variants={container}
                         initial="hidden"
                         animate="show"
                         className="space-y-0.5"
                       >
-                        {nextFiveBookings.map((booking) => (
-                          <BookingRow
-                            key={booking.id}
-                            booking={booking}
-                            onClick={() => navigateToBooking(booking.id)}
-                          />
-                        ))}
+                        {/* Today */}
+                        {todayBookings.length > 0 && (
+                          <>
+                            <TimeGroupLabel label="Today" color="#10B981" />
+                            {todayBookings.map((booking) => (
+                              <BookingRow
+                                key={booking.id}
+                                booking={booking}
+                                onClick={() => navigateToBooking(booking.id)}
+                              />
+                            ))}
+                          </>
+                        )}
+                        {/* Tomorrow */}
+                        {tomorrowBookings.length > 0 && (
+                          <>
+                            <TimeGroupLabel label="Tomorrow" color="#F59E0B" />
+                            {tomorrowBookings.map((booking) => (
+                              <BookingRow
+                                key={booking.id}
+                                booking={booking}
+                                onClick={() => navigateToBooking(booking.id)}
+                              />
+                            ))}
+                          </>
+                        )}
+                        {/* This Week */}
+                        {thisWeekOtherBookings.length > 0 && (
+                          <>
+                            <TimeGroupLabel label="This Week" color="#8B5CF6" />
+                            {thisWeekOtherBookings.map((booking) => (
+                              <BookingRow
+                                key={booking.id}
+                                booking={booking}
+                                onClick={() => navigateToBooking(booking.id)}
+                              />
+                            ))}
+                          </>
+                        )}
+                        {/* Later */}
+                        {laterBookings.length > 0 && (
+                          <>
+                            <TimeGroupLabel label="Later" color="#6B7280" />
+                            {laterBookings.map((booking) => (
+                              <BookingRow
+                                key={booking.id}
+                                booking={booking}
+                                onClick={() => navigateToBooking(booking.id)}
+                              />
+                            ))}
+                          </>
+                        )}
                       </motion.div>
                     </ScrollArea>
                   )}
@@ -499,13 +834,14 @@ export function BookifyDashboard() {
               </Card>
             </motion.div>
 
-            {/* Event Types */}
+            {/* Right Column: Event Types + Recent Activity */}
             <motion.div
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.4, duration: 0.4 }}
-              className="lg:col-span-2"
+              className="lg:col-span-2 flex flex-col gap-6"
             >
+              {/* Event Types */}
               <Card className="border-0 shadow-sm">
                 <CardHeader className="pb-0">
                   <div className="flex items-center justify-between">
@@ -553,7 +889,7 @@ export function BookifyDashboard() {
                       }
                     />
                   ) : (
-                    <ScrollArea className="max-h-[420px]">
+                    <ScrollArea className="max-h-[260px]">
                       <motion.div
                         variants={container}
                         initial="hidden"
@@ -572,6 +908,9 @@ export function BookifyDashboard() {
                   )}
                 </CardContent>
               </Card>
+
+              {/* Recent Activity Timeline */}
+              <RecentActivityTimeline bookings={allBookingsSorted} />
             </motion.div>
           </div>
 

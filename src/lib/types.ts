@@ -87,6 +87,7 @@ export type AppView =
   | 'event-types'
   | 'event-type-editor'
   | 'availability'
+  | 'integrations'
   | 'bookings'
   | 'booking-detail'
   | 'booking-page'

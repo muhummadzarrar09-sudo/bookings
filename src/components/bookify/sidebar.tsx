@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   Clock,
   CalendarDays,
+  Puzzle,
   CalendarCheck,
   Settings,
   Calendar,
@@ -14,6 +15,8 @@ import {
   Copy,
   Check,
   LogOut,
+  ExternalLink,
+  Sparkles,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -23,6 +26,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Badge } from '@/components/ui/badge';
 import type { AppView } from '@/lib/types';
 
 interface NavItem {
@@ -35,6 +39,7 @@ const navItems: NavItem[] = [
   { label: 'Dashboard', icon: LayoutDashboard, view: 'dashboard' },
   { label: 'Event Types', icon: Clock, view: 'event-types' },
   { label: 'Availability', icon: CalendarDays, view: 'availability' },
+  { label: 'Integrations', icon: Puzzle, view: 'integrations' },
   { label: 'Bookings', icon: CalendarCheck, view: 'bookings' },
   { label: 'Settings', icon: Settings, view: 'settings' },
 ];
@@ -77,6 +82,7 @@ export function BookifySidebar() {
       return true;
     if (view === 'bookings' && (currentView === 'bookings' || currentView === 'booking-detail')) return true;
     if (view === 'availability' && currentView === 'availability') return true;
+    if (view === 'integrations' && currentView === 'integrations') return true;
     if (view === 'settings' && currentView === 'settings') return true;
     return false;
   };
@@ -89,9 +95,11 @@ export function BookifySidebar() {
       className="relative flex h-screen flex-col bg-slate-900 text-white select-none"
       style={{ minWidth: sidebarCollapsed ? 72 : 256 }}
     >
-      {/* Logo Section */}
-      <div className="flex h-16 items-center gap-3 px-4">
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500">
+      {/* Logo Section with Glow */}
+      <div className="relative flex h-16 items-center gap-3 px-4">
+        {/* Glow effect behind logo */}
+        <div className="absolute left-4 top-1/2 -translate-y-1/2 size-9 rounded-lg bg-emerald-500/30 blur-lg" />
+        <div className="relative flex size-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-400 to-emerald-600 shadow-lg shadow-emerald-500/25">
           <Calendar className="size-5 text-white" />
         </div>
         <AnimatePresence initial={false}>
@@ -127,7 +135,7 @@ export function BookifySidebar() {
                   text-sm font-medium transition-all duration-200
                   ${
                     active
-                      ? 'bg-emerald-500/15 text-emerald-400'
+                      ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-400'
                       : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
                   }
                 `}
@@ -136,7 +144,7 @@ export function BookifySidebar() {
                 {active && (
                   <motion.div
                     layoutId="sidebar-active-indicator"
-                    className="absolute left-0 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-r-full bg-emerald-400"
+                    className="absolute left-0 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-r-full bg-gradient-to-b from-emerald-400 to-teal-400"
                     transition={{ type: 'spring', stiffness: 350, damping: 30 }}
                   />
                 )}
@@ -177,7 +185,7 @@ export function BookifySidebar() {
         </nav>
       </ScrollArea>
 
-      {/* Share Link Section */}
+      {/* Share Link Section - Improved */}
       <AnimatePresence initial={false}>
         {!sidebarCollapsed && (
           <motion.div
@@ -187,24 +195,46 @@ export function BookifySidebar() {
             transition={{ duration: 0.2 }}
             className="overflow-hidden"
           >
-            <div className="mx-3 mb-3 rounded-lg bg-slate-800/80 p-3">
-              <div className="mb-2 flex items-center gap-2 text-xs font-medium text-slate-400">
-                <Share2 className="size-3.5" />
-                Share my link
+            <div className="mx-3 mb-3 rounded-xl bg-gradient-to-br from-slate-800 to-slate-800/80 p-3 border border-slate-700/50 shadow-lg shadow-black/10">
+              <div className="mb-2.5 flex items-center gap-2">
+                <div className="flex size-5 items-center justify-center rounded-md bg-emerald-500/20">
+                  <Share2 className="size-3 text-emerald-400" />
+                </div>
+                <span className="text-xs font-semibold text-slate-300">Share my link</span>
               </div>
-              <div className="flex items-center gap-1.5 rounded-md bg-slate-900/80 px-2.5 py-1.5">
-                <span className="flex-1 truncate text-xs text-slate-300">
+              <div className="mb-2.5 flex items-center gap-1.5 rounded-lg bg-slate-900/80 px-3 py-2 border border-slate-700/40">
+                <span className="flex-1 truncate text-[11px] font-medium text-slate-300">
                   {publicLink}
                 </span>
                 <button
                   onClick={handleCopyLink}
-                  className="shrink-0 rounded p-1 text-slate-400 transition-colors hover:bg-slate-700 hover:text-emerald-400"
+                  className="shrink-0 rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-700 hover:text-emerald-400"
                 >
                   {copiedLink ? (
                     <Check className="size-3.5 text-emerald-400" />
                   ) : (
                     <Copy className="size-3.5" />
                   )}
+                </button>
+              </div>
+              <div className="flex gap-1.5">
+                <button
+                  onClick={handleCopyLink}
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald-500/15 px-2 py-1.5 text-[11px] font-medium text-emerald-400 transition-colors hover:bg-emerald-500/25"
+                >
+                  {copiedLink ? (
+                    <Check className="size-3" />
+                  ) : (
+                    <Copy className="size-3" />
+                  )}
+                  {copiedLink ? 'Copied!' : 'Copy'}
+                </button>
+                <button
+                  onClick={() => window.open(publicLink, '_blank')}
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-slate-700/50 px-2 py-1.5 text-[11px] font-medium text-slate-300 transition-colors hover:bg-slate-700"
+                >
+                  <ExternalLink className="size-3" />
+                  Preview
                 </button>
               </div>
             </div>
@@ -240,11 +270,11 @@ export function BookifySidebar() {
 
       <Separator className="bg-slate-700/60" />
 
-      {/* User Section */}
+      {/* User Section with Pro Badge */}
       <div className="flex items-center gap-3 px-3 py-3">
         <Avatar className="size-9 shrink-0 border-2 border-slate-700">
           <AvatarImage src={user?.avatarUrl ?? ''} alt={userName} />
-          <AvatarFallback className="bg-emerald-600 text-xs font-semibold text-white">
+          <AvatarFallback className="bg-gradient-to-br from-emerald-500 to-teal-600 text-xs font-semibold text-white">
             {userInitials}
           </AvatarFallback>
         </Avatar>
@@ -258,7 +288,13 @@ export function BookifySidebar() {
               className="flex min-w-0 flex-1 items-center justify-between overflow-hidden"
             >
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-slate-200">{userName}</p>
+                <div className="flex items-center gap-1.5">
+                  <p className="truncate text-sm font-medium text-slate-200">{userName}</p>
+                  <Badge className="bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[9px] font-bold px-1.5 py-0 border-0 shadow-sm shadow-amber-500/20 flex items-center gap-0.5">
+                    <Sparkles className="size-2.5" />
+                    PRO
+                  </Badge>
+                </div>
                 <p className="truncate text-xs text-slate-500">{userEmail}</p>
               </div>
               <Tooltip delayDuration={0}>

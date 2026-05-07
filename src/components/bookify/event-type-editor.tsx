@@ -195,7 +195,7 @@ function QuestionCard({
   onRemove,
   onUpdate,
 }: {
-  question: EventTypeFormValues['questions']![number];
+  question: NonNullable<EventTypeFormValues['questions']>[number];
   index: number;
   onRemove: () => void;
   onUpdate: (field: string, value: unknown) => void;
