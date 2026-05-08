@@ -101,6 +101,13 @@ export async function PATCH(
       )
     }
 
+    // TODO: Replace userId ownership check with proper session auth once NextAuth is configured
+    // FIXED: V4-BUG-3 — Verify caller owns this booking before allowing mutation
+    const requesterId = body.userId // caller must supply their userId
+    if (!requesterId || existing.hostId !== requesterId) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
     // Build update data
     const updateData: Record<string, unknown> = {}
     if (status) updateData.status = status
@@ -171,7 +178,7 @@ export async function PATCH(
 
 // DELETE /api/bookings/[id]
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -184,6 +191,13 @@ export async function DELETE(
         { error: 'Booking not found' },
         { status: 404 }
       )
+    }
+
+    // TODO: Replace userId ownership check with proper session auth once NextAuth is configured
+    // FIXED: V4-BUG-3 — Verify caller owns this booking
+    const requesterId = request.nextUrl.searchParams.get('userId')
+    if (!requesterId || existing.hostId !== requesterId) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     // Cascade delete will handle answers

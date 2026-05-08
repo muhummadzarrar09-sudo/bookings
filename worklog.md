@@ -2343,3 +2343,38 @@ Each catalog entry includes: provider, name, description, icon, colors, features
 ### No Schema Changes
 - No Prisma schema changes needed — ScheduleOverride model already existed
 - No `db:push` required
+
+---
+
+## Phase 11: v4 Bug Fixes — EndTime Validation, Asymmetric Buffer, Ownership Checks
+
+### Task: Fix 3 remaining issues identified in v4 code review
+
+**BUG 1 — Zod schema doesn't validate that endTime is after startTime**
+- File: `src/app/api/bookings/route.ts`
+- Problem: Schema validated `startTime` and `endTime` as valid ISO datetime strings independently, but never checked ordering. A booking with `endTime < startTime` would pass validation and get inserted with negative duration.
+- Fix: Added `.refine()` to `createBookingSchema` that checks `new Date(data.endTime) > new Date(data.startTime)`, with error on `endTime` path.
+- Comment: `// FIXED: V4-BUG-1`
+
+**BUG 2 — Asymmetric buffer enforcement: existing booking's bufferAfter ignored at INSERT**
+- File: `src/app/api/bookings/route.ts`
+- Problem: V3-BUG-3 fix only expanded the new booking's conflict window by its own `bufferBefore`/`bufferAfter`. But an existing confirmed booking's `bufferAfter` was invisible — a new booking could land inside an existing booking's buffer zone if the new event type had smaller buffers.
+- Fix: Added a second check inside the transaction: `nearbyBookings` fetches bookings within a 4-hour window (safe upper bound for any buffer), includes their `eventType.bufferBefore/bufferAfter`, and checks if the new slot overlaps any existing booking's effective (buffered) range.
+- Comment: `// FIXED: V4-BUG-2`
+
+**BUG 3 — No auth on PATCH/DELETE booking endpoints; anyone can cancel anyone's booking**
+- File: `src/app/api/bookings/[id]/route.ts`
+- Problem: PATCH and DELETE had no authentication or ownership checks. Anyone with a booking ID could cancel or delete it.
+- Fix: Added ownership checks requiring `userId` in request body (PATCH) or query params (DELETE) to match `booking.hostId`. Returns 403 Forbidden on mismatch. Changed DELETE's `_request` to `request` to access search params. Added TODO comments for future NextAuth replacement.
+- Comment: `// FIXED: V4-BUG-3`
+
+### Files Modified
+- `src/app/api/bookings/route.ts` — Bugs 1 & 2 (Zod refine + asymmetric buffer check)
+- `src/app/api/bookings/[id]/route.ts` — Bug 3 (ownership checks on PATCH + DELETE)
+
+### Lint Status
+- ✅ Lint passes (0 errors, 1 pre-existing warning — react-hook-form watch())
+
+### No Schema Changes
+- No Prisma schema changes needed
+- No `db:push` required

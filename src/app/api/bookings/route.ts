@@ -24,7 +24,10 @@ const createBookingSchema = z.object({
     questionId: z.string().min(1),
     answer: z.string().max(2000),
   })).optional(),
-})
+}).refine( // FIXED: V4-BUG-1 — Reject bookings where end is not after start
+  (data) => new Date(data.endTime) > new Date(data.startTime),
+  { message: 'endTime must be after startTime', path: ['endTime'] }
+)
 
 // GET /api/bookings?hostId=xxx&status=confirmed&eventTypeId=yyy&dateFrom=2024-01-01&dateTo=2024-12-31
 export async function GET(request: NextRequest) {
@@ -149,6 +152,36 @@ export async function POST(request: NextRequest) {
       })
 
       if (conflict) {
+        throw new Error('SLOT_TAKEN')
+      }
+
+      // FIXED: V4-BUG-2 — Also check if new booking lands inside any existing booking's buffer zone
+      const nearbyBookings = await tx.booking.findMany({
+        where: {
+          hostId,
+          status: { in: ['confirmed', 'pending'] },
+          // Fetch bookings within a generous window around the new slot
+          // (max possible buffer is bounded; 4 hours covers any realistic bufferAfter)
+          startTime: { lt: new Date(newEnd.getTime() + 4 * 60 * 60 * 1000) },
+          endTime: { gt: new Date(newStart.getTime() - 4 * 60 * 60 * 1000) },
+        },
+        include: {
+          eventType: {
+            select: { bufferBefore: true, bufferAfter: true },
+          },
+        },
+      })
+
+      const bufferConflict = nearbyBookings.some((existing) => {
+        const existingBufferBefore = existing.eventType.bufferBefore || 0
+        const existingBufferAfter = existing.eventType.bufferAfter || 0
+        const existingEffectiveStart = new Date(new Date(existing.startTime).getTime() - existingBufferBefore * 60000)
+        const existingEffectiveEnd = new Date(new Date(existing.endTime).getTime() + existingBufferAfter * 60000)
+        // New slot overlaps with existing booking's effective (buffered) range?
+        return newStart < existingEffectiveEnd && newEnd > existingEffectiveStart
+      })
+
+      if (bufferConflict) {
         throw new Error('SLOT_TAKEN')
       }
 
