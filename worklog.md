@@ -2503,3 +2503,24 @@ These are legitimate issues but not regressions or scheduling-engine bugs. They 
 ### No Schema Changes
 - No Prisma schema changes needed
 - No `db:push` required
+
+---
+Task ID: v6
+Agent: main
+Task: Fix V6 bugs — null userId guards in React components
+
+Work Log:
+- Read `src/components/bookings/booking-detail.tsx` — found `handleCancel` passing `userId: string | null` to `cancelBooking` without null check
+- Read `src/components/bookings/bookings-list.tsx` — found `handleBulkCancel` passing `userId: string | null` to `cancelBooking` without null check
+- Read `src/components/bookings/reschedule-dialog.tsx` — found `handleReschedule` passing `userId: string | null` to `rescheduleBooking` without null check
+- Read `prisma/schema.prisma` — confirmed no `cancelToken` field on Booking model (bonus skipped)
+- Fixed BUG 1: Added `if (!userId)` guard with `toast.error()` in `handleCancel` (booking-detail.tsx) and `handleBulkCancel` (bookings-list.tsx) — `// FIXED: V6-BUG-1`
+- Fixed BUG 2: Added `if (!userId)` guard with `toast.error()` in `handleReschedule` (reschedule-dialog.tsx) — `// FIXED: V6-BUG-2`
+- Bonus SKIPPED: `cancelToken` field does not exist on Booking model in Prisma schema
+- Ran `bun run lint` — 0 errors, 1 pre-existing warning (react-hook-form watch())
+
+Stage Summary:
+- BUG 1 (null userId in cancelBooking) — FIXED in booking-detail.tsx and bookings-list.tsx
+- BUG 2 (null userId in rescheduleBooking) — FIXED in reschedule-dialog.tsx
+- BONUS (invitee cancel token) — SKIPPED — field not in schema
+- Lint: PASS (0 errors, 1 pre-existing warning)

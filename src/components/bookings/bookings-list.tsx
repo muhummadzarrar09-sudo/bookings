@@ -585,6 +585,10 @@ export default function BookingsList() {
   };
 
   const handleBulkCancel = async () => {
+    if (!userId) { // FIXED: V6-BUG-1 — Guard against null userId before bulk cancel
+      toast.error('You must be logged in to cancel bookings');
+      return;
+    }
     const toCancel = bookings.filter(
       (b) => selectedIds.has(b.id) && b.status !== 'cancelled'
     );

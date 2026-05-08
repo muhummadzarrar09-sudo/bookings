@@ -367,6 +367,10 @@ export function RescheduleDialog({
 
   const handleReschedule = async () => {
     if (!selectedSlot) return;
+    if (!userId) { // FIXED: V6-BUG-2 — Guard against null userId before reschedule
+      toast.error('You must be logged in to reschedule a booking');
+      return;
+    }
 
     setRescheduling(true);
     try {

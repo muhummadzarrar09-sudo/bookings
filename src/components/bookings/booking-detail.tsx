@@ -285,6 +285,10 @@ export default function BookingDetail() {
 
   const handleCancel = async () => {
     if (!selectedBookingId) return;
+    if (!userId) { // FIXED: V6-BUG-1 — Guard against null userId before cancel
+      toast.error('You must be logged in to cancel a booking');
+      return;
+    }
     setCancelling(true);
     try {
       const updated = await cancelBooking(selectedBookingId, userId, cancelReason.trim() || undefined); // FIXED: V5-BUG-1
