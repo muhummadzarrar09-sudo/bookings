@@ -8,7 +8,7 @@ async function fetchAPI<T>(endpoint: string, options?: RequestInit): Promise<T> 
     ...options,
   });
   if (!res.ok) {
-    const error = await res.json().catch(() => ({ error: 'Request failed' }));
+    const error = await res.json().catch(() => ({ error: `Request failed with status ${res.status}` })); // FIXED: V6-L9 — include status in fallback error
     throw new Error(error.error || `HTTP ${res.status}`);
   }
   return res.json();

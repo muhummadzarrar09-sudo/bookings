@@ -76,7 +76,14 @@ export async function PATCH(
 
     const eventType = await db.eventType.update({
       where: { id },
-      data: body,
+      data: (() => { // FIXED: V6-H1 — field whitelist to prevent mass assignment
+        const allowedFields = ['title', 'slug', 'description', 'duration', 'color', 'active', 'position', 'location', 'locationUrl', 'minNotice', 'maxBookings', 'bufferBefore', 'bufferAfter', 'secret'] as const;
+        const safeData: Record<string, unknown> = {};
+        for (const field of allowedFields) {
+          if (field in body) safeData[field] = body[field];
+        }
+        return safeData;
+      })(),
       include: {
         questions: {
           orderBy: { position: 'asc' },

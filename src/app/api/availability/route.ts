@@ -58,6 +58,7 @@ export async function PUT(request: NextRequest) {
     }
 
     // Validate schedule entries
+    const timeFormatRegex = /^\d{2}:\d{2}$/; // FIXED: V6-M4 — validate time format
     for (const entry of schedule) {
       if (
         typeof entry.dayOfWeek !== 'number' ||
@@ -72,6 +73,20 @@ export async function PUT(request: NextRequest) {
       if (!entry.startTime || !entry.endTime) {
         return NextResponse.json(
           { error: 'startTime and endTime are required for each schedule entry' },
+          { status: 400 }
+        )
+      }
+      if (!timeFormatRegex.test(entry.startTime) || !timeFormatRegex.test(entry.endTime)) {
+        return NextResponse.json(
+          { error: 'startTime and endTime must be in HH:MM format (e.g. "09:00")' },
+          { status: 400 }
+        )
+      }
+      const [sh, sm] = entry.startTime.split(':').map(Number);
+      const [eh, em] = entry.endTime.split(':').map(Number);
+      if (sh < 0 || sh > 23 || sm < 0 || sm > 59 || eh < 0 || eh > 23 || em < 0 || em > 59) {
+        return NextResponse.json(
+          { error: 'Invalid time values: hours must be 0-23, minutes must be 0-59' },
           { status: 400 }
         )
       }

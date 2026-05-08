@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
       ],
     });
 
-    const aiMessage = response.choices[0].message.content;
+    const aiMessage = response.choices?.[0]?.message?.content ?? 'No response available'; // FIXED: V6-H17 — null-safe LLM response access
 
     return NextResponse.json({ message: aiMessage });
   } catch (error) {

@@ -179,8 +179,12 @@ export function WebhooksPage() {
         },
       });
     } else {
+      if (!userId) { // FIXED: V6-M13 — Guard against null userId before webhook create
+        toast({ title: 'Error', description: 'You must be logged in to create a webhook', variant: 'destructive' });
+        return;
+      }
       createMutation.mutate({
-        userId: userId!,
+        userId,
         url: formUrl,
         events: eventsStr,
         secret: formSecret || undefined,

@@ -608,7 +608,11 @@ export function EventTypeEditor() {
     if (isEditing && selectedEventTypeId) {
       updateMutation.mutate({ id: selectedEventTypeId, data: payload });
     } else {
-      createMutation.mutate({ ...payload, userId: userId! });
+      if (!userId) { // FIXED: V6-H18 — Guard against null userId before create
+        toast.error('You must be logged in to create an event type');
+        return;
+      }
+      createMutation.mutate({ ...payload, userId });
     }
   };
 

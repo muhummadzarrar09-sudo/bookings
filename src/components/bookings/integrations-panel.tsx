@@ -581,14 +581,16 @@ export function IntegrationsPanel() {
 
   // Mutations
   const connectMutation = useMutation({
-    mutationFn: (entry: CatalogEntry) =>
-      connectIntegration({
-        userId: userId!,
+    mutationFn: (entry: CatalogEntry) => {
+      if (!userId) throw new Error('You must be logged in'); // FIXED: V6-M13 — Guard against null userId
+      return connectIntegration({
+        userId,
         provider: entry.provider,
         name: entry.name,
         category: entry.category,
         scopes: entry.scopes.join(','),
-      }),
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['integrations', userId] });
       toast({ title: 'Integration connected', description: 'Your integration has been connected successfully.' });

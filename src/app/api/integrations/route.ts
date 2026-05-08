@@ -3,28 +3,37 @@ import { db } from '@/lib/db';
 
 // GET /api/integrations?userId=xxx
 export async function GET(request: NextRequest) {
-  const userId = request.nextUrl.searchParams.get('userId');
-  if (!userId) {
-    return NextResponse.json({ error: 'userId is required' }, { status: 400 });
-  }
+  try {
+    const userId = request.nextUrl.searchParams.get('userId');
+    if (!userId) {
+      return NextResponse.json({ error: 'userId is required' }, { status: 400 });
+    }
 
-  const integrations = await db.integration.findMany({
-    where: { userId },
-    include: {
-      logs: {
-        orderBy: { createdAt: 'desc' },
-        take: 5,
+    const integrations = await db.integration.findMany({
+      where: { userId },
+      include: {
+        logs: {
+          orderBy: { createdAt: 'desc' },
+          take: 5,
+        },
       },
-    },
-    orderBy: { createdAt: 'desc' },
-  });
+      orderBy: { createdAt: 'desc' },
+    });
 
-  return NextResponse.json(integrations);
+    return NextResponse.json(integrations);
+  } catch (error) {
+    console.error('Error fetching integrations:', error); // FIXED: V6-H14 — add try/catch
+    return NextResponse.json(
+      { error: 'Failed to fetch integrations' },
+      { status: 500 }
+    );
+  }
 }
 
 // POST /api/integrations — Connect an integration
 export async function POST(request: NextRequest) {
-  const body = await request.json();
+  try {
+    const body = await request.json();
   const { userId, provider, name, category, config, scopes } = body;
 
   if (!userId || !provider || !name || !category) {
@@ -100,4 +109,11 @@ export async function POST(request: NextRequest) {
   });
 
   return NextResponse.json(result);
+  } catch (error) {
+    console.error('Error creating integration:', error); // FIXED: V6-H13 — add try/catch
+    return NextResponse.json(
+      { error: 'Failed to create integration' },
+      { status: 500 }
+    );
+  }
 }

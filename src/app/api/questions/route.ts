@@ -109,7 +109,14 @@ export async function PUT(request: NextRequest) {
 
     const question = await db.bookingQuestion.update({
       where: { id },
-      data: fieldsToUpdate,
+      data: (() => { // FIXED: V6-H6 — field whitelist to prevent mass assignment
+        const allowedFields = ['label', 'type', 'required', 'options', 'position'] as const;
+        const safeData: Record<string, unknown> = {};
+        for (const field of allowedFields) {
+          if (field in fieldsToUpdate) safeData[field] = fieldsToUpdate[field];
+        }
+        return safeData;
+      })(),
     })
 
     return NextResponse.json(question)

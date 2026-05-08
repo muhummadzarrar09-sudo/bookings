@@ -181,8 +181,10 @@ export function OnboardingWizard() {
 
   // ── Mutations ─────────────────────────────────────────────────────────────
   const updateProfileMutation = useMutation({
-    mutationFn: (data: { name: string; bio: string; timezone: string }) =>
-      updateUser(userId!, data),
+    mutationFn: (data: { name: string; bio: string; timezone: string }) => {
+      if (!userId) throw new Error('Not logged in'); // FIXED: V6-M13
+      return updateUser(userId, data);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user', userId] });
     },
@@ -196,8 +198,10 @@ export function OnboardingWizard() {
   });
 
   const updateAvailabilityMutation = useMutation({
-    mutationFn: (data: Parameters<typeof updateAvailability>[1]) =>
-      updateAvailability(userId!, data),
+    mutationFn: (data: Parameters<typeof updateAvailability>[1]) => {
+      if (!userId) throw new Error('Not logged in'); // FIXED: V6-M13
+      return updateAvailability(userId, data);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['availability', userId] });
     },
@@ -257,6 +261,10 @@ export function OnboardingWizard() {
 
   // ── Complete onboarding ───────────────────────────────────────────────────
   const completeOnboarding = async () => {
+    if (!userId) { // FIXED: V6-M13 — Guard against null userId before onboarding
+      toast({ title: 'Error', description: 'You must be logged in to complete onboarding', variant: 'destructive' });
+      return;
+    }
     try {
       // 1. Update profile
       await updateProfileMutation.mutateAsync({
@@ -267,7 +275,7 @@ export function OnboardingWizard() {
 
       // 2. Create first event type
       const newEvent = await createEventMutation.mutateAsync({
-        userId: userId!,
+        userId,
         title: eventName || 'Quick Chat',
         duration: eventDuration,
         color: eventColor,

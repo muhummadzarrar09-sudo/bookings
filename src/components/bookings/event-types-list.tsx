@@ -763,8 +763,12 @@ export function EventTypesList() {
   };
 
   const handleDuplicate = (eventType: EventType) => {
+    if (!userId) { // FIXED: V6-M13 — Guard against null userId before duplicate
+      toast.error('You must be logged in to duplicate an event type');
+      return;
+    }
     duplicateMutation.mutate({
-      userId: userId!,
+      userId,
       title: `${eventType.title} (Copy)`,
       slug: `${eventType.slug}-copy`,
       description: eventType.description,

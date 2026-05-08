@@ -141,7 +141,10 @@ export function BrandingPage() {
 
   // Mutation to save branding to DB
   const brandingMutation = useMutation({
-    mutationFn: (data: typeof branding) => updateBranding(userId!, data),
+    mutationFn: (data: typeof branding) => {
+      if (!userId) throw new Error('Not logged in'); // FIXED: V6-M13
+      return updateBranding(userId, data);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['branding', userId] });
     },
