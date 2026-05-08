@@ -29,6 +29,7 @@ import { WebhooksPage } from '@/components/bookings/webhooks-page';
 import { WorkflowsPage } from '@/components/bookings/workflows-page';
 import { OnboardingWizard } from '@/components/bookings/onboarding-wizard';
 import { CommandPalette } from '@/components/bookings/command-palette';
+import { KeyboardShortcuts } from '@/components/bookings/keyboard-shortcuts';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
@@ -128,15 +129,16 @@ export default function Home() {
           </motion.div>
         </AnimatePresence>
         <CommandPalette />
+        <KeyboardShortcuts />
         <AIChat />
       </>
     );
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
+    <div className="flex h-screen bg-background">
       {/* Desktop sidebar - hidden on mobile */}
-      <div className="hidden md:flex">
+      <div className="hidden md:flex overflow-visible">
         <BookingsSidebar />
       </div>
 
@@ -149,7 +151,7 @@ export default function Home() {
       </Sheet>
 
       {/* Main content */}
-      <main className="flex-1 overflow-hidden">
+      <main className="flex-1 min-w-0 overflow-hidden">
         {/* Mobile top bar */}
         <div className="md:hidden flex items-center gap-3 px-4 py-3 border-b border-border/50 bg-background/80 backdrop-blur-sm sticky top-0 z-10">
           <Button
@@ -168,7 +170,7 @@ export default function Home() {
           </div>
         </div>
         <ScrollArea className="h-[calc(100vh-56px)] md:h-screen">
-          <div className="p-4 md:p-6 lg:p-8 pb-24">
+          <div className="p-4 md:p-6 lg:p-8 pb-8">
             <AnimatePresence mode="wait">
               <motion.div
                 key={currentView}
@@ -184,6 +186,7 @@ export default function Home() {
         </ScrollArea>
       </main>
       <CommandPalette />
+      <KeyboardShortcuts />
       <AIChat />
     </div>
   );

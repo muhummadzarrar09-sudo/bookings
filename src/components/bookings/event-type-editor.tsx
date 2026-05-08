@@ -13,6 +13,8 @@ import {
   GripVertical,
   Loader2,
   Check,
+  Clock,
+  AlertTriangle,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -129,9 +131,9 @@ const eventTypeSchema = z
         'Slug must be lowercase letters, numbers, and hyphens only'
       ),
     secret: z.boolean(),
-    minNotice: z.coerce.number(),
-    bufferBefore: z.coerce.number(),
-    bufferAfter: z.coerce.number(),
+    minNotice: z.coerce.number().min(0, 'Minimum notice must be 0 or greater'),
+    bufferBefore: z.coerce.number().min(0, 'Buffer before must be 0 or greater').max(120, 'Buffer before cannot exceed 120 minutes'),
+    bufferAfter: z.coerce.number().min(0, 'Buffer after must be 0 or greater').max(120, 'Buffer after cannot exceed 120 minutes'),
     questions: z.array(questionSchema).optional(),
   })
   .refine(
@@ -448,6 +450,10 @@ export function EventTypeEditor() {
   const watchLocation = watch('location');
   const watchSlug = watch('slug');
   const watchColor = watch('color');
+  const watchDuration = watch('duration');
+  const watchBufferBefore = watch('bufferBefore');
+  const watchBufferAfter = watch('bufferAfter');
+  const watchMinNotice = watch('minNotice');
 
   // Auto-generate slug from title (only when creating new)
   const handleTitleChange = useCallback(
@@ -908,102 +914,308 @@ export function EventTypeEditor() {
 
         <Separator />
 
-        {/* ── Scheduling Settings ── */}
-        <section className="space-y-5">
-          <div>
-            <h2 className="text-lg font-semibold text-foreground">
-              Scheduling Settings
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Control when people can book this event.
-            </p>
-          </div>
+        {/* ── Buffer Times Card ── */}
+        <motion.section
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.1 }}
+        >
+          <Card className="relative overflow-hidden border-emerald-100 dark:border-emerald-900/50 hover:shadow-lg hover:shadow-emerald-100/50 dark:hover:shadow-emerald-900/20 transition-all duration-300 card-glow">
+            {/* Gradient left accent bar */}
+            <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-emerald-500 to-teal-500" />
+            <CardHeader className="pb-3 pl-6">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <div className="flex items-center justify-center h-8 w-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/50">
+                  <Clock className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                </div>
+                Buffer Times
+              </CardTitle>
+              <CardDescription className="text-sm">
+                Add time before or after events to prepare or wrap up.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5 pl-6">
+              {/* Number inputs */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="bufferBefore" className="text-xs font-medium text-muted-foreground">
+                    Buffer Before
+                  </Label>
+                  <Controller
+                    name="bufferBefore"
+                    control={control}
+                    render={({ field }) => (
+                      <div className="relative">
+                        <Input
+                          id="bufferBefore"
+                          type="number"
+                          min={0}
+                          max={120}
+                          step={5}
+                          value={field.value}
+                          onChange={(e) => {
+                            const val = parseInt(e.target.value, 10);
+                            field.onChange(isNaN(val) ? 0 : Math.min(120, Math.max(0, val)));
+                          }}
+                          className={`pr-16 h-10 transition-all duration-200 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 dark:focus:ring-emerald-500/30 dark:focus:border-emerald-600 hover:border-emerald-200 dark:hover:border-emerald-800 ${errors.bufferBefore ? 'border-destructive' : ''}`}
+                        />
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-muted-foreground pointer-events-none">
+                          minutes
+                        </span>
+                      </div>
+                    )}
+                  />
+                  {errors.bufferBefore && (
+                    <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="text-xs text-destructive">
+                      {errors.bufferBefore.message}
+                    </motion.p>
+                  )}
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="bufferAfter" className="text-xs font-medium text-muted-foreground">
+                    Buffer After
+                  </Label>
+                  <Controller
+                    name="bufferAfter"
+                    control={control}
+                    render={({ field }) => (
+                      <div className="relative">
+                        <Input
+                          id="bufferAfter"
+                          type="number"
+                          min={0}
+                          max={120}
+                          step={5}
+                          value={field.value}
+                          onChange={(e) => {
+                            const val = parseInt(e.target.value, 10);
+                            field.onChange(isNaN(val) ? 0 : Math.min(120, Math.max(0, val)));
+                          }}
+                          className={`pr-16 h-10 transition-all duration-200 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 dark:focus:ring-emerald-500/30 dark:focus:border-emerald-600 hover:border-emerald-200 dark:hover:border-emerald-800 ${errors.bufferAfter ? 'border-destructive' : ''}`}
+                        />
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-muted-foreground pointer-events-none">
+                          minutes
+                        </span>
+                      </div>
+                    )}
+                  />
+                  {errors.bufferAfter && (
+                    <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="text-xs text-destructive">
+                      {errors.bufferAfter.message}
+                    </motion.p>
+                  )}
+                </div>
+              </div>
 
-          {/* Minimum Scheduling Notice */}
-          <div className="space-y-1.5">
-            <Label htmlFor="minNotice">Minimum Scheduling Notice</Label>
-            <Controller
-              name="minNotice"
-              control={control}
-              render={({ field }) => (
-                <Select
-                  value={String(field.value)}
-                  onValueChange={(val) => field.onChange(Number(val))}
+              {/* Quick preset buttons */}
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-muted-foreground">Quick Presets</Label>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { label: 'No buffer', before: 0, after: 0 },
+                    { label: '5 min each', before: 5, after: 5 },
+                    { label: '15 min each', before: 15, after: 15 },
+                    { label: '30 min each', before: 30, after: 30 },
+                  ].map((preset) => {
+                    const isActive = watchBufferBefore === preset.before && watchBufferAfter === preset.after;
+                    return (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        onClick={() => {
+                          setValue('bufferBefore', preset.before, { shouldValidate: true });
+                          setValue('bufferAfter', preset.after, { shouldValidate: true });
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 border ${
+                          isActive
+                            ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 shadow-sm'
+                            : 'bg-background border-border text-muted-foreground hover:border-emerald-200 dark:hover:border-emerald-800 hover:text-foreground'
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Visual timeline preview */}
+              <div className="space-y-2">
+                <Label className="text-xs font-medium text-muted-foreground">Timeline Preview</Label>
+                <div className="rounded-xl border border-emerald-100 dark:border-emerald-900/50 bg-gradient-to-br from-emerald-50/20 to-teal-50/10 dark:from-emerald-950/20 dark:to-teal-950/10 p-4">
+                  <div className="flex items-stretch gap-0.5 h-14 rounded-lg overflow-hidden">
+                    {/* Buffer Before */}
+                    <motion.div
+                      key={`before-${watchBufferBefore}`}
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: 1 }}
+                      transition={{ duration: 0.3, ease: [0, 0, 0.2, 1] as const }}
+                      className="flex items-center justify-center rounded-l-lg"
+                      style={{
+                        width: `${Math.max((watchBufferBefore / (watchBufferBefore + watchDuration + watchBufferAfter)) * 100, watchBufferBefore > 0 ? 8 : 0)}%`,
+                        backgroundColor: watchBufferBefore > 0 ? '#F59E0B' : 'transparent',
+                        minWidth: watchBufferBefore > 0 ? '2rem' : '0',
+                      }}
+                    >
+                      {watchBufferBefore > 0 && (
+                        <span className="text-[10px] font-bold text-white drop-shadow-sm whitespace-nowrap px-1">
+                          {watchBufferBefore}m
+                        </span>
+                      )}
+                    </motion.div>
+
+                    {/* Event Duration */}
+                    <motion.div
+                      key={`duration-${watchDuration}`}
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: 1 }}
+                      transition={{ duration: 0.3, delay: 0.1, ease: [0, 0, 0.2, 1] as const }}
+                      className="flex items-center justify-center rounded-lg"
+                      style={{
+                        width: `${(watchDuration / (watchBufferBefore + watchDuration + watchBufferAfter)) * 100}%`,
+                        backgroundColor: '#10B981',
+                        minWidth: '3rem',
+                      }}
+                    >
+                      <span className="text-[10px] font-bold text-white drop-shadow-sm whitespace-nowrap px-1">
+                        {watchDuration}m
+                      </span>
+                    </motion.div>
+
+                    {/* Buffer After */}
+                    <motion.div
+                      key={`after-${watchBufferAfter}`}
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: 1 }}
+                      transition={{ duration: 0.3, delay: 0.2, ease: [0, 0, 0.2, 1] as const }}
+                      className="flex items-center justify-center rounded-r-lg"
+                      style={{
+                        width: `${Math.max((watchBufferAfter / (watchBufferBefore + watchDuration + watchBufferAfter)) * 100, watchBufferAfter > 0 ? 8 : 0)}%`,
+                        backgroundColor: watchBufferAfter > 0 ? '#14B8A6' : 'transparent',
+                        minWidth: watchBufferAfter > 0 ? '2rem' : '0',
+                      }}
+                    >
+                      {watchBufferAfter > 0 && (
+                        <span className="text-[10px] font-bold text-white drop-shadow-sm whitespace-nowrap px-1">
+                          {watchBufferAfter}m
+                        </span>
+                      )}
+                    </motion.div>
+                  </div>
+
+                  {/* Legend */}
+                  <div className="flex items-center gap-4 mt-3">
+                    {watchBufferBefore > 0 && (
+                      <div className="flex items-center gap-1.5">
+                        <div className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: '#F59E0B' }} />
+                        <span className="text-[10px] text-muted-foreground font-medium">Buffer Before</span>
+                      </div>
+                    )}
+                    <div className="flex items-center gap-1.5">
+                      <div className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: '#10B981' }} />
+                      <span className="text-[10px] text-muted-foreground font-medium">Event</span>
+                    </div>
+                    {watchBufferAfter > 0 && (
+                      <div className="flex items-center gap-1.5">
+                        <div className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: '#14B8A6' }} />
+                        <span className="text-[10px] text-muted-foreground font-medium">Buffer After</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Total time */}
+                  <div className="mt-2 pt-2 border-t border-emerald-100 dark:border-emerald-900/50">
+                    <span className="text-[10px] text-muted-foreground">
+                      Total blocked time: <span className="font-semibold text-foreground">{watchBufferBefore + watchDuration + watchBufferAfter} min</span>
+                      {(watchBufferBefore + watchBufferAfter) > 0 && (
+                        <span className="text-muted-foreground"> ({watchDuration}m event + {watchBufferBefore + watchBufferAfter}m buffer)</span>
+                      )}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.section>
+
+        {/* ── Scheduling Notice Card ── */}
+        <motion.section
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.2 }}
+        >
+          <Card className="relative overflow-hidden border-emerald-100 dark:border-emerald-900/50 hover:shadow-lg hover:shadow-emerald-100/50 dark:hover:shadow-emerald-900/20 transition-all duration-300 card-glow">
+            {/* Gradient left accent bar */}
+            <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-amber-500 to-orange-500" />
+            <CardHeader className="pb-3 pl-6">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <div className="flex items-center justify-center h-8 w-8 rounded-lg bg-amber-50 dark:bg-amber-950/50">
+                  <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                </div>
+                Scheduling Notice
+              </CardTitle>
+              <CardDescription className="text-sm">
+                How far in advance can people book?
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4 pl-6">
+              <div className="space-y-1.5">
+                <Label htmlFor="minNotice" className="text-xs font-medium text-muted-foreground">
+                  Minimum Notice
+                </Label>
+                <Controller
+                  name="minNotice"
+                  control={control}
+                  render={({ field }) => (
+                    <Select
+                      value={String(field.value)}
+                      onValueChange={(val) => field.onChange(Number(val))}
+                    >
+                      <SelectTrigger
+                        id="minNotice"
+                        className="w-full sm:w-64 h-10 transition-all duration-200 focus:ring-2 focus:ring-amber-500/20 focus:border-amber-400 dark:focus:ring-amber-500/30 dark:focus:border-amber-600 hover:border-amber-200 dark:hover:border-amber-800"
+                      >
+                        <SelectValue placeholder="Select minimum notice" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {MIN_NOTICE_OPTIONS.map((opt) => (
+                          <SelectItem key={opt.value} value={String(opt.value)}>
+                            {opt.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </div>
+
+              {/* Friendly label display */}
+              {watchMinNotice > 0 && (
+                <motion.div
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="flex items-center gap-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-100 dark:border-amber-900/50 px-3 py-2"
                 >
-                  <SelectTrigger id="minNotice" className="w-full sm:w-64">
-                    <SelectValue placeholder="Select minimum notice" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {MIN_NOTICE_OPTIONS.map((opt) => (
-                      <SelectItem key={opt.value} value={String(opt.value)}>
-                        {opt.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  <AlertTriangle className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
+                  <span className="text-xs text-amber-700 dark:text-amber-300">
+                    Invitees must book at least{' '}
+                    <span className="font-semibold">
+                      {MIN_NOTICE_OPTIONS.find(o => o.value === watchMinNotice)?.label ?? `${watchMinNotice} minutes`}
+                    </span>{' '}
+                    in advance
+                  </span>
+                </motion.div>
               )}
-            />
-          </div>
+            </CardContent>
+          </Card>
+        </motion.section>
 
-          {/* Buffer Time */}
-          <div className="space-y-3">
-            <Label>Buffer Time</Label>
-            <p className="text-xs text-muted-foreground -mt-1">Add time before or after events to prepare or wrap up.</p>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="bufferBefore" className="text-xs text-muted-foreground">Before event</Label>
-                <Controller
-                  name="bufferBefore"
-                  control={control}
-                  render={({ field }) => (
-                    <Select
-                      value={String(field.value)}
-                      onValueChange={(val) => field.onChange(Number(val))}
-                    >
-                      <SelectTrigger id="bufferBefore" className="w-full">
-                        <SelectValue placeholder="No buffer" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="0">No buffer</SelectItem>
-                        <SelectItem value="5">5 minutes</SelectItem>
-                        <SelectItem value="10">10 minutes</SelectItem>
-                        <SelectItem value="15">15 minutes</SelectItem>
-                        <SelectItem value="30">30 minutes</SelectItem>
-                        <SelectItem value="60">1 hour</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="bufferAfter" className="text-xs text-muted-foreground">After event</Label>
-                <Controller
-                  name="bufferAfter"
-                  control={control}
-                  render={({ field }) => (
-                    <Select
-                      value={String(field.value)}
-                      onValueChange={(val) => field.onChange(Number(val))}
-                    >
-                      <SelectTrigger id="bufferAfter" className="w-full">
-                        <SelectValue placeholder="No buffer" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="0">No buffer</SelectItem>
-                        <SelectItem value="5">5 minutes</SelectItem>
-                        <SelectItem value="10">10 minutes</SelectItem>
-                        <SelectItem value="15">15 minutes</SelectItem>
-                        <SelectItem value="30">30 minutes</SelectItem>
-                        <SelectItem value="60">1 hour</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Secret Event Toggle */}
+        {/* ── Secret Event Toggle ── */}
+        <motion.section
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.3 }}
+        >
           <div className="flex items-center justify-between rounded-xl border border-emerald-100 dark:border-emerald-900/50 bg-emerald-50/30 dark:bg-emerald-950/20 p-4 transition-colors duration-200 hover:border-emerald-200 dark:hover:border-emerald-800/50">
             <div className="space-y-0.5">
               <Label className="text-base">Secret Event</Label>
@@ -1023,7 +1235,7 @@ export function EventTypeEditor() {
               )}
             />
           </div>
-        </section>
+        </motion.section>
 
         <Separator />
 

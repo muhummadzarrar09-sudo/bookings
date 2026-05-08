@@ -27,6 +27,10 @@ model User {
   branding        BrandingSetting?
   scheduleOverrides ScheduleOverride[]
   webhookEndpoints WebhookEndpoint[]
+  preferences      UserPreference[]
+  meetingNotes     MeetingNote[]
+  integrations     Integration[]
+  integrationLogs  IntegrationLog[]
 }
 
 model EventType {
@@ -119,6 +123,7 @@ model Booking {
   host          User      @relation("HostBookings", fields: [hostId], references: [id], onDelete: Cascade)
 
   answers       BookingAnswer[]
+  meetingNotes  MeetingNote[]
 }
 
 model BrandingSetting {
@@ -165,4 +170,67 @@ model WebhookEndpoint {
 
   userId      String
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model UserPreference {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key       String
+  value     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, key])
+}
+
+model MeetingNote {
+  id        String   @id @default(cuid())
+  content   String
+  pinned    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bookingId String
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Integration {
+  id           String    @id @default(cuid())
+  provider     String    // google-calendar, outlook-calendar, zoom, etc.
+  name         String    // Display name
+  category     String    // calendar, video, notification, automation, crm, payment
+  status       String    @default("disconnected") // connected, disconnected, error
+  connectedAt  DateTime?
+  lastSyncAt   DateTime?
+  config       String?   // JSON string for provider-specific config
+  scopes       String?   // Comma-separated OAuth scopes granted
+  error        String?   // Last error message if status is error
+  syncEnabled  Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  logs         IntegrationLog[]
+
+  @@unique([userId, provider])
+}
+
+model IntegrationLog {
+  id            String   @id @default(cuid())
+  action        String   // connected, disconnected, synced, error, config_updated
+  message       String
+  status        String   @default("success") // success, error, warning
+  createdAt     DateTime @default(now())
+
+  integrationId String
+  integration   Integration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  userId        String
+  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

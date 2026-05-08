@@ -21,8 +21,10 @@ import {
   Square,
   Home,
   ChevronRight,
+  ArrowUpDown,
+  CalendarRange,
 } from 'lucide-react';
-import { format, parseISO, isAfter, isBefore, isSameDay, startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, isToday, isSameMonth } from 'date-fns';
+import { format, parseISO, isAfter, isBefore, isSameDay, startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, isToday, isSameMonth, startOfDay, endOfDay, startOfToday, endOfToday, startOfWeek as startOfCurrentWeek, endOfWeek as endOfCurrentWeek, startOfMonth as startOfCurrentMonth, endOfMonth as endOfCurrentMonth, subDays } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -38,6 +40,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import { useAppStore } from '@/lib/store';
 import { getBookings, getEventTypes, cancelBooking } from '@/lib/api';
 import type { Booking, EventType } from '@/lib/types';
@@ -79,6 +86,26 @@ function statusConfig(status: string) {
         className: 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-500/25',
         icon: Timer,
       };
+  }
+}
+
+// ── Date Range Helpers ────────────────────────────────────────────────────
+
+type DateRangeFilter = 'all' | 'today' | 'week' | 'month' | 'custom';
+
+function getDateRangeFilter(range: DateRangeFilter): { from?: Date; to?: Date } {
+  const now = new Date();
+  switch (range) {
+    case 'today':
+      return { from: startOfDay(now), to: endOfDay(now) };
+    case 'week':
+      return { from: startOfCurrentWeek(now, { weekStartsOn: 0 }), to: endOfCurrentWeek(now, { weekStartsOn: 0 }) };
+    case 'month':
+      return { from: startOfCurrentMonth(now), to: endOfCurrentMonth(now) };
+    case 'custom':
+    case 'all':
+    default:
+      return {};
   }
 }
 
@@ -441,6 +468,8 @@ export default function BookingsList() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkMode, setBulkMode] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [dateRangeFilter, setDateRangeFilter] = useState<DateRangeFilter>('all');
+  const [sortBy, setSortBy] = useState<'date' | 'name' | 'status'>('date');
   const PAGE_SIZE = 10;
 
   useEffect(() => {
@@ -482,6 +511,17 @@ export default function BookingsList() {
       result = result.filter((b) => b.status === 'cancelled');
     }
 
+    // Filter by date range
+    if (dateRangeFilter !== 'all') {
+      const range = getDateRangeFilter(dateRangeFilter);
+      if (range.from) {
+        result = result.filter((b) => !isBefore(parseISO(b.startTime), range.from!));
+      }
+      if (range.to) {
+        result = result.filter((b) => !isAfter(parseISO(b.startTime), range.to!));
+      }
+    }
+
     // Filter by event type
     if (filterEventType !== 'all') {
       result = result.filter((b) => b.eventTypeId === filterEventType);
@@ -499,15 +539,27 @@ export default function BookingsList() {
       );
     }
 
-    // Sort by start time (upcoming: soonest first, past: most recent first)
-    if (activeTab === 'upcoming') {
-      result.sort((a, b) => a.startTime.localeCompare(b.startTime));
-    } else {
-      result.sort((a, b) => b.startTime.localeCompare(a.startTime));
+    // Sort
+    switch (sortBy) {
+      case 'name':
+        result.sort((a, b) => a.inviteeName.localeCompare(b.inviteeName));
+        break;
+      case 'status':
+        result.sort((a, b) => a.status.localeCompare(b.status));
+        break;
+      case 'date':
+      default:
+        // Sort by start time (upcoming: soonest first, past: most recent first)
+        if (activeTab === 'upcoming') {
+          result.sort((a, b) => a.startTime.localeCompare(b.startTime));
+        } else {
+          result.sort((a, b) => b.startTime.localeCompare(a.startTime));
+        }
+        break;
     }
 
     return result;
-  }, [bookings, activeTab, filterEventType, searchQuery]);
+  }, [bookings, activeTab, filterEventType, searchQuery, dateRangeFilter, sortBy]);
 
   // ── Pagination ─────────────────────────────────────────────────────────
   const totalPages = Math.ceil(filteredBookings.length / PAGE_SIZE);
@@ -516,7 +568,7 @@ export default function BookingsList() {
   // Reset page when filters change
   useEffect(() => {
     setPage(1);
-  }, [activeTab, filterEventType, searchQuery]);
+  }, [activeTab, filterEventType, searchQuery, dateRangeFilter, sortBy]);
 
   const handleCancelBooking = async (bookingId: string) => {
     navigateToBooking(bookingId);
@@ -623,8 +675,8 @@ export default function BookingsList() {
       </div>
 
       {/* ── Action Bar ─────────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           {/* View toggle */}
           <div className="flex items-center rounded-lg border border-border bg-muted/50 p-0.5">
             <Button
@@ -646,6 +698,33 @@ export default function BookingsList() {
               Calendar
             </Button>
           </div>
+
+          {/* Date Range Filter */}
+          <Select value={dateRangeFilter} onValueChange={(v) => setDateRangeFilter(v as DateRangeFilter)}>
+            <SelectTrigger className="w-[130px] h-7 text-xs">
+              <CalendarRange className="size-3.5 mr-1.5 text-muted-foreground" />
+              <SelectValue placeholder="Date range" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All time</SelectItem>
+              <SelectItem value="today">Today</SelectItem>
+              <SelectItem value="week">This week</SelectItem>
+              <SelectItem value="month">This month</SelectItem>
+            </SelectContent>
+          </Select>
+
+          {/* Sort by */}
+          <Select value={sortBy} onValueChange={(v) => setSortBy(v as 'date' | 'name' | 'status')}>
+            <SelectTrigger className="w-[120px] h-7 text-xs">
+              <ArrowUpDown className="size-3.5 mr-1.5 text-muted-foreground" />
+              <SelectValue placeholder="Sort by" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="date">Date</SelectItem>
+              <SelectItem value="name">Name</SelectItem>
+              <SelectItem value="status">Status</SelectItem>
+            </SelectContent>
+          </Select>
 
           {/* Bulk actions toggle */}
           {viewMode === 'list' && (

@@ -1,4 +1,4 @@
-import type { User, EventType, Availability, Booking, TimeSlot, BookingQuestion, ScheduleOverride, BrandingSettings, WebhookEndpoint } from './types';
+import type { User, EventType, Availability, Booking, TimeSlot, BookingQuestion, ScheduleOverride, BrandingSettings, WebhookEndpoint, BookingStats, MeetingNote, Integration, IntegrationLog } from './types';
 
 const API_BASE = '/api';
 
@@ -232,3 +232,101 @@ export const deleteWebhook = (id: string) =>
 // ── Seed ───────────────────────────────────────────────────────────────────────
 
 export const seedDatabase = () => fetchAPI<User>('/seed');
+
+// ── Preferences ────────────────────────────────────────────────────────────────
+
+export const getUserPreferences = (userId: string) =>
+  fetchAPI<Record<string, string>>(`/preferences?userId=${userId}`);
+
+export const setUserPreference = (userId: string, key: string, value: string) =>
+  fetchAPI<void>('/preferences', {
+    method: 'PUT',
+    body: JSON.stringify({ userId, key, value }),
+  });
+
+export const deleteUserPreference = (userId: string, key: string) =>
+  fetchAPI<void>(`/preferences/${encodeURIComponent(key)}?userId=${userId}`, {
+    method: 'DELETE',
+  });
+
+// ── Meeting Notes ────────────────────────────────────────────────────────────
+
+export const getMeetingNotes = (bookingId: string) =>
+  fetchAPI<MeetingNote[]>(`/meeting-notes?bookingId=${bookingId}`);
+
+export const createMeetingNote = (data: { bookingId: string; content: string; userId: string; pinned?: boolean }) =>
+  fetchAPI<MeetingNote>('/meeting-notes', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+
+export const updateMeetingNote = (id: string, data: { content?: string; pinned?: boolean }) =>
+  fetchAPI<MeetingNote>(`/meeting-notes/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
+
+export const deleteMeetingNote = (id: string) =>
+  fetchAPI<void>(`/meeting-notes/${id}`, { method: 'DELETE' });
+
+// ── Booking Stats ──────────────────────────────────────────────────────────────
+
+export const getBookingStats = (userId: string, period?: string) => {
+  const query = new URLSearchParams({ userId });
+  if (period) query.set('period', period);
+  return fetchAPI<BookingStats>(`/bookings/stats?${query}`);
+};
+
+// ── Integrations ───────────────────────────────────────────────────────────
+
+export const getIntegrations = (userId: string) =>
+  fetchAPI<Integration[]>(`/integrations?userId=${userId}`);
+
+export const getIntegration = (id: string) =>
+  fetchAPI<Integration>(`/integrations/${id}`);
+
+export const connectIntegration = (data: {
+  userId: string;
+  provider: string;
+  name: string;
+  category: string;
+  config?: Record<string, unknown>;
+  scopes?: string;
+}) =>
+  fetchAPI<Integration>('/integrations', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+
+export const updateIntegration = (
+  id: string,
+  data: {
+    status?: string;
+    config?: Record<string, unknown>;
+    syncEnabled?: boolean;
+    error?: string | null;
+  },
+) =>
+  fetchAPI<Integration>(`/integrations/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
+
+export const disconnectIntegration = (id: string) =>
+  fetchAPI<Integration>(`/integrations/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status: 'disconnected' }),
+  });
+
+export const deleteIntegration = (id: string) =>
+  fetchAPI<void>(`/integrations/${id}`, { method: 'DELETE' });
+
+export const testIntegration = (id: string) =>
+  fetchAPI<{ success: boolean; message: string; latency?: number }>(`/integrations/${id}/test`, {
+    method: 'POST',
+  });
+
+export const syncIntegration = (id: string) =>
+  fetchAPI<{ success: boolean; message: string; syncedAt: string; integration: Integration }>(`/integrations/${id}/sync`, {
+    method: 'POST',
+  });

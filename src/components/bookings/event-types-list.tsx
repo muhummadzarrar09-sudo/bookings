@@ -212,7 +212,145 @@ function EmptyState({ onCreate }: { onCreate: () => void }) {
   );
 }
 
-// ── Event Type Card ────────────────────────────────────────────────────────────
+// ── Grid Card Component ─────────────────────────────────────────────────────
+
+function EventTypeGridCard({
+  eventType,
+  onEdit,
+  onDelete,
+  onToggle,
+  onDuplicate,
+  onView,
+  bookingCount,
+  index,
+}: {
+  eventType: EventType;
+  onEdit: (id: string) => void;
+  onDelete: (id: string) => void;
+  onToggle: (id: string, active: boolean) => void;
+  onDuplicate: (eventType: EventType) => void;
+  onView: (slug: string) => void;
+  bookingCount: number;
+  index: number;
+}) {
+  const [deleteOpen, setDeleteOpen] = useState(false);
+
+  return (
+    <>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.95 }}
+        transition={{ duration: 0.25, delay: index * 0.04 }}
+      >
+        <Card className="group overflow-hidden hover:shadow-xl hover:shadow-emerald-500/5 dark:hover:shadow-emerald-500/10 border hover:border-emerald-200/50 dark:hover:border-emerald-700/50 card-glow transition-all duration-300 hover:-translate-y-0.5">
+          {/* Top color bar */}
+          <div
+            className="h-1.5 w-full transition-all duration-200 group-hover:h-2"
+            style={{ background: `linear-gradient(to right, ${eventType.color}, ${eventType.color}80)` }}
+          />
+          <CardContent className="p-4">
+            <div className="flex items-start justify-between gap-2 mb-3">
+              <div className="min-w-0 flex-1">
+                <h3 className="text-sm font-semibold truncate">{eventType.title}</h3>
+                {!eventType.active && (
+                  <Badge variant="secondary" className="text-[10px] mt-1 bg-muted text-muted-foreground dark:bg-slate-800 dark:text-slate-400">
+                    Inactive
+                  </Badge>
+                )}
+              </div>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="size-7 shrink-0 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition-all duration-200">
+                    <MoreHorizontal className="size-3.5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-44">
+                  <DropdownMenuItem onClick={() => onView(eventType.slug)}>
+                    <Eye className="mr-2 h-4 w-4" />
+                    View Booking Page
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => onEdit(eventType.id)}>
+                    <Pencil className="mr-2 h-4 w-4" />
+                    Edit
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => onDuplicate(eventType)}>
+                    <Files className="mr-2 h-4 w-4" />
+                    Duplicate
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem variant="destructive" onClick={() => setDeleteOpen(true)}>
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Delete
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+
+            <div className="flex items-center gap-3 text-xs text-muted-foreground mb-3">
+              <span className="flex items-center gap-1">
+                <Clock className="size-3" />
+                {formatDuration(eventType.duration)}
+              </span>
+              <span className="flex items-center gap-1">
+                <Users className="size-3" />
+                {bookingCount}
+              </span>
+            </div>
+
+            {eventType.description && (
+              <p className="text-xs text-muted-foreground line-clamp-2 mb-3">
+                {eventType.description}
+              </p>
+            )}
+
+            <div className="flex items-center justify-between pt-2 border-t border-border/50">
+              <button
+                onClick={() => onView(eventType.slug)}
+                className="text-[11px] text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300 transition-colors flex items-center gap-1"
+              >
+                <Link2 className="size-3" />
+                View page
+              </button>
+              <Switch
+                checked={eventType.active}
+                onCheckedChange={(checked) => onToggle(eventType.id, checked)}
+                className="data-[state=checked]:bg-emerald-500 scale-75 origin-right"
+              />
+            </div>
+          </CardContent>
+        </Card>
+      </motion.div>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete event type?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete &ldquo;{eventType.title}&rdquo; and
+              all associated booking data. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                onDelete(eventType.id);
+                setDeleteOpen(false);
+              }}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+
+// ── Event Type Card (List View) ────────────────────────────────────────────
 
 function EventTypeCard({
   eventType,
@@ -290,7 +428,7 @@ function EventTypeCard({
           <div className="h-0.5 bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full mb-1 transition-all duration-200" />
         )}
         <Card
-          className={`overflow-hidden group transition-all duration-300 hover:shadow-xl hover:shadow-emerald-500/5 dark:hover:shadow-emerald-500/10 border hover:border-emerald-200/50 dark:hover:border-emerald-700/50 card-glow ${viewMode === 'list' ? '' : ''} ${
+          className={`overflow-hidden group transition-all duration-300 hover:shadow-xl hover:shadow-emerald-500/5 dark:hover:shadow-emerald-500/10 border hover:border-emerald-200/50 dark:hover:border-emerald-700/50 card-glow ${
             isDragging
               ? 'opacity-50 border-emerald-400 dark:border-emerald-500 shadow-lg shadow-emerald-200/30 dark:shadow-emerald-800/30 scale-[0.98]'
               : 'border-transparent'
@@ -328,7 +466,7 @@ function EventTypeCard({
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <CardTitle className={`leading-tight ${viewMode === 'list' ? 'text-sm sm:text-base' : 'text-base sm:text-lg'}`}>
+                        <CardTitle className="leading-tight text-sm sm:text-base">
                           {eventType.title}
                         </CardTitle>
                         {eventType.secret && (
@@ -372,7 +510,7 @@ function EventTypeCard({
                   </div>
 
                   <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                    {/* View button - hidden on very small screens */}
+                    {/* View button */}
                     <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -830,7 +968,7 @@ export function EventTypesList() {
             className={`h-7 text-xs gap-1.5 px-2.5 ${viewMode === 'card' ? 'bg-emerald-500 text-white hover:bg-emerald-600' : ''}`}
           >
             <LayoutGrid className="size-3.5" />
-            Card
+            Grid
           </Button>
           <Button
             variant={viewMode === 'list' ? 'default' : 'ghost'}
@@ -862,7 +1000,25 @@ export function EventTypesList() {
         </motion.div>
       ) : sortedEventTypes.length === 0 ? (
         <EmptyState onCreate={() => navigateToEventType(null)} />
+      ) : viewMode === 'card' ? (
+        /* Grid View */
+        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+          {sortedEventTypes.map((eventType, index) => (
+            <EventTypeGridCard
+              key={eventType.id}
+              eventType={eventType}
+              onEdit={(id) => navigateToEventType(id)}
+              onDelete={handleDelete}
+              onToggle={handleToggle}
+              onDuplicate={handleDuplicate}
+              onView={(slug) => navigateToBookingPage(slug)}
+              bookingCount={bookingCounts.get(eventType.id) ?? 0}
+              index={index}
+            />
+          ))}
+        </div>
       ) : (
+        /* List View */
         <AnimatePresence mode="popLayout">
           <div className="space-y-4">
             {sortedEventTypes.map((eventType, index) => (

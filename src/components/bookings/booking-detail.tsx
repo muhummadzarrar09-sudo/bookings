@@ -48,6 +48,7 @@ import { getBooking, cancelBooking, getEventType, addBookingNote, deleteBookingN
 import type { Booking, EventType, BookingAnswer } from '@/lib/types';
 import { toast } from 'sonner';
 import { RescheduleDialog } from '@/components/bookings/reschedule-dialog';
+import { MeetingNotesPanel } from '@/components/bookings/meeting-notes-panel';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 
@@ -238,7 +239,7 @@ function TimelineItem({
 // ── Main Booking Detail ─────────────────────────────────────────────────────
 
 export default function BookingDetail() {
-  const { selectedBookingId, setView } = useAppStore();
+  const { selectedBookingId, setView, userId } = useAppStore();
   const [booking, setBooking] = useState<Booking | null>(null);
   const [eventType, setEventType] = useState<EventType | null>(null);
   const [loading, setLoading] = useState(true);
@@ -961,6 +962,17 @@ export default function BookingDetail() {
           </CardContent>
         </Card>
       </motion.div>
+
+      {/* ── Meeting Notes Panel ──────────────────────────────────────────────── */}
+      {selectedBookingId && userId && (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.2 }}
+        >
+          <MeetingNotesPanel bookingId={selectedBookingId} userId={userId} />
+        </motion.div>
+      )}
     </div>
   );
 }

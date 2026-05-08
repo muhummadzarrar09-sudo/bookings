@@ -105,6 +105,7 @@ export type AppView =
   | 'email-templates'
   | 'webhooks'
   | 'workflows'
+  | 'meeting-notes'
   | 'onboarding';
 
 export interface Notification {
@@ -162,6 +163,63 @@ export interface OnboardingStep {
   title: string;
   description: string;
   completed: boolean;
+}
+
+export interface BookingStats {
+  totalBookings: number;
+  confirmedBookings: number;
+  cancelledBookings: number;
+  pendingBookings: number;
+  averageDuration: number;
+  totalMinutesBooked: number;
+  bookingsByDay: Record<string, number>;
+  bookingsByHour: Record<string, number>;
+  topEventType: { id: string; title: string; count: number } | null;
+  confirmationRate: number;
+  period: { start: string; end: string };
+}
+
+export interface MeetingNote {
+  id: string;
+  content: string;
+  pinned: boolean;
+  createdAt: string;
+  updatedAt: string;
+  bookingId: string;
+  userId: string;
+  user?: {
+    id: string;
+    name: string;
+    email: string;
+  };
+}
+
+export interface Integration {
+  id: string;
+  provider: string;
+  name: string;
+  category: 'calendar' | 'video' | 'notification' | 'automation' | 'crm' | 'payment';
+  status: 'connected' | 'disconnected' | 'error';
+  connectedAt: string | null;
+  lastSyncAt: string | null;
+  config: string | null;
+  scopes: string | null;
+  error: string | null;
+  syncEnabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+  userId: string;
+  logs?: IntegrationLog[];
+}
+
+export interface IntegrationLog {
+  id: string;
+  action: string;
+  message: string;
+  status: 'success' | 'error' | 'warning';
+  createdAt: string;
+  integrationId: string;
+  userId: string;
 }
 
 export interface AppState {

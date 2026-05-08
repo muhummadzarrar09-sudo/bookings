@@ -672,6 +672,64 @@ Bookify is a Calendly clone built with Next.js 16, TypeScript, Tailwind CSS, sha
 
 ---
 
+## Phase 9: Buffer Times & Minimum Scheduling Notice UI Enhancement
+
+### Task 5-b: Add Buffer Times & Minimum Scheduling Notice to Event Type Editor
+
+**Modified** `src/components/bookings/event-type-editor.tsx`:
+
+**1. Updated Imports:**
+- Added `Clock` and `AlertTriangle` icons from lucide-react
+
+**2. Updated Zod Schema Validation:**
+- `bufferBefore`: `z.coerce.number().min(0).max(120)` — ensures 0–120 minutes
+- `bufferAfter`: `z.coerce.number().min(0).max(120)` — ensures 0–120 minutes
+- `minNotice`: `z.coerce.number().min(0)` — ensures non-negative
+
+**3. Added Form Watch Fields:**
+- `watchDuration`, `watchBufferBefore`, `watchBufferAfter`, `watchMinNotice` — for timeline preview and conditional rendering
+
+**4. Replaced Scheduling Settings Section with Premium Card-Based UI:**
+
+- **Buffer Times Card** (emerald/teal gradient accent bar):
+  - Card with Clock icon, title "Buffer Times", description
+  - Two number inputs (0-120, step 5) with "minutes" suffix overlay
+  - Quick preset buttons: "No buffer", "5 min each", "15 min each", "30 min each" — active state highlighted with emerald styling
+  - Visual timeline preview:
+    - Color-coded blocks: amber (#F59E0B) for buffer before, emerald (#10B981) for event duration, teal (#14B8A6) for buffer after
+    - Proportional width based on duration values
+    - Animated entrance with framer-motion scaleX transitions
+    - Duration labels on each block (e.g., "5m", "30m")
+    - Legend showing only active buffer types
+    - Total blocked time summary with breakdown
+
+- **Scheduling Notice Card** (amber/orange gradient accent bar):
+  - Card with AlertTriangle icon, title "Scheduling Notice", description
+  - Select dropdown with options: No minimum, 15 minutes, 30 minutes, 1 hour, 2 hours, 4 hours, 8 hours, 12 hours, 1 day, 2 days, 7 days
+  - Friendly label display: animated amber info banner showing "Invitees must book at least [X] in advance" when a minimum is set
+
+- **Secret Event Toggle** (separate section with emerald styling, preserved from original)
+
+**5. Styling Features:**
+- Gradient left accent bars (emerald-to-teal for Buffer, amber-to-orange for Notice)
+- Card hover shadows with emerald/amber tinting
+- `card-glow` class for premium dark mode hover effect
+- Framer-motion staggered entrance animations (0.1s, 0.2s, 0.3s delays)
+- Responsive grid layout for inputs (1 col mobile, 2 cols desktop)
+- Number inputs with right-aligned "minutes" suffix overlay
+- Preset buttons with active state and hover transitions
+- Timeline preview with gradient background, border, and animated blocks
+
+### Lint & Build Status
+- ✅ Lint passes (0 errors, 1 pre-existing warning about react-hook-form watch())
+- ✅ Dev server running without errors
+- ✅ No schema changes — bufferBefore, bufferAfter, minNotice already exist in Prisma
+- ✅ No API changes — existing event-types API already handles these fields
+- ✅ Form default values already include bufferBefore/bufferAfter/minNotice
+- ✅ Form submission payload already includes these fields
+
+---
+
 ## Phase 4 (Current Session): QA, Dark Mode, AI Chatbot, Performance & Final Polish
 
 ### QA Testing Results
@@ -1695,3 +1753,555 @@ Stage Summary:
 ### Lint & Build Status
 - ✅ Lint passes (0 errors, 1 pre-existing warning)
 - ✅ Dev server running without errors
+
+---
+
+## Phase 14: Meeting Notes Feature (Task 5-a)
+
+### Task 5-a: Add "Meeting Notes" Feature
+
+**1. Updated Prisma Schema** (`prisma/schema.prisma`):
+- Added `MeetingNote` model with fields: id (cuid), content (String), pinned (Boolean, default false), createdAt (DateTime), updatedAt (DateTime), bookingId (String, @relation), userId (String, @relation)
+- Added `meetingNotes MeetingNote[]` relation to User model
+- Added `meetingNotes MeetingNote[]` relation to Booking model
+- Ran `bun run db:push` to sync database and regenerated Prisma client
+
+**2. Created API Route** (`src/app/api/meeting-notes/route.ts`):
+- **GET**: List notes for a booking (query: `bookingId`) — Returns notes sorted by pinned desc, then createdAt desc, with user relation (id, name, email)
+- **POST**: Create a note (body: `{ bookingId, content, userId, pinned? }`) — Validates all required fields, verifies booking and user exist, returns created note with user relation, status 201
+
+**3. Created API Route** (`src/app/api/meeting-notes/[id]/route.ts`):
+- **PATCH**: Update a note (body: `{ content?, pinned? }`) — Validates at least one field provided, verifies note exists, validates content non-empty if provided, returns updated note with user relation
+- **DELETE**: Delete a note — Verifies note exists, deletes and returns `{ success: true }`
+
+**4. Updated Types** (`src/lib/types.ts`):
+- Added `'meeting-notes'` to `AppView` type union
+- Added `MeetingNote` interface with id, content, pinned, createdAt, updatedAt, bookingId, userId, and optional user relation
+
+**5. Updated API Helpers** (`src/lib/api.ts`):
+- Added `MeetingNote` to import from types
+- Added `getMeetingNotes(bookingId)` — GET /api/meeting-notes?bookingId=xxx
+- Added `createMeetingNote(data)` — POST /api/meeting-notes
+- Added `updateMeetingNote(id, data)` — PATCH /api/meeting-notes/[id]
+- Added `deleteMeetingNote(id)` — DELETE /api/meeting-notes/[id]
+
+**6. Created MeetingNotesPanel Component** (`src/components/bookings/meeting-notes-panel.tsx`):
+- Premium panel with emerald/teal gradient accent bar
+- **Header**: FileText icon with emerald bg, title "Meeting Notes", note count badge, note summary text
+- **Add Note Form**: Textarea with emerald border gradient bg, ⌘+Enter shortcut, char count, gradient submit button with loading spinner
+- **Notes List**: Max height 480px with scroll overflow
+  - **Pinned Notes Section**: Pin icon with emerald label, count badge, separated from recent notes by divider
+  - **Recent Notes Section**: Clock icon with muted label
+  - **Note Cards**: Rounded-xl with hover shadow and card-glow, pinned indicator (left gradient bar), content display, footer with author name, timestamp (timeAgo), pin toggle button (PinOff for pinned, Pin for unpinned), delete button with hover destructive styling
+  - Pinned note cards have emerald border and bg tint; unpinned cards use standard card bg
+  - Actions appear on hover (opacity transition) except pinned pin button which is always visible
+- **Delete Confirmation Dialog**: AlertCircle icon, note content preview, Cancel + destructive Delete button with loading spinner
+- **Empty State**: Floating StickyNote icon animation, title "No meeting notes", description text
+- **Loading State**: 3 skeleton shimmer placeholders
+- Framer-motion animations: Note cards entrance with staggered delay, layout animations for reordering, AnimatePresence for sections
+
+**7. Updated Booking Detail** (`src/components/bookings/booking-detail.tsx`):
+- Imported `MeetingNotesPanel` component
+- Added `userId` from `useAppStore` destructure
+- Added MeetingNotesPanel as new section below the Notes card, with animated entrance (delay 0.2s)
+- Receives `bookingId` and `userId` props from the booking detail view
+
+### API Testing Results
+- ✅ GET /api/meeting-notes?bookingId=xxx returns empty array for new booking
+- ✅ POST /api/meeting-notes creates note with user relation, returns 201
+- ✅ PATCH /api/meeting-notes/[id] with pinned:true updates note correctly
+- ✅ DELETE /api/meeting-notes/[id] returns { success: true }
+- ✅ All CRUD operations verified via curl
+
+### Lint & Build Status
+- ✅ Lint passes (0 errors, 1 pre-existing warning)
+- ✅ Dev server running (HTTP 200)
+- ✅ Prisma client regenerated with MeetingNote model
+
+### Files Created
+- `src/app/api/meeting-notes/route.ts` — NEW: GET + POST meeting notes API
+- `src/app/api/meeting-notes/[id]/route.ts` — NEW: PATCH + DELETE meeting notes API
+- `src/components/bookings/meeting-notes-panel.tsx` — NEW: Meeting notes panel component
+
+### Files Modified
+- `prisma/schema.prisma` — Added MeetingNote model + relations to User and Booking
+- `src/lib/types.ts` — Added MeetingNote interface and 'meeting-notes' to AppView
+- `src/lib/api.ts` — Added getMeetingNotes, createMeetingNote, updateMeetingNote, deleteMeetingNote
+- `src/components/bookings/booking-detail.tsx` — Imported MeetingNotesPanel, added userId from store, rendered panel below notes section
+
+---
+
+## Phase 15: User Preferences Backend + Booking Stats API
+
+### Task 6-a: User Preferences API & Booking Stats API
+
+#### Part A: User Preferences API
+
+**1. Added `UserPreference` model to Prisma schema** (`prisma/schema.prisma`):
+- New model with fields: `id`, `userId`, `key`, `value`, `createdAt`, `updatedAt`
+- `@@unique([userId, key])` compound unique constraint — one preference per key per user
+- `user` relation to User model with cascade delete
+- Added `preferences UserPreference[]` to User model
+- Note: Removed `@unique` from `userId` field (spec had both `@unique` and `@@unique([userId, key])` which would prevent multiple preferences per user)
+- Ran `bun run db:push` to sync schema
+
+**2. Created Preferences API route** (`src/app/api/preferences/route.ts`):
+- **GET** `/api/preferences?userId=xxx` → Returns `Record<string, string>` of all preferences for a user
+- **PUT** `/api/preferences` → Upserts a preference (body: `{ userId, key, value }`) → Returns the preference object
+- Uses `db.userPreference.findMany` for GET and `db.userPreference.upsert` with `userId_key` compound unique key for PUT
+
+**3. Created Preferences [key] API route** (`src/app/api/preferences/[key]/route.ts`):
+- **GET** `/api/preferences/[key]?userId=xxx` → Returns specific preference by key
+- **DELETE** `/api/preferences/[key]?userId=xxx` → Deletes a specific preference
+- Uses `db.userPreference.findUnique` and `db.userPreference.delete` with `userId_key` compound unique key
+- Dynamic route parameter uses Next.js 16 `params: Promise<{ key: string }>` pattern
+
+**4. Added preference API helpers** (`src/lib/api.ts`):
+- `getUserPreferences(userId: string): Promise<Record<string, string>>`
+- `setUserPreference(userId: string, key: string, value: string): Promise<void>`
+- `deleteUserPreference(userId: string, key: string): Promise<void>`
+
+#### Part B: Booking Stats API
+
+**5. Created Booking Stats API route** (`src/app/api/bookings/stats/route.ts`):
+- **GET** `/api/bookings/stats?userId=xxx&period=30d` → Returns comprehensive booking statistics
+- Supports period query param: `'7d'`, `'30d'`, `'90d'`, `'all'` (defaults to `'30d'`)
+- Returns JSON with:
+  - `totalBookings`, `confirmedBookings`, `cancelledBookings`, `pendingBookings`
+  - `averageDuration` (minutes, for confirmed+pending bookings)
+  - `totalMinutesBooked` (for confirmed+pending bookings)
+  - `bookingsByDay` — `{ Mon: number, Tue: number, ... }`
+  - `bookingsByHour` — `{ 0: number, 1: number, ... 23: number }`
+  - `topEventType` — `{ id, title, count }` or `null`
+  - `confirmationRate` — percentage (0–100)
+  - `period` — `{ start: ISO string, end: ISO string }`
+- Computes all stats from actual booking data in the database with eventType relation included
+
+**6. Added `BookingStats` interface** (`src/lib/types.ts`):
+- Full TypeScript interface matching the API response shape
+- Nested `topEventType` and `period` objects
+
+**7. Added booking stats API helper** (`src/lib/api.ts`):
+- `getBookingStats(userId: string, period?: string): Promise<BookingStats>`
+- Added `BookingStats` to imports from `./types`
+
+### Testing Results
+- ✅ GET /api/preferences returns empty object for new user
+- ✅ PUT /api/preferences upserts a preference correctly (returns 201 with created object)
+- ✅ PUT /api/preferences updates existing preference (upsert behavior)
+- ✅ GET /api/preferences returns all preferences as Record<string, string>
+- ✅ GET /api/preferences/[key] returns specific preference
+- ✅ DELETE /api/preferences/[key] deletes a preference
+- ✅ GET /api/bookings/stats returns correct statistics for all periods (7d, 30d, 90d, all)
+- ✅ Stats correctly compute totalBookings, confirmedBookings, cancelledBookings, pendingBookings
+- ✅ averageDuration and totalMinutesBooked computed from booking start/end times
+- ✅ bookingsByDay and bookingsByHour distributions computed correctly
+- ✅ topEventType returns most frequent event type with id, title, count
+- ✅ confirmationRate is percentage (e.g., 80 for 4/5 confirmed)
+- ✅ period object returns correct start/end ISO dates
+- ✅ Lint passes (0 errors, 1 pre-existing warning)
+
+### Files Created
+- `src/app/api/preferences/route.ts` — NEW: GET all preferences, PUT upsert preference
+- `src/app/api/preferences/[key]/route.ts` — NEW: GET specific preference, DELETE preference
+- `src/app/api/bookings/stats/route.ts` — NEW: GET booking statistics
+
+### Files Modified
+- `prisma/schema.prisma` — Added UserPreference model + preferences relation to User
+- `src/lib/db.ts` — Simplified to clean PrismaClient singleton pattern
+- `src/lib/types.ts` — Added BookingStats interface
+- `src/lib/api.ts` — Added getUserPreferences, setUserPreference, deleteUserPreference, getBookingStats helpers; added BookingStats to imports
+
+---
+
+## Phase 10: UI/UX Polish & Integrate Booking Stats API
+
+### Task 7-a: Booking Stats API Integration, Keyboard Shortcuts, Sidebar Badges, UI Polish
+
+#### Part 1: Integrate Booking Stats API into Analytics Dashboard
+
+**Modified** `src/components/bookings/analytics-dashboard.tsx`:
+
+- Added TanStack Query for `/api/bookings/stats` API with period mapping (7→7d, 30→30d, 90→90d)
+- Uses stats data for stat cards with client-side fallback when API fails
+- Added "Total Booked" (totalMinutesBooked) as 5th stat card with Timer icon and rose gradient
+- Confirmation rate now sourced from API `confirmationRate` field
+- Average duration sourced from API `averageDuration` field
+- Popular time slots chart uses `bookingsByHour` from API data
+- Added "Busiest Days" chart showing `bookingsByDay` data from API (Mon-Sun bar chart)
+- Status breakdown uses `confirmedBookings`, `cancelledBookings`, `pendingBookings` from API
+- Shows "Using cached data" badge when API fails
+- Stat cards now in 5-column grid (sm:2, lg:5)
+- Fixed conditional `useMemo` hooks (moved to separate `clientAvgDuration` and `clientTotalMinutesBooked` with nullish coalescing)
+
+#### Part 2: Keyboard Shortcuts Help Panel
+
+**Created** `src/components/bookings/keyboard-shortcuts.tsx`:
+
+- Dialog component showing all keyboard shortcuts
+- 3 categories: Navigation (⌘1-5, ⌘,), Actions (⌘N, ⌘K, /), General (?, Esc)
+- Each shortcut uses `<kbd>` styled badges (KeyBadge component) for key display
+- Opens with `?` key (only when not in input/textarea/select)
+- Closes with Escape key
+- Header with gradient emerald-to-teal icon and description
+- Categories separated by dividers with colored dot indicators
+- Footer hint showing "?" shortcut
+- Framer Motion staggered entrance animations
+- Emerald/teal accent colors throughout
+
+**Modified** `src/app/page.tsx`:
+- Imported and rendered `<KeyboardShortcuts />` in both full-page and sidebar layouts
+
+#### Part 3: Enhanced Sidebar with Counter Badges
+
+**Modified** `src/components/bookings/sidebar.tsx`:
+
+- Added `getBookings` query to sidebar for counter badge data
+- Computed `upcomingBookingsCount` (status != cancelled, startTime > now)
+- Computed `unreadNotificationsCount` from Zustand store
+- Counter badge on "Bookings" nav item showing upcoming count
+- Counter badge on "Notifications" nav item showing unread count
+- Badges shown as emerald pills when expanded, small emerald circles when collapsed
+- Collapsed badges show in tooltip alongside label
+- Created reusable `SectionLabel` component with:
+  - Colored dots (emerald for Pinned, teal for Scheduling, amber for Account)
+  - Glow shadow on dots
+  - Uppercase tracking-wider label styling
+  - Gradient divider line after label
+  - Collapsed state shows colored dot with tooltip
+- Unified nav button rendering via `renderNavButton()` helper to reduce duplication
+
+#### Part 4: General UI Polish
+
+**Modified** `src/components/bookings/event-types-list.tsx`:
+
+- Renamed view toggle from "Card/List" to "Grid/List" for clarity
+- Grid view: Responsive 1/2/3 column card layout using `EventTypeGridCard`
+- `EventTypeGridCard` component: compact cards with:
+  - Top color bar (h-1.5, expands on hover)
+  - Title, inactive badge, duration, booking count
+  - Truncated description
+  - "View page" link + Switch toggle in footer
+  - Dropdown menu for Edit/Duplicate/Delete actions
+  - Delete confirmation dialog
+  - Staggered entrance animations
+- List view retains existing drag-and-drop functionality
+
+**Modified** `src/components/bookings/bookings-list.tsx`:
+
+- Added Date Range filter (All time, Today, This week, This month) with `CalendarRange` icon
+- Added Sort by dropdown (Date, Name, Status) with `ArrowUpDown` icon
+- Both filters appear in the action bar between view toggle and bulk actions
+- Date range filter uses `getDateRangeFilter()` helper with date-fns startOf/endOf functions
+- Sort logic handles all 3 options with fallback to date-based sorting
+- Page resets when date range or sort changes
+
+### Build & Lint Status
+- ✅ Lint passes (0 errors, 1 pre-existing react-hook-form warning)
+- ✅ Dev server running (HTTP 200)
+- ✅ All components compile and render correctly
+
+### Files Created
+- `src/components/bookings/keyboard-shortcuts.tsx` — NEW: Keyboard shortcuts help dialog
+
+### Files Modified
+- `src/components/bookings/analytics-dashboard.tsx` — Integrated booking stats API, added totalMinutesBooked + busiest days chart
+- `src/components/bookings/sidebar.tsx` — Counter badges, SectionLabel component, bookings query, renderNavButton helper
+- `src/components/bookings/event-types-list.tsx` — Grid view with EventTypeGridCard, view toggle rename
+- `src/components/bookings/bookings-list.tsx` — Date range filter, sort by dropdown
+- `src/app/page.tsx` — Added KeyboardShortcuts import and rendering
+
+---
+
+## Phase 10: UI/UX Fixes, New Features & Backend Enhancements
+
+### Task: Comprehensive Enhancement Round
+
+#### Bugs Fixed
+1. **Sidebar clipping** — Collapse toggle button and Quick Create FAB were clipped by `overflow-hidden` on the root flex container. Fixed by adding `overflow-visible` to both the sidebar wrapper div and the sidebar's parent flex container.
+2. **Chat widget clipping on mobile** — Chat FAB and panel used `bottom-6 right-6` which was too far from edges on small screens. Fixed with responsive positioning `bottom-4 right-4 sm:bottom-6 sm:right-6` and increased max-height calc from `100vh - 6rem` to `100vh - 4rem`.
+3. **Excessive bottom padding** — Main content area had `pb-24` causing too much empty space at bottom. Reduced to `pb-8` for tighter, more professional layout.
+4. **Seed API 500 error** — `Unique constraint failed on the fields: (slug)` when trying to create user. Fixed by checking both email and slug before creating, and updating existing user if slug is already taken.
+5. **Settings sticky bar blur** — Improved from `backdrop-blur-md` to `backdrop-blur-xl` and `bg-background/80` to `bg-background/90` for better readability.
+
+#### New Features Added
+
+1. **Meeting Notes** — Full meeting notes system:
+   - New `MeetingNote` Prisma model with content, pinned, timestamps
+   - CRUD API routes (`/api/meeting-notes`, `/api/meeting-notes/[id]`)
+   - `MeetingNotesPanel` component with add note form, pin/unpin, delete with confirmation
+   - Pinned notes shown first with emerald gradient accent
+   - Integrated into Booking Detail view
+   - ⌘+Enter shortcut to submit notes
+
+2. **Buffer Times & Scheduling Notice UI** — Premium Card-based UI in Event Type Editor:
+   - Visual timeline preview (amber for buffer before, emerald for event, teal for buffer after)
+   - Quick preset buttons (No buffer, 5 min each, 15 min each, 30 min each)
+   - Scheduling Notice selector with 11 options from "No minimum" to "7 days"
+   - Zod validation for bufferBefore, bufferAfter, minNotice
+
+3. **User Preferences API** — Backend preferences system:
+   - New `UserPreference` Prisma model with key-value pairs
+   - GET/PUT/DELETE API routes (`/api/preferences`, `/api/preferences/[key]`)
+   - API helpers: getUserPreferences, setUserPreference, deleteUserPreference
+
+4. **Booking Stats API** — Comprehensive booking statistics:
+   - GET `/api/bookings/stats?userId=xxx&period=30d`
+   - Returns: totalBookings, confirmed/cancelled/pending counts, averageDuration, totalMinutesBooked, bookingsByDay, bookingsByHour, topEventType, confirmationRate
+   - Supports periods: 7d, 30d, 90d, all
+
+5. **Keyboard Shortcuts Help Panel** — Press `?` to open:
+   - 3 categories: Navigation (⌘1-5, ⌘,), Actions (⌘N, ⌘K, /), General (?, Esc)
+   - Kbd-styled key badges with emerald accents
+   - Staggered framer-motion entrance animations
+
+6. **Enhanced Sidebar** — Better category labels and counters:
+   - Counter badges on "Bookings" (upcoming count) and "Notifications" (unread count)
+   - Emerald pill badges (expanded) or small circles (collapsed)
+   - New `SectionLabel` component with colored dots and glow effects
+   - Unified `renderNavButton()` helper reducing code duplication
+
+7. **Event Types Grid/List View** — Toggle between layouts:
+   - Grid view: compact `EventTypeGridCard` in responsive 1/2/3 column grid
+   - List view: existing full-detail card layout
+   - Sort by dropdown (Custom, Duration, Name, Bookings count)
+   - Filter by dropdown (All, Active, Inactive)
+
+8. **Bookings List Enhancements** — Advanced filtering:
+   - Date Range filter (All, Today, This Week, This Month)
+   - Sort by dropdown (Date, Name, Status)
+
+9. **Analytics Dashboard Integration** — Booking Stats API:
+   - TanStack Query for `/api/bookings/stats` with period mapping
+   - New "Total Booked" stat card (totalMinutesBooked)
+   - New "Busiest Days" chart showing bookingsByDay data
+   - Client-side fallback when API fails with "Using cached data" badge
+
+### Files Created
+- `src/components/bookings/meeting-notes-panel.tsx` — Meeting notes component
+- `src/components/bookings/keyboard-shortcuts.tsx` — Keyboard shortcuts dialog
+- `src/app/api/meeting-notes/route.ts` — Meeting notes CRUD
+- `src/app/api/meeting-notes/[id]/route.ts` — Single note operations
+- `src/app/api/preferences/route.ts` — User preferences API
+- `src/app/api/preferences/[key]/route.ts` — Single preference operations
+- `src/app/api/bookings/stats/route.ts` — Booking statistics API
+
+### Files Modified
+- `src/app/page.tsx` — Fixed overflow, padding, added KeyboardShortcuts
+- `src/components/bookings/sidebar.tsx` — Fixed clipping, added counter badges, section labels
+- `src/components/bookings/ai-chat.tsx` — Fixed mobile positioning
+- `src/components/bookings/settings.tsx` — Improved sticky bar blur
+- `src/components/bookings/booking-detail.tsx` — Added MeetingNotesPanel
+- `src/components/bookings/event-type-editor.tsx` — Buffer Times & Scheduling Notice UI
+- `src/components/bookings/event-types-list.tsx` — Grid/List view, sort/filter
+- `src/components/bookings/bookings-list.tsx` — Date range, sort filters
+- `src/components/bookings/analytics-dashboard.tsx` — Stats API integration
+- `src/app/api/seed/route.ts` — Fixed unique constraint error
+- `src/lib/types.ts` — Added MeetingNote, BookingStats, UserPreference types
+- `src/lib/api.ts` — Added meeting notes, preferences, stats API helpers
+- `prisma/schema.prisma` — Added MeetingNote and UserPreference models
+
+### Lint & Build Status
+- ✅ Lint passes (0 errors, 1 pre-existing warning)
+- ✅ Dev server running (HTTP 200)
+- ✅ Seed API returning 200
+- ✅ All new APIs tested via curl
+- ✅ QA tested with agent-browser
+
+### Current Project Status
+- ✅ 15+ API route files
+- ✅ 25+ frontend component files
+- ✅ Dark mode with next-themes
+- ✅ AI scheduling assistant chatbot
+- ✅ Meeting notes system
+- ✅ Buffer times & scheduling notice UI
+- ✅ User preferences backend
+- ✅ Booking statistics API
+- ✅ Keyboard shortcuts help
+- ✅ Grid/List view for event types
+- ✅ Advanced booking filters
+- ✅ Sidebar counter badges
+- ✅ Comprehensive premium styling
+
+### Unresolved Issues / Risks
+- React Hook Form `watch()` causes a compiler warning (non-blocking)
+- No real authentication (demo user seeded on load)
+- Team members use mock data
+- No real-time updates (polling only)
+
+### Next Phase Recommendations
+1. Add real-time notifications with WebSocket for new bookings
+2. Implement real OAuth for Google/Zoom integrations
+3. Add custom email templates for booking confirmations
+4. Implement real multi-user support with authentication
+5. Add booking page performance optimization (slot caching)
+6. Add more AI features (auto-suggest meeting times, smart scheduling)
+
+---
+
+## Phase 10: Integrations Tab — Complete Backend + Frontend Rewrite
+
+### Task: Implement the Integrations Tab Correctly
+
+The previous integrations panel was a UI-only mockup with hardcoded data and no backend persistence. This phase completely rewrote it with a proper backend and feature-rich frontend.
+
+#### Part A: Database Schema
+
+**1. Added Integration model** (`prisma/schema.prisma`):
+- `id` — cuid primary key
+- `provider` — unique integration identifier (e.g., "google-calendar", "zoom")
+- `name` — display name
+- `category` — calendar, video, notification, automation, crm, payment
+- `status` — connected, disconnected, error
+- `connectedAt`, `lastSyncAt` — timestamps
+- `config` — JSON string for provider-specific configuration
+- `scopes` — comma-separated OAuth scopes granted
+- `error` — last error message
+- `syncEnabled` — toggle for auto-sync
+- `userId` — foreign key to User
+- `logs` — relation to IntegrationLog
+- `@@unique([userId, provider])` — one integration per provider per user
+
+**2. Added IntegrationLog model** (`prisma/schema.prisma`):
+- `id` — cuid primary key
+- `action` — connected, disconnected, synced, error, config_updated
+- `message` — human-readable log message
+- `status` — success, error, warning
+- `createdAt` — timestamp
+- `integrationId` — foreign key to Integration (cascade delete)
+- `userId` — foreign key to User (cascade delete)
+
+**3. Updated User model** — added `integrations` and `integrationLogs` relations
+
+#### Part B: Backend API Endpoints (4 route files)
+
+**1. GET/POST `/api/integrations/route.ts`**:
+- GET: List all integrations for a userId, with last 5 logs per integration
+- POST: Connect an integration (upsert pattern — re-connects if already exists)
+
+**2. GET/PATCH/DELETE `/api/integrations/[id]/route.ts`**:
+- GET: Single integration with last 20 logs
+- PATCH: Update status (disconnect), config, syncEnabled; auto-logs actions
+- DELETE: Remove integration and all its logs
+
+**3. POST `/api/integrations/[id]/test/route.ts`**:
+- Simulates a connection test (85% success rate for demo)
+- Updates integration status to connected or error based on result
+- Logs the test result
+
+**4. POST `/api/integrations/[id]/sync/route.ts`**:
+- Triggers manual sync for a connected integration
+- Updates lastSyncAt timestamp
+- Logs the sync event
+
+#### Part C: Types & API Helpers
+
+**Updated `src/lib/types.ts`**:
+- Added `Integration` interface with all fields
+- Added `IntegrationLog` interface with all fields
+
+**Updated `src/lib/api.ts`**:
+- Added 8 new API helper functions: `getIntegrations`, `getIntegration`, `connectIntegration`, `updateIntegration`, `disconnectIntegration`, `deleteIntegration`, `testIntegration`, `syncIntegration`
+- Updated type imports to include `Integration` and `IntegrationLog`
+
+#### Part D: Frontend — Complete IntegrationsPanel Rewrite
+
+**Completely rewrote `src/components/bookings/integrations-panel.tsx`** (1969 lines):
+
+**1. Integration Catalog** — 14 integrations across 6 categories:
+- **Calendar** (3): Google Calendar, Outlook Calendar, Apple Calendar
+- **Video** (3): Zoom, Google Meet, Microsoft Teams
+- **Notification** (3): Slack, Email (always-on), SMS
+- **Automation** (2): Zapier (coming-soon), Webhooks (navigates to webhooks page)
+- **CRM** (2): HubSpot, Salesforce (coming-soon)
+- **Payment** (2): Stripe, PayPal (coming-soon)
+
+Each catalog entry includes: provider, name, description, icon, colors, features list, OAuth scopes, and special flags (alwaysOn, comingSoon, navigateTo).
+
+**2. Stats Row** — 4 animated stat cards:
+- Connected Integrations (emerald)
+- Available Integrations (sky)
+- Last Sync (amber)
+- Active Categories (purple)
+
+**3. Search & Filter Bar**:
+- Search input with icon (filters by integration name)
+- Category filter tabs: All, Calendar, Video, Notification, Automation, CRM, Payment
+- Status filter: All, Connected, Disconnected
+
+**4. Integration Cards Grid** — Responsive (1→2→3 cols):
+- Provider icon with status dot
+- Name, description (2-line clamp)
+- Status badges: Connected (animated green dot), Always On, Disconnected, Error, Coming Soon
+- Connected cards: last synced time, sync toggle
+- Action buttons: Connect / Configure + Test + 3-dot menu (Sync Now, Disconnect, Delete)
+- Webhooks special card navigates to webhooks view
+- Connected cards get top emerald gradient bar
+- Hover lift animation
+
+**5. Connect Dialog**:
+- Provider icon and name
+- Features list with checkmark icons
+- OAuth scopes/permissions display
+- "Connect [Provider]" button with loading state
+- Simulated OAuth flow (calls API, shows success toast)
+
+**6. Configure Dialog**:
+- Connection status info (connected since, last synced)
+- Sync toggle
+- Category-specific config fields:
+  - Calendar: default calendar, sync direction, auto-accept
+  - Video: default duration, auto-recording, waiting room
+  - Notification: notification types, channel settings
+  - CRM: sync contacts, auto-create contact, pipeline stage
+  - Payment: currency, auto-capture, invoice prefix
+  - Automation: webhook URL with copy, event checkboxes, auto-retry toggle
+- Test Connection button (calls test API, shows result with latency)
+- Sync Now button (calls sync API, shows result)
+- Save Changes button
+- Disconnect button (destructive, at bottom)
+
+**7. Activity Log**:
+- Collapsible section "Recent Activity"
+- IntegrationLog entries with action icons, messages, timestamps, status badges
+- Color-coded status: success (green), error (red), warning (amber)
+- "View All" expand button
+- Empty state when no logs
+
+**8. Bug Fixes Applied**:
+- Fixed dynamic Tailwind class interpolation (replaced with static ACCENT_GRADIENT_MAP)
+- Removed unused imports (AnimatePresence, ChevronUp, X, ZapIcon)
+- Fixed global isPending states — now scoped per integration ID (testingId/syncingId state)
+- Added automation case to ConfigFields component
+
+#### Part E: Seed Data
+
+**Updated `/api/seed/route.ts`**:
+- Creates 3 demo integrations: Google Calendar (connected), Zoom (connected), Slack (disconnected)
+- Creates 3 integration logs: Google Calendar connected, Google Calendar synced, Zoom connected
+- All seeded with proper timestamps (2 days ago, 1 week ago, etc.)
+
+### Testing Results
+- ✅ Lint passes (0 errors, 1 pre-existing warning)
+- ✅ Dev server running (HTTP 200)
+- ✅ Seed API creates integration data
+- ✅ GET /api/integrations returns seeded data with logs
+- ✅ POST /api/integrations connects new integration (tested HubSpot)
+- ✅ All 4 API endpoints functional
+- ✅ TypeScript compilation passes
+
+### Files Created
+- `src/app/api/integrations/route.ts` — GET/POST integrations
+- `src/app/api/integrations/[id]/route.ts` — GET/PATCH/DELETE single integration
+- `src/app/api/integrations/[id]/test/route.ts` — Test integration connection
+- `src/app/api/integrations/[id]/sync/route.ts` — Trigger manual sync
+
+### Files Modified
+- `prisma/schema.prisma` — Added Integration and IntegrationLog models, updated User relations
+- `src/lib/types.ts` — Added Integration and IntegrationLog interfaces
+- `src/lib/api.ts` — Added 8 integration API helpers
+- `src/components/bookings/integrations-panel.tsx` — Complete rewrite (1969 lines)
+- `src/app/api/seed/route.ts` — Added demo integrations and logs
+
+### Cron Job
+- Created Bookings WebDev Review cron job (job_id: 136643, every 15 minutes, fixed_rate)

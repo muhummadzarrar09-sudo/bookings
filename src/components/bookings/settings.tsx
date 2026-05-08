@@ -245,7 +245,7 @@ export function Settings({ userId }: SettingsProps) {
   return (
     <div className="space-y-6">
       {/* Sticky Save Action Bar */}
-      <div className="sticky top-0 z-30 -mx-4 md:-mx-6 lg:-mx-8 px-4 md:px-6 lg:px-8 py-3 bg-background/80 backdrop-blur-md border-b border-border/50 flex items-center justify-between">
+      <div className="sticky top-0 z-30 -mx-4 md:-mx-6 lg:-mx-8 px-4 md:px-6 lg:px-8 py-3 bg-background/90 backdrop-blur-xl border-b border-border/50 flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold tracking-tight">Settings</h1>
           <p className="text-xs text-muted-foreground">Manage your profile and preferences</p>

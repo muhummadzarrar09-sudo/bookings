@@ -3,23 +3,52 @@ import { NextResponse } from 'next/server'
 
 export async function GET() {
   try {
-    // Seed user with upsert to avoid duplicates
-    const user = await db.user.upsert({
+    // Fast path: if user already exists with event types, return immediately
+    let user = await db.user.findUnique({
       where: { email: 'demo@bookings.com' },
-      update: {
-        name: 'Alex Johnson',
-        slug: 'alex-johnson',
-        bio: 'Product Designer & Creative Strategist',
-        timezone: 'America/New_York',
-      },
-      create: {
-        email: 'demo@bookings.com',
-        name: 'Alex Johnson',
-        slug: 'alex-johnson',
-        bio: 'Product Designer & Creative Strategist',
-        timezone: 'America/New_York',
-      },
+      include: { eventTypes: true, availabilities: true },
     })
+    if (user && user.eventTypes.length > 0) {
+      return NextResponse.json(user)
+    }
+
+    if (!user) {
+      // Check if slug is taken by a different user
+      const slugUser = await db.user.findUnique({ where: { slug: 'alex-johnson' } })
+      if (slugUser) {
+        // Use the existing user with that slug
+        user = await db.user.update({
+          where: { id: slugUser.id },
+          data: {
+            email: 'demo@bookings.com',
+            name: 'Alex Johnson',
+            bio: 'Product Designer & Creative Strategist',
+            timezone: 'America/New_York',
+          },
+        })
+      } else {
+        // Create new user
+        user = await db.user.create({
+          data: {
+            email: 'demo@bookings.com',
+            name: 'Alex Johnson',
+            slug: 'alex-johnson',
+            bio: 'Product Designer & Creative Strategist',
+            timezone: 'America/New_York',
+          },
+        })
+      }
+    } else {
+      // Update existing user (avoid slug conflict)
+      user = await db.user.update({
+        where: { id: user.id },
+        data: {
+          name: 'Alex Johnson',
+          bio: 'Product Designer & Creative Strategist',
+          timezone: 'America/New_York',
+        },
+      })
+    }
 
     // Seed event types
     const eventTypes = await Promise.all([
@@ -187,6 +216,126 @@ export async function GET() {
             status: 'pending',
             timezone: 'America/New_York',
             notes: 'Would like to chat about potential collaboration.',
+          },
+        ],
+      })
+    }
+
+    // Seed demo integrations
+    const twoDaysAgo = new Date()
+    twoDaysAgo.setDate(twoDaysAgo.getDate() - 2)
+
+    const oneHourAgo = new Date()
+    oneHourAgo.setHours(oneHourAgo.getHours() - 1)
+
+    const oneWeekAgo = new Date()
+    oneWeekAgo.setDate(oneWeekAgo.getDate() - 7)
+
+    const threeHoursAgo = new Date()
+    threeHoursAgo.setHours(threeHoursAgo.getHours() - 3)
+
+    const [googleCalendarIntegration, zoomIntegration] = await Promise.all([
+      db.integration.upsert({
+        where: { userId_provider: { userId: user.id, provider: 'google-calendar' } },
+        update: {
+          name: 'Google Calendar',
+          category: 'calendar',
+          status: 'connected',
+          connectedAt: twoDaysAgo,
+          lastSyncAt: oneHourAgo,
+          config: JSON.stringify({ defaultCalendar: 'primary', syncDirection: 'two-way', autoAccept: true }),
+          scopes: 'calendar.readonly,calendar.events',
+          syncEnabled: true,
+        },
+        create: {
+          userId: user.id,
+          provider: 'google-calendar',
+          name: 'Google Calendar',
+          category: 'calendar',
+          status: 'connected',
+          connectedAt: twoDaysAgo,
+          lastSyncAt: oneHourAgo,
+          config: JSON.stringify({ defaultCalendar: 'primary', syncDirection: 'two-way', autoAccept: true }),
+          scopes: 'calendar.readonly,calendar.events',
+          syncEnabled: true,
+        },
+      }),
+      db.integration.upsert({
+        where: { userId_provider: { userId: user.id, provider: 'zoom' } },
+        update: {
+          name: 'Zoom',
+          category: 'video',
+          status: 'connected',
+          connectedAt: oneWeekAgo,
+          lastSyncAt: threeHoursAgo,
+          config: JSON.stringify({ defaultDuration: 30, autoRecording: false, waitingRoom: true }),
+          scopes: 'meeting:write,meeting:read',
+          syncEnabled: true,
+        },
+        create: {
+          userId: user.id,
+          provider: 'zoom',
+          name: 'Zoom',
+          category: 'video',
+          status: 'connected',
+          connectedAt: oneWeekAgo,
+          lastSyncAt: threeHoursAgo,
+          config: JSON.stringify({ defaultDuration: 30, autoRecording: false, waitingRoom: true }),
+          scopes: 'meeting:write,meeting:read',
+          syncEnabled: true,
+        },
+      }),
+      db.integration.upsert({
+        where: { userId_provider: { userId: user.id, provider: 'slack' } },
+        update: {
+          name: 'Slack',
+          category: 'notification',
+          status: 'disconnected',
+          connectedAt: null,
+          lastSyncAt: null,
+          config: null,
+          scopes: null,
+          syncEnabled: true,
+        },
+        create: {
+          userId: user.id,
+          provider: 'slack',
+          name: 'Slack',
+          category: 'notification',
+          status: 'disconnected',
+          syncEnabled: true,
+        },
+      }),
+    ])
+
+    // Seed integration logs for connected integrations
+    const existingIntegrationLogs = await db.integrationLog.findMany({
+      where: { userId: user.id },
+    })
+
+    if (existingIntegrationLogs.length === 0) {
+      await db.integrationLog.createMany({
+        data: [
+          {
+            integrationId: googleCalendarIntegration.id,
+            userId: user.id,
+            action: 'connected',
+            message: 'Google Calendar connected successfully',
+            status: 'success',
+          },
+          {
+            integrationId: googleCalendarIntegration.id,
+            userId: user.id,
+            action: 'synced',
+            message: 'Calendar sync completed',
+            status: 'success',
+          },
+          {
+            integrationId: zoomIntegration.id,
+            userId: user.id,
+            action: 'connected',
+            message: 'Zoom connected successfully',
+            status: 'success',
           },
         ],
       })

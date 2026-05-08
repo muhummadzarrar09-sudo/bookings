@@ -14,6 +14,7 @@ import {
   ArrowDownRight,
   Activity,
   Zap,
+  Timer,
 } from 'lucide-react';
 import {
   AreaChart,
@@ -39,8 +40,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useAppStore } from '@/lib/store';
-import { getBookings, getEventTypes } from '@/lib/api';
-import type { EventType } from '@/lib/types';
+import { getBookings, getEventTypes, getBookingStats } from '@/lib/api';
+import type { EventType, BookingStats } from '@/lib/types';
 
 // ── Color palette ──────────────────────────────────────────────────────────────
 const CHART_COLORS = ['#10B981', '#14B8A6', '#8B5CF6', '#F59E0B', '#F43F5E'];
@@ -52,6 +53,11 @@ const STATUS_COLORS: Record<string, string> = {
 
 // ── Date range type ────────────────────────────────────────────────────────────
 type DateRange = '7' | '30' | '90';
+
+// Map DateRange to API period format
+function toApiPeriod(range: DateRange): string {
+  return `${range}d`;
+}
 
 // ── Animated counter hook ──────────────────────────────────────────────────────
 function useAnimatedCounter(target: number, duration = 1200) {
@@ -190,7 +196,14 @@ export function AnalyticsDashboard() {
   const { userId } = useAppStore();
   const [dateRange, setDateRange] = useState<DateRange>('30');
 
-  // Fetch all bookings (no status filter to get all)
+  // Fetch booking stats from the dedicated API
+  const { data: statsData, isLoading: statsLoading, isError: statsError } = useQuery({
+    queryKey: ['booking-stats', userId, dateRange],
+    queryFn: () => getBookingStats(userId!, toApiPeriod(dateRange)),
+    enabled: !!userId,
+  });
+
+  // Fetch all bookings (fallback and for detailed chart data)
   const { data: bookings = [], isLoading: bookingsLoading } = useQuery({
     queryKey: ['bookings-analytics', userId],
     queryFn: () => getBookings({ hostId: userId! }),
@@ -204,9 +217,9 @@ export function AnalyticsDashboard() {
     enabled: !!userId,
   });
 
-  const isLoading = bookingsLoading || eventTypesLoading;
+  const isLoading = bookingsLoading || eventTypesLoading || statsLoading;
 
-  // ── Compute analytics data ─────────────────────────────────────────────────
+  // ── Compute analytics data (client-side fallback) ─────────────────────────
 
   const filteredBookings = useMemo(() => {
     const cutoff = getDaysAgo(parseInt(dateRange));
@@ -223,9 +236,10 @@ export function AnalyticsDashboard() {
     });
   }, [bookings, dateRange]);
 
-  // ── Stats ──────────────────────────────────────────────────────────────────
+  // ── Stats — prefer API, fall back to client computation ──────────────────
 
-  const totalBookings = filteredBookings.length;
+  const totalBookings = statsData?.totalBookings ?? filteredBookings.length;
+
   const previousTotal = previousPeriodBookings.length;
   const bookingsChange =
     previousTotal > 0
@@ -234,17 +248,17 @@ export function AnalyticsDashboard() {
         ? 100
         : 0;
 
-  const confirmedBookings = filteredBookings.filter(
-    (b) => b.status === 'confirmed'
-  ).length;
-  const confirmationRate =
-    totalBookings > 0 ? (confirmedBookings / totalBookings) * 100 : 0;
+  const confirmationRate = statsData?.confirmationRate ?? (
+    filteredBookings.length > 0
+      ? Math.round((filteredBookings.filter((b) => b.status === 'confirmed').length / filteredBookings.length) * 100)
+      : 0
+  );
 
   const previousConfirmed = previousPeriodBookings.filter(
     (b) => b.status === 'confirmed'
   ).length;
   const previousConfirmRate =
-    previousTotal > 0 ? (previousConfirmed / previousTotal) * 100 : 0;
+    previousTotal > 0 ? Math.round((previousConfirmed / previousTotal) * 100) : 0;
   const confirmRateChange =
     previousConfirmRate > 0
       ? confirmationRate - previousConfirmRate
@@ -252,7 +266,7 @@ export function AnalyticsDashboard() {
         ? 100
         : 0;
 
-  const avgDuration = useMemo(() => {
+  const clientAvgDuration = useMemo(() => {
     if (filteredBookings.length === 0) return 0;
     const totalMin = filteredBookings.reduce((acc, b) => {
       const start = new Date(b.startTime).getTime();
@@ -261,6 +275,19 @@ export function AnalyticsDashboard() {
     }, 0);
     return Math.round(totalMin / filteredBookings.length);
   }, [filteredBookings]);
+
+  const clientTotalMinutesBooked = useMemo(() => {
+    return filteredBookings
+      .filter((b) => b.status === 'confirmed' || b.status === 'pending')
+      .reduce((acc, b) => {
+        const start = new Date(b.startTime).getTime();
+        const end = new Date(b.endTime).getTime();
+        return acc + Math.round((end - start) / 60000);
+      }, 0);
+  }, [filteredBookings]);
+
+  const avgDuration = statsData?.averageDuration ?? clientAvgDuration;
+  const totalMinutesBooked = statsData?.totalMinutesBooked ?? clientTotalMinutesBooked;
 
   const previousAvgDuration = useMemo(() => {
     if (previousPeriodBookings.length === 0) return 0;
@@ -280,18 +307,29 @@ export function AnalyticsDashboard() {
         : 0;
 
   const popularEventType = useMemo(() => {
+    // Prefer API data
+    if (statsData?.topEventType) {
+      return {
+        id: statsData.topEventType.id,
+        title: statsData.topEventType.title,
+        count: statsData.topEventType.count,
+        duration: eventTypes.find((et) => et.id === statsData.topEventType!.id)?.duration ?? 0,
+      };
+    }
     if (filteredBookings.length === 0) return null;
     const countMap: Record<string, number> = {};
     filteredBookings.forEach((b) => {
       countMap[b.eventTypeId] = (countMap[b.eventTypeId] || 0) + 1;
     });
     const topId = Object.entries(countMap).sort((a, b) => b[1] - a[1])[0]?.[0];
-    return eventTypes.find((et) => et.id === topId) ?? null;
-  }, [filteredBookings, eventTypes]);
+    const et = eventTypes.find((e) => e.id === topId) ?? null;
+    if (!et) return null;
+    return { id: et.id, title: et.title, count: countMap[et.id] ?? 0, duration: et.duration };
+  }, [statsData, filteredBookings, eventTypes]);
 
   // ── Charts data ────────────────────────────────────────────────────────────
 
-  // Bookings over time (area chart)
+  // Bookings over time (area chart) — always computed client-side for granularity
   const bookingsOverTime = useMemo(() => {
     const days = parseInt(dateRange);
     const map: Record<string, number> = {};
@@ -340,18 +378,31 @@ export function AnalyticsDashboard() {
 
   // Booking status breakdown (bar chart)
   const statusBreakdown = useMemo(() => {
-    const confirmed = filteredBookings.filter((b) => b.status === 'confirmed').length;
-    const cancelled = filteredBookings.filter((b) => b.status === 'cancelled').length;
-    const pending = filteredBookings.filter((b) => b.status === 'pending').length;
+    const confirmed = statsData?.confirmedBookings ?? filteredBookings.filter((b) => b.status === 'confirmed').length;
+    const cancelled = statsData?.cancelledBookings ?? filteredBookings.filter((b) => b.status === 'cancelled').length;
+    const pending = statsData?.pendingBookings ?? filteredBookings.filter((b) => b.status === 'pending').length;
     return [
       { name: 'Confirmed', count: confirmed, fill: STATUS_COLORS.confirmed },
       { name: 'Pending', count: pending, fill: STATUS_COLORS.pending },
       { name: 'Cancelled', count: cancelled, fill: STATUS_COLORS.cancelled },
     ];
-  }, [filteredBookings]);
+  }, [statsData, filteredBookings]);
 
-  // Popular time slots (bar chart)
+  // Popular time slots (bar chart) — prefer API data
   const popularTimeSlots = useMemo(() => {
+    if (statsData?.bookingsByHour) {
+      // Only show hours 6-22 for readability
+      const hourMap = statsData.bookingsByHour;
+      const result: { hour: string; bookings: number }[] = [];
+      for (let i = 6; i <= 22; i++) {
+        result.push({
+          hour: `${String(i).padStart(2, '0')}:00`,
+          bookings: hourMap[String(i)] ?? 0,
+        });
+      }
+      return result;
+    }
+    // Client-side fallback
     const hourMap: Record<number, number> = {};
     for (let i = 6; i <= 22; i++) hourMap[i] = 0;
     filteredBookings.forEach((b) => {
@@ -362,9 +413,18 @@ export function AnalyticsDashboard() {
       hour: `${hour.padStart(2, '0')}:00`,
       bookings: count,
     }));
-  }, [filteredBookings]);
+  }, [statsData, filteredBookings]);
 
-  // Weekly comparison (bar chart)
+  // Bookings by day of week — from stats API
+  const bookingsByDayOfWeek = useMemo(() => {
+    if (!statsData?.bookingsByDay) return null;
+    const dayOrder = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    return dayOrder
+      .map((day) => ({ day, bookings: statsData.bookingsByDay[day] ?? 0 }))
+      .filter((d) => d.bookings > 0);
+  }, [statsData]);
+
+  // Weekly comparison (bar chart) — always computed client-side
   const weeklyComparison = useMemo(() => {
     const thisWeekStart = new Date();
     thisWeekStart.setDate(thisWeekStart.getDate() - thisWeekStart.getDay());
@@ -425,8 +485,8 @@ export function AnalyticsDashboard() {
           </div>
           <div className="h-10 w-[160px] rounded-lg skeleton-shimmer" />
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {Array.from({ length: 5 }).map((_, i) => (
             <Card key={i} className="border-0 shadow-lg">
               <CardContent className="p-6">
                 <div className="flex items-start justify-between">
@@ -473,6 +533,11 @@ export function AnalyticsDashboard() {
           </p>
         </div>
         <div className="flex items-center gap-3">
+          {statsError && (
+            <Badge variant="outline" className="text-amber-600 border-amber-300 dark:text-amber-400 dark:border-amber-700 text-xs">
+              Using cached data
+            </Badge>
+          )}
           <Select
             value={dateRange}
             onValueChange={(v) => setDateRange(v as DateRange)}
@@ -490,8 +555,8 @@ export function AnalyticsDashboard() {
         </div>
       </motion.div>
 
-      {/* Stat Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Stat Cards — 5 cards now */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <StatCard
           title="Total Bookings"
           value={totalBookings}
@@ -502,7 +567,7 @@ export function AnalyticsDashboard() {
         />
         <StatCard
           title="Confirmation Rate"
-          value={Math.round(confirmationRate)}
+          value={confirmationRate}
           change={confirmRateChange}
           icon={CheckCircle2}
           gradient="bg-gradient-to-br from-teal-500 to-teal-600"
@@ -518,6 +583,14 @@ export function AnalyticsDashboard() {
           delay={0.1}
           suffix=" min"
         />
+        <StatCard
+          title="Total Booked"
+          value={totalMinutesBooked}
+          icon={Timer}
+          gradient="bg-gradient-to-br from-rose-500 to-rose-600"
+          delay={0.12}
+          suffix=" min"
+        />
         {/* Popular Event Type - Text Card */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -530,7 +603,7 @@ export function AnalyticsDashboard() {
               <div className="flex items-start justify-between">
                 <div className="space-y-2">
                   <p className="text-sm font-medium text-muted-foreground">Top Event Type</p>
-                  <p className="text-xl font-bold tracking-tight truncate max-w-[180px]">
+                  <p className="text-xl font-bold tracking-tight truncate max-w-[140px]">
                     {popularEventType?.title ?? 'N/A'}
                   </p>
                   {popularEventType && (
@@ -542,7 +615,7 @@ export function AnalyticsDashboard() {
                         {popularEventType.duration} min
                       </Badge>
                       <span className="text-xs text-muted-foreground">
-                        {filteredBookings.filter((b) => b.eventTypeId === popularEventType.id).length} bookings
+                        {popularEventType.count} bookings
                       </span>
                     </div>
                   )}
@@ -804,77 +877,131 @@ export function AnalyticsDashboard() {
         </motion.div>
       </div>
 
-      {/* Charts Row 3: Weekly Comparison */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.4 }}
-      >
-        <Card className="border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5 card-glow">
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="text-base font-semibold">
-                  Weekly Comparison
-                </CardTitle>
-                <CardDescription>
-                  This week vs last week by day
-                </CardDescription>
-              </div>
-              <div className="flex items-center gap-4 text-xs">
-                <div className="flex items-center gap-1.5">
-                  <div className="size-2.5 rounded-full bg-emerald-500" />
-                  <span className="text-muted-foreground">This Week</span>
+      {/* Charts Row 3: Weekly Comparison + Bookings by Day of Week */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Weekly Comparison */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.4 }}
+        >
+          <Card className="border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5 card-glow">
+            <CardHeader className="pb-2">
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="text-base font-semibold">
+                    Weekly Comparison
+                  </CardTitle>
+                  <CardDescription>
+                    This week vs last week by day
+                  </CardDescription>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <div className="size-2.5 rounded-full bg-slate-300 dark:bg-slate-600" />
-                  <span className="text-muted-foreground">Last Week</span>
+                <div className="flex items-center gap-4 text-xs">
+                  <div className="flex items-center gap-1.5">
+                    <div className="size-2.5 rounded-full bg-emerald-500" />
+                    <span className="text-muted-foreground">This Week</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <div className="size-2.5 rounded-full bg-slate-300 dark:bg-slate-600" />
+                    <span className="text-muted-foreground">Last Week</span>
+                  </div>
                 </div>
               </div>
-            </div>
-          </CardHeader>
-          <CardContent className="pt-0">
-            {filteredBookings.length === 0 ? (
-              <EmptyChartState message="No booking data for this period" />
-            ) : (
-              <ResponsiveContainer width="100%" height={280}>
-                <BarChart data={weeklyComparison} barSize={28} barGap={4}>
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-border" vertical={false} />
-                  <XAxis
-                    dataKey="day"
-                    tick={{ fontSize: 12 }}
-                    className="text-muted-foreground"
-                    axisLine={{ className: 'stroke-border' }}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    tick={{ fontSize: 11 }}
-                    className="text-muted-foreground"
-                    axisLine={false}
-                    tickLine={false}
-                    allowDecimals={false}
-                  />
-                  <RechartsTooltip content={<CustomTooltip />} />
-                  <Bar
-                    dataKey="lastWeek"
-                    fill="oklch(0.7 0 0)"
-                    radius={[4, 4, 0, 0]}
-                    animationDuration={1000}
-                    name="Last Week"
-                  />
-                  <Bar
-                    dataKey="thisWeek"
-                    fill="#10B981"
-                    radius={[4, 4, 0, 0]}
-                    animationDuration={1000}
-                    name="This Week"
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </CardContent>
-        </Card>
-      </motion.div>
+            </CardHeader>
+            <CardContent className="pt-0">
+              {filteredBookings.length === 0 ? (
+                <EmptyChartState message="No booking data for this period" />
+              ) : (
+                <ResponsiveContainer width="100%" height={280}>
+                  <BarChart data={weeklyComparison} barSize={28} barGap={4}>
+                    <CartesianGrid strokeDasharray="3 3" className="stroke-border" vertical={false} />
+                    <XAxis
+                      dataKey="day"
+                      tick={{ fontSize: 12 }}
+                      className="text-muted-foreground"
+                      axisLine={{ className: 'stroke-border' }}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 11 }}
+                      className="text-muted-foreground"
+                      axisLine={false}
+                      tickLine={false}
+                      allowDecimals={false}
+                    />
+                    <RechartsTooltip content={<CustomTooltip />} />
+                    <Bar
+                      dataKey="lastWeek"
+                      fill="oklch(0.7 0 0)"
+                      radius={[4, 4, 0, 0]}
+                      animationDuration={1000}
+                      name="Last Week"
+                    />
+                    <Bar
+                      dataKey="thisWeek"
+                      fill="#10B981"
+                      radius={[4, 4, 0, 0]}
+                      animationDuration={1000}
+                      name="This Week"
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </CardContent>
+          </Card>
+        </motion.div>
+
+        {/* Bookings by Day of Week (from stats API) */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.45 }}
+        >
+          <Card className="border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5 card-glow">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base font-semibold">
+                Busiest Days
+              </CardTitle>
+              <CardDescription>
+                Bookings by day of the week
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="pt-0">
+              {!bookingsByDayOfWeek || bookingsByDayOfWeek.length === 0 ? (
+                <EmptyChartState message="No booking data for this period" />
+              ) : (
+                <ResponsiveContainer width="100%" height={280}>
+                  <BarChart data={bookingsByDayOfWeek} barSize={40}>
+                    <CartesianGrid strokeDasharray="3 3" className="stroke-border" vertical={false} />
+                    <XAxis
+                      dataKey="day"
+                      tick={{ fontSize: 12 }}
+                      className="text-muted-foreground"
+                      axisLine={{ className: 'stroke-border' }}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 11 }}
+                      className="text-muted-foreground"
+                      axisLine={false}
+                      tickLine={false}
+                      allowDecimals={false}
+                    />
+                    <RechartsTooltip content={<CustomTooltip />} />
+                    <Bar
+                      dataKey="bookings"
+                      fill="#10B981"
+                      radius={[6, 6, 0, 0]}
+                      animationDuration={1000}
+                      name="Bookings"
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </CardContent>
+          </Card>
+        </motion.div>
+      </div>
     </div>
   );
 }

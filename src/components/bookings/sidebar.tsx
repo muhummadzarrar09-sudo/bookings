@@ -27,11 +27,12 @@ import {
   Globe,
   Plus,
   Pin,
+  ArrowRight,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAppStore } from '@/lib/store';
-import { getUser, getEventTypes } from '@/lib/api';
+import { getUser, getEventTypes, getBookings } from '@/lib/api';
 import { NotificationBell } from '@/components/bookings/notification-bell';
 import { ThemeToggle } from '@/components/bookings/theme-toggle';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -46,6 +47,7 @@ interface NavItem {
   icon: React.ElementType;
   view: AppView;
   shortcut?: string;
+  badge?: number; // optional counter badge
 }
 
 const navItems: NavItem[] = [
@@ -71,6 +73,43 @@ const navItemsAccount: NavItem[] = [
   { label: 'Notifications', icon: Bell, view: 'notifications' },
   { label: 'Settings', icon: Settings, view: 'settings', shortcut: '⌘,' },
 ];
+
+// ── Section Label Component ────────────────────────────────────────────────
+
+function SectionLabel({
+  label,
+  icon: Icon,
+  color,
+  collapsed,
+}: {
+  label: string;
+  icon: React.ElementType;
+  color: string;
+  collapsed: boolean;
+}) {
+  if (collapsed) {
+    return (
+      <Tooltip delayDuration={0}>
+        <TooltipTrigger asChild>
+          <div className="flex justify-center py-1.5">
+            <div className={`size-1.5 rounded-full ${color}`} />
+          </div>
+        </TooltipTrigger>
+        <TooltipContent side="right" sideOffset={8}>{label}</TooltipContent>
+      </Tooltip>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-2 px-3 py-1.5 mb-1">
+      <div className={`size-2 rounded-full ${color} shadow-sm`} style={{ boxShadow: `0 0 6px ${color === 'bg-emerald-500/60' ? 'rgba(16,185,129,0.3)' : color === 'bg-teal-500/60' ? 'rgba(20,184,166,0.3)' : 'rgba(245,158,11,0.3)'}` }} />
+      <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        {label}
+      </span>
+      <div className="flex-1 h-px bg-gradient-to-r from-slate-700/40 to-transparent" />
+    </div>
+  );
+}
 
 // ── Background Particles ──────────────────────────────────────────────────────
 function SidebarParticles() {
@@ -134,7 +173,7 @@ function CurrentTimeClock() {
 }
 
 export function BookingsSidebar() {
-  const { currentView, setView, sidebarCollapsed, toggleSidebar, userId, navigateToBookingPage, navigateToEventType } = useAppStore();
+  const { currentView, setView, sidebarCollapsed, toggleSidebar, userId, navigateToBookingPage, navigateToEventType, notifications } = useAppStore();
   const [copiedLink, setCopiedLink] = useState(false);
 
   const { data: user } = useQuery({
@@ -147,6 +186,32 @@ export function BookingsSidebar() {
     queryKey: ['event-types', userId],
     queryFn: () => getEventTypes(userId!),
     enabled: !!userId,
+  });
+
+  // Fetch bookings for counter badges
+  const { data: bookings = [] } = useQuery({
+    queryKey: ['bookings-sidebar', userId],
+    queryFn: () => getBookings({ hostId: userId! }),
+    enabled: !!userId,
+  });
+
+  // Compute upcoming bookings count (status != cancelled, startTime > now)
+  const upcomingBookingsCount = bookings.filter(
+    (b) => b.status !== 'cancelled' && new Date(b.startTime) > new Date()
+  ).length;
+
+  // Compute unread notifications count
+  const unreadNotificationsCount = notifications.filter((n) => !n.read).length;
+
+  // Update nav items with badge counts
+  const accountItemsWithBadges = navItemsAccount.map((item) => {
+    if (item.view === 'bookings') {
+      return { ...item, badge: upcomingBookingsCount };
+    }
+    if (item.view === 'notifications') {
+      return { ...item, badge: unreadNotificationsCount };
+    }
+    return item;
   });
 
   const userSlug = user?.slug ?? 'alex-johnson';
@@ -189,6 +254,98 @@ export function BookingsSidebar() {
     if (view === 'email-templates' && currentView === 'email-templates') return true;
     if (view === 'webhooks' && currentView === 'webhooks') return true;
     return false;
+  };
+
+  // ── Nav Button Renderer ──────────────────────────────────────────────
+
+  const renderNavButton = (item: NavItem) => {
+    const active = isActive(item.view);
+    const Icon = item.icon;
+
+    const button = (
+      <button
+        key={item.view}
+        onClick={() => setView(item.view)}
+        className={`
+          group relative flex w-full items-center gap-3 rounded-lg px-3 py-2.5
+          text-sm font-medium transition-all duration-200
+          hover:scale-[1.02] hover:shadow-sm active:scale-[0.98] nav-ripple
+          ${
+            active
+              ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-400 shadow-sm shadow-emerald-500/10'
+              : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-200 hover:backdrop-blur-sm'
+          }
+        `}
+      >
+        {/* Active indicator bar with glow pulse */}
+        {active && (
+          <motion.div
+            layoutId="sidebar-active-indicator"
+            className="absolute left-0 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-r-full bg-gradient-to-b from-emerald-400 to-teal-400 shadow-[0_0_8px_rgba(16,185,129,0.5)] animate-glow-pulse"
+            transition={{ type: 'spring', stiffness: 350, damping: 30 }}
+          />
+        )}
+        <Icon
+          className={`size-5 shrink-0 transition-colors duration-200 ${
+            active ? 'text-emerald-400' : 'text-slate-500 group-hover:text-slate-300'
+          }`}
+        />
+        <AnimatePresence initial={false}>
+          {!sidebarCollapsed && (
+            <motion.span
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+              className="overflow-hidden whitespace-nowrap flex-1 text-left"
+            >
+              {item.label}
+            </motion.span>
+          )}
+        </AnimatePresence>
+        {/* Badge counter */}
+        {item.badge !== undefined && item.badge > 0 && !sidebarCollapsed && (
+          <Badge className="h-5 min-w-[20px] px-1.5 text-[10px] font-bold border-0 bg-emerald-500/20 text-emerald-400 shrink-0">
+            {item.badge > 99 ? '99+' : item.badge}
+          </Badge>
+        )}
+        {/* Badge for collapsed state */}
+        {item.badge !== undefined && item.badge > 0 && sidebarCollapsed && (
+          <span className="absolute -top-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-emerald-500 text-[9px] font-bold text-white shadow-sm">
+            {item.badge > 9 ? '9+' : item.badge}
+          </span>
+        )}
+        {/* Keyboard shortcut hint - only show when expanded */}
+        {!sidebarCollapsed && item.shortcut && (
+          <span className="shrink-0 text-[10px] font-mono text-slate-600 group-hover:text-slate-500 transition-colors bg-slate-800/50 px-1 py-0.5 rounded">
+            {item.shortcut}
+          </span>
+        )}
+      </button>
+    );
+
+    if (sidebarCollapsed) {
+      return (
+        <Tooltip key={item.view} delayDuration={0}>
+          <TooltipTrigger asChild>{button}</TooltipTrigger>
+          <TooltipContent side="right" sideOffset={8}>
+            <div className="flex items-center gap-2">
+              {item.label}
+              {item.badge !== undefined && item.badge > 0 && (
+                <Badge className="h-4 min-w-[16px] px-1 text-[9px] font-bold border-0 bg-emerald-500/20 text-emerald-400">
+                  {item.badge}
+                </Badge>
+              )}
+              {item.shortcut && (
+                <span className="text-[10px] font-mono text-muted-foreground bg-muted px-1 py-0.5 rounded">{item.shortcut}</span>
+              )}
+            </div>
+          </TooltipContent>
+        </Tooltip>
+      );
+    }
+
+    return button;
   };
 
   const sidebarContent = (
@@ -237,266 +394,33 @@ export function BookingsSidebar() {
       <ScrollArea className="flex-1 px-2 py-3">
         <nav className="flex flex-col gap-1">
           {/* Pinned/Favorites Section */}
-          {!sidebarCollapsed && (
-            <div className="flex items-center gap-1.5 px-3 py-1 mb-1">
-              <Pin className="size-2.5 text-slate-500" />
-              <span className="nav-section-label" style={{ padding: 0, marginTop: 0 }}>Pinned</span>
-            </div>
-          )}
-          {sidebarCollapsed && (
-            <Tooltip delayDuration={0}>
-              <TooltipTrigger asChild>
-                <div className="flex justify-center py-1">
-                  <div className="size-1 rounded-full bg-emerald-500/40" />
-                </div>
-              </TooltipTrigger>
-              <TooltipContent side="right" sideOffset={8}>Pinned</TooltipContent>
-            </Tooltip>
-          )}
-          {navItems.map((item) => {
-            const active = isActive(item.view);
-            const Icon = item.icon;
-
-            const navButton = (
-              <button
-                key={item.view}
-                onClick={() => setView(item.view)}
-                className={`
-                  group relative flex w-full items-center gap-3 rounded-lg px-3 py-2.5
-                  text-sm font-medium transition-all duration-200
-                  hover:scale-[1.02] hover:shadow-sm active:scale-[0.98] nav-ripple
-                  ${
-                    active
-                      ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-400 shadow-sm shadow-emerald-500/10'
-                      : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-200 hover:backdrop-blur-sm'
-                  }
-                `}
-              >
-                {/* Active indicator bar with glow pulse */}
-                {active && (
-                  <motion.div
-                    layoutId="sidebar-active-indicator"
-                    className="absolute left-0 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-r-full bg-gradient-to-b from-emerald-400 to-teal-400 shadow-[0_0_8px_rgba(16,185,129,0.5)] animate-glow-pulse"
-                    transition={{ type: 'spring', stiffness: 350, damping: 30 }}
-                  />
-                )}
-                <Icon
-                  className={`size-5 shrink-0 transition-colors duration-200 ${
-                    active ? 'text-emerald-400' : 'text-slate-500 group-hover:text-slate-300'
-                  }`}
-                />
-                <AnimatePresence initial={false}>
-                  {!sidebarCollapsed && (
-                    <motion.span
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.15 }}
-                      className="overflow-hidden whitespace-nowrap flex-1"
-                    >
-                      {item.label}
-                    </motion.span>
-                  )}
-                </AnimatePresence>
-                {/* Keyboard shortcut hint - only show when expanded */}
-                {!sidebarCollapsed && item.shortcut && (
-                  <span className="shrink-0 text-[10px] font-mono text-slate-600 group-hover:text-slate-500 transition-colors bg-slate-800/50 px-1 py-0.5 rounded">
-                    {item.shortcut}
-                  </span>
-                )}
-              </button>
-            );
-
-            if (sidebarCollapsed) {
-              return (
-                <Tooltip key={item.view} delayDuration={0}>
-                  <TooltipTrigger asChild>{navButton}</TooltipTrigger>
-                  <TooltipContent side="right" sideOffset={8}>
-                    <div className="flex items-center gap-2">
-                      {item.label}
-                      {item.shortcut && (
-                        <span className="text-[10px] font-mono text-muted-foreground bg-muted px-1 py-0.5 rounded">{item.shortcut}</span>
-                      )}
-                    </div>
-                  </TooltipContent>
-                </Tooltip>
-              );
-            }
-
-            return navButton;
-          })}
+          <SectionLabel
+            label="Pinned"
+            icon={Pin}
+            color="bg-emerald-500/60"
+            collapsed={sidebarCollapsed}
+          />
+          {navItems.map((item) => renderNavButton(item))}
 
           {/* Separator + Scheduling Section */}
           <div className="my-2 mx-3 h-px bg-gradient-to-r from-transparent via-slate-700/60 to-transparent" />
-          {!sidebarCollapsed && (
-            <span className="nav-section-label">Scheduling</span>
-          )}
-          {sidebarCollapsed && (
-            <Tooltip delayDuration={0}>
-              <TooltipTrigger asChild>
-                <div className="flex justify-center py-1">
-                  <div className="size-1 rounded-full bg-teal-500/40" />
-                </div>
-              </TooltipTrigger>
-              <TooltipContent side="right" sideOffset={8}>Scheduling</TooltipContent>
-            </Tooltip>
-          )}
-          {navItemsScheduling.map((item) => {
-            const active = isActive(item.view);
-            const Icon = item.icon;
-
-            const navButton = (
-              <button
-                key={item.view}
-                onClick={() => setView(item.view)}
-                className={`
-                  group relative flex w-full items-center gap-3 rounded-lg px-3 py-2.5
-                  text-sm font-medium transition-all duration-200
-                  hover:scale-[1.02] hover:shadow-sm active:scale-[0.98] nav-ripple
-                  ${
-                    active
-                      ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-400 shadow-sm shadow-emerald-500/10'
-                      : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-200 hover:backdrop-blur-sm'
-                  }
-                `}
-              >
-                {active && (
-                  <motion.div
-                    layoutId="sidebar-active-indicator"
-                    className="absolute left-0 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-r-full bg-gradient-to-b from-emerald-400 to-teal-400 shadow-[0_0_8px_rgba(16,185,129,0.5)] animate-glow-pulse"
-                    transition={{ type: 'spring', stiffness: 350, damping: 30 }}
-                  />
-                )}
-                <Icon
-                  className={`size-5 shrink-0 transition-colors duration-200 ${
-                    active ? 'text-emerald-400' : 'text-slate-500 group-hover:text-slate-300'
-                  }`}
-                />
-                <AnimatePresence initial={false}>
-                  {!sidebarCollapsed && (
-                    <motion.span
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.15 }}
-                      className="overflow-hidden whitespace-nowrap flex-1"
-                    >
-                      {item.label}
-                    </motion.span>
-                  )}
-                </AnimatePresence>
-                {!sidebarCollapsed && item.shortcut && (
-                  <span className="shrink-0 text-[10px] font-mono text-slate-600 group-hover:text-slate-500 transition-colors bg-slate-800/50 px-1 py-0.5 rounded">
-                    {item.shortcut}
-                  </span>
-                )}
-              </button>
-            );
-
-            if (sidebarCollapsed) {
-              return (
-                <Tooltip key={item.view} delayDuration={0}>
-                  <TooltipTrigger asChild>{navButton}</TooltipTrigger>
-                  <TooltipContent side="right" sideOffset={8}>
-                    <div className="flex items-center gap-2">
-                      {item.label}
-                      {item.shortcut && (
-                        <span className="text-[10px] font-mono text-muted-foreground bg-muted px-1 py-0.5 rounded">{item.shortcut}</span>
-                      )}
-                    </div>
-                  </TooltipContent>
-                </Tooltip>
-              );
-            }
-
-            return navButton;
-          })}
+          <SectionLabel
+            label="Scheduling"
+            icon={ArrowRight}
+            color="bg-teal-500/60"
+            collapsed={sidebarCollapsed}
+          />
+          {navItemsScheduling.map((item) => renderNavButton(item))}
 
           {/* Separator + Account Section */}
           <div className="my-2 mx-3 h-px bg-gradient-to-r from-transparent via-slate-700/60 to-transparent" />
-          {!sidebarCollapsed && (
-            <span className="nav-section-label">Account</span>
-          )}
-          {sidebarCollapsed && (
-            <Tooltip delayDuration={0}>
-              <TooltipTrigger asChild>
-                <div className="flex justify-center py-1">
-                  <div className="size-1 rounded-full bg-amber-500/40" />
-                </div>
-              </TooltipTrigger>
-              <TooltipContent side="right" sideOffset={8}>Account</TooltipContent>
-            </Tooltip>
-          )}
-          {navItemsAccount.map((item) => {
-            const active = isActive(item.view);
-            const Icon = item.icon;
-
-            const navButton = (
-              <button
-                key={item.view}
-                onClick={() => setView(item.view)}
-                className={`
-                  group relative flex w-full items-center gap-3 rounded-lg px-3 py-2.5
-                  text-sm font-medium transition-all duration-200
-                  hover:scale-[1.02] hover:shadow-sm active:scale-[0.98] nav-ripple
-                  ${
-                    active
-                      ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-400 shadow-sm shadow-emerald-500/10'
-                      : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-200 hover:backdrop-blur-sm'
-                  }
-                `}
-              >
-                {active && (
-                  <motion.div
-                    layoutId="sidebar-active-indicator"
-                    className="absolute left-0 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-r-full bg-gradient-to-b from-emerald-400 to-teal-400 shadow-[0_0_8px_rgba(16,185,129,0.5)] animate-glow-pulse"
-                    transition={{ type: 'spring', stiffness: 350, damping: 30 }}
-                  />
-                )}
-                <Icon
-                  className={`size-5 shrink-0 transition-colors duration-200 ${
-                    active ? 'text-emerald-400' : 'text-slate-500 group-hover:text-slate-300'
-                  }`}
-                />
-                <AnimatePresence initial={false}>
-                  {!sidebarCollapsed && (
-                    <motion.span
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.15 }}
-                      className="overflow-hidden whitespace-nowrap flex-1"
-                    >
-                      {item.label}
-                    </motion.span>
-                  )}
-                </AnimatePresence>
-                {!sidebarCollapsed && item.shortcut && (
-                  <span className="shrink-0 text-[10px] font-mono text-slate-600 group-hover:text-slate-500 transition-colors bg-slate-800/50 px-1 py-0.5 rounded">
-                    {item.shortcut}
-                  </span>
-                )}
-              </button>
-            );
-
-            if (sidebarCollapsed) {
-              return (
-                <Tooltip key={item.view} delayDuration={0}>
-                  <TooltipTrigger asChild>{navButton}</TooltipTrigger>
-                  <TooltipContent side="right" sideOffset={8}>
-                    <div className="flex items-center gap-2">
-                      {item.label}
-                      {item.shortcut && (
-                        <span className="text-[10px] font-mono text-muted-foreground bg-muted px-1 py-0.5 rounded">{item.shortcut}</span>
-                      )}
-                    </div>
-                  </TooltipContent>
-                </Tooltip>
-              );
-            }
-
-            return navButton;
-          })}
+          <SectionLabel
+            label="Account"
+            icon={Settings}
+            color="bg-amber-500/60"
+            collapsed={sidebarCollapsed}
+          />
+          {accountItemsWithBadges.map((item) => renderNavButton(item))}
         </nav>
       </ScrollArea>
 
@@ -650,7 +574,7 @@ export function BookingsSidebar() {
   );
 
   return (
-    <div className="relative flex h-screen shrink-0">
+    <div className="relative flex h-screen shrink-0 overflow-visible">
       {sidebarContent}
       {/* Collapse Toggle Button - positioned outside sidebar flow */}
       <button
