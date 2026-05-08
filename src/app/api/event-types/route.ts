@@ -1,5 +1,7 @@
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
+// TODO: AUTH — Wire requireAuth() before production; currently disabled for demo
+// import { requireAuth } from '@/lib/auth-guard'
 
 // GET /api/event-types?userId=xxx
 export async function GET(request: NextRequest) {
@@ -50,6 +52,7 @@ export async function GET(request: NextRequest) {
 // POST /api/event-types
 export async function POST(request: NextRequest) {
   try {
+    // TODO: AUTH — const authResult = await requireAuth(); if (authResult instanceof NextResponse) return authResult;
     const body = await request.json()
     const {
       userId,
@@ -196,6 +199,7 @@ export async function PATCH(request: NextRequest) {
 // PUT /api/event-types
 export async function PUT(request: NextRequest) {
   try {
+    // TODO: AUTH — const authResult = await requireAuth(); if (authResult instanceof NextResponse) return authResult;
     const body = await request.json()
     const { id, ...fieldsToUpdate } = body
 
@@ -258,6 +262,7 @@ export async function PUT(request: NextRequest) {
 // DELETE /api/event-types
 export async function DELETE(request: NextRequest) {
   try {
+    // TODO: AUTH — const authResult = await requireAuth(); if (authResult instanceof NextResponse) return authResult;
     const body = await request.json()
     const { id } = body
 

@@ -1,5 +1,7 @@
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
+// TODO: AUTH — Wire requireAuth() before production; currently disabled for demo
+// import { requireAuth } from '@/lib/auth-guard'
 
 // GET /api/bookings?hostId=xxx&status=confirmed&eventTypeId=yyy&dateFrom=2024-01-01&dateTo=2024-12-31
 export async function GET(request: NextRequest) {
@@ -65,6 +67,7 @@ export async function GET(request: NextRequest) {
 // POST /api/bookings
 export async function POST(request: NextRequest) {
   try {
+    // TODO: AUTH — const authResult = await requireAuth(); if (authResult instanceof NextResponse) return authResult;
     const body = await request.json()
     const {
       eventTypeId,
@@ -111,6 +114,20 @@ export async function POST(request: NextRequest) {
 
     // Create booking with optional answers in a transaction
     const booking = await db.$transaction(async (tx) => {
+      // FIXED: BUG-4 — Conflict check inside the transaction to prevent double-booking
+      const conflict = await tx.booking.findFirst({
+        where: {
+          hostId,
+          status: { in: ['confirmed', 'pending'] },
+          startTime: { lt: new Date(endTime) },
+          endTime: { gt: new Date(startTime) },
+        },
+      })
+
+      if (conflict) {
+        throw new Error('SLOT_TAKEN')
+      }
+
       const newBooking = await tx.booking.create({
         data: {
           eventTypeId,
@@ -168,6 +185,13 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(booking, { status: 201 })
   } catch (error) {
+    // FIXED: BUG-4 — Handle SLOT_TAKEN error specifically with 409 Conflict
+    if (error instanceof Error && error.message === 'SLOT_TAKEN') {
+      return NextResponse.json(
+        { error: 'This slot is no longer available. Please choose another time.' },
+        { status: 409 }
+      )
+    }
     console.error('Error creating booking:', error)
     return NextResponse.json(
       { error: 'Failed to create booking' },

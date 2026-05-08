@@ -57,6 +57,7 @@ export interface Availability {
   startTime: string;
   endTime: string;
   active: boolean;
+  timezone: string;   // FIXED: BUG-5 — timezone for availability window
   userId: string;
 }
 

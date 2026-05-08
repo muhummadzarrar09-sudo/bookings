@@ -94,6 +94,7 @@ model Availability {
   startTime     String    // "09:00"
   endTime       String    // "17:00"
   active        Boolean   @default(true)
+  timezone      String    @default("UTC")   // FIXED: BUG-5 — timezone for availability window
 
   userId        String
   user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)

@@ -7,6 +7,13 @@ interface TimeSlot {
   available: boolean
 }
 
+// FIXED: BUG-5 — Helper to get UTC offset in ms for a given timezone at a given date
+function getTimezoneOffsetMs(timezone: string, date: Date): number {
+  const utcDate = new Date(date.toLocaleString('en-US', { timeZone: 'UTC' }))
+  const tzDate = new Date(date.toLocaleString('en-US', { timeZone: timezone }))
+  return utcDate.getTime() - tzDate.getTime()
+}
+
 // GET /api/slots?eventTypeId=xxx&date=YYYY-MM-DD&userId=yyy
 export async function GET(request: NextRequest) {
   try {
@@ -58,7 +65,9 @@ export async function GET(request: NextRequest) {
     }
 
     // Get the day of week for the requested date
-    const requestedDate = new Date(dateStr + 'T00:00:00')
+    // FIXED: BUG-1 — Parse date explicitly as UTC to avoid local/UTC mismatch
+    const [year, month, day] = dateStr.split('-').map(Number)
+    const requestedDate = new Date(Date.UTC(year, month - 1, day))
     const dayOfWeek = requestedDate.getUTCDay() // 0 = Sunday, 1 = Monday, ...
 
     // Get user's availability for that day of week
@@ -73,6 +82,13 @@ export async function GET(request: NextRequest) {
     if (availability.length === 0) {
       return NextResponse.json([])
     }
+
+    // FIXED: BUG-5 — Fetch host timezone for proper slot time conversion
+    const hostUser = await db.user.findUnique({
+      where: { id: userId },
+      select: { timezone: true },
+    })
+    const hostTimezone = hostUser?.timezone || 'UTC'
 
     // Get date-specific overrides (custom hours for this date)
     const dateOverrides = await db.scheduleOverride.findMany({
@@ -114,7 +130,8 @@ export async function GET(request: NextRequest) {
       // Each slot occupies: bufferBefore + duration + bufferAfter minutes
       let currentMinutes = windowStartMinutes
 
-      while (currentMinutes + duration + bufferAfter <= windowEndMinutes) {
+      // FIXED: BUG-2 — Corrected loop condition: slot starts at currentMinutes + bufferBefore
+      while (currentMinutes + bufferBefore + duration <= windowEndMinutes) {
         const actualSlotStart = currentMinutes + bufferBefore
         const slotStartHour = Math.floor(actualSlotStart / 60)
         const slotStartMin = actualSlotStart % 60
@@ -122,11 +139,13 @@ export async function GET(request: NextRequest) {
         const slotEndHour = Math.floor(endMinutes / 60)
         const slotEndMin = endMinutes % 60
 
-        const slotStartTime = new Date(dateStr + 'T00:00:00')
-        slotStartTime.setUTCHours(slotStartHour, slotStartMin, 0, 0)
-
-        const slotEndTime = new Date(dateStr + 'T00:00:00')
-        slotEndTime.setUTCHours(slotEndHour, slotEndMin, 0, 0)
+        // FIXED: BUG-5 — Build local datetime and convert via host timezone instead of setUTCHours
+        const localStartStr = `${dateStr}T${String(slotStartHour).padStart(2,'0')}:${String(slotStartMin).padStart(2,'0')}:00`
+        const localEndStr = `${dateStr}T${String(slotEndHour).padStart(2,'0')}:${String(slotEndMin).padStart(2,'0')}:00`
+        const startOffsetMs = getTimezoneOffsetMs(hostTimezone, new Date(localStartStr))
+        const endOffsetMs = getTimezoneOffsetMs(hostTimezone, new Date(localEndStr))
+        const slotStartTime = new Date(new Date(localStartStr).getTime() - startOffsetMs)
+        const slotEndTime = new Date(new Date(localEndStr).getTime() - endOffsetMs)
 
         slots.push({
           startTime: slotStartTime.toISOString(),
@@ -134,9 +153,18 @@ export async function GET(request: NextRequest) {
           available: true,
         })
 
-        currentMinutes += duration
+        // FIXED: BUG-2 — Advance by full slot footprint (bufferBefore + duration + bufferAfter)
+        currentMinutes += bufferBefore + duration + bufferAfter
       }
     }
+
+    // FIXED: BUG-3 — Server-side minNotice filter so direct API calls cannot bypass it
+    const now = new Date()
+    const minNoticeMs = (eventType.minNotice || 0) * 60 * 1000
+    const filteredSlots = slots.filter(slot => {
+      const slotStart = new Date(slot.startTime)
+      return slotStart.getTime() >= now.getTime() + minNoticeMs
+    })
 
     // Check existing bookings and exclude booked slots (including buffer time overlap)
     const dayStart = new Date(dateStr + 'T00:00:00')
@@ -161,7 +189,7 @@ export async function GET(request: NextRequest) {
     // Mark slots as unavailable if they overlap with existing bookings
     // A slot is unavailable if the slot's time range (including its buffer) overlaps
     // with any existing booking's time range (including its buffer)
-    const bookedSlots = slots.map((slot) => {
+    const bookedSlots = filteredSlots.map((slot) => {
       const slotStart = new Date(slot.startTime)
       const slotEnd = new Date(slot.endTime)
 
