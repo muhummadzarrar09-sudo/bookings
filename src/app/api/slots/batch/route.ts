@@ -89,14 +89,29 @@ export async function GET(request: NextRequest) {
       select: {
         startTime: true,
         endTime: true,
+        eventTypeId: true, // AUDIT-FIX-2: Need eventTypeId to look up buffer settings
       },
     })
 
-    // Build a set of booked time ranges for quick lookup
-    const bookedRanges = existingBookings.map((b) => ({
-      start: new Date(b.startTime).getTime(),
-      end: new Date(b.endTime).getTime(),
-    }))
+    // AUDIT-FIX-2: Fetch buffer settings for existing bookings' event types
+    // so we can expand booking ranges by their buffer zones when checking overlap.
+    const bookingEventTypeIds = [...new Set(existingBookings.map(b => b.eventTypeId))]
+    const bookingEventTypes = await db.eventType.findMany({
+      where: { id: { in: bookingEventTypeIds } },
+      select: { id: true, bufferBefore: true, bufferAfter: true },
+    })
+    const batchETBufferMap = new Map(bookingEventTypes.map(et => [et.id, et]))
+
+    // Build a set of booked time ranges for quick lookup, expanded by their buffer zones
+    const bookedRanges = existingBookings.map((b) => {
+      const bookingET = batchETBufferMap.get(b.eventTypeId)
+      const bBufBefore = bookingET?.bufferBefore || 0
+      const bBufAfter = bookingET?.bufferAfter || 0
+      return {
+        start: new Date(b.startTime).getTime() - bBufBefore * 60000,
+        end: new Date(b.endTime).getTime() + bBufAfter * 60000,
+      }
+    })
 
     // FIXED: V3-BUG-2 — Fetch all schedule overrides for the month upfront
     const monthOverrides = await db.scheduleOverride.findMany({

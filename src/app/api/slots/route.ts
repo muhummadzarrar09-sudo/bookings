@@ -184,6 +184,17 @@ export async function GET(request: NextRequest) {
       },
     })
 
+    // AUDIT-FIX-1: Fetch buffer settings for existing bookings' event types
+    // so we can expand booking ranges by their buffer zones when checking overlap.
+    // Without this, a slot at 2:35pm appears "available" even when there's a
+    // booking ending 2:30pm with bufferAfter=15 (blocking until 2:45pm).
+    const bookingEventTypeIds = [...new Set(existingBookings.map(b => b.eventTypeId))]
+    const bookingEventTypes = await db.eventType.findMany({
+      where: { id: { in: bookingEventTypeIds } },
+      select: { id: true, bufferBefore: true, bufferAfter: true },
+    })
+    const eventTypeBufferMap = new Map(bookingEventTypes.map(et => [et.id, et]))
+
     // Mark slots as unavailable if they overlap with existing bookings
     // A slot is unavailable if the slot's time range (including its buffer) overlaps
     // with any existing booking's time range (including its buffer)
@@ -199,8 +210,15 @@ export async function GET(request: NextRequest) {
         const bookingStart = new Date(booking.startTime)
         const bookingEnd = new Date(booking.endTime)
 
-        // Check for overlap between the effective slot time and the booking time
-        return effectiveSlotStart < bookingEnd && effectiveSlotEnd > bookingStart
+        // AUDIT-FIX-1: Also expand the existing booking by its own buffer zones
+        const bookingET = eventTypeBufferMap.get(booking.eventTypeId)
+        const bookingBufBefore = bookingET?.bufferBefore || 0
+        const bookingBufAfter = bookingET?.bufferAfter || 0
+        const effectiveBookingStart = new Date(bookingStart.getTime() - bookingBufBefore * 60000)
+        const effectiveBookingEnd = new Date(bookingEnd.getTime() + bookingBufAfter * 60000)
+
+        // Check for overlap between the effective slot time and the effective booking time
+        return effectiveSlotStart < effectiveBookingEnd && effectiveSlotEnd > effectiveBookingStart
       })
 
       return {

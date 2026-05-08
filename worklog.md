@@ -2427,3 +2427,79 @@ Each catalog entry includes: provider, name, description, icon, colors, features
 ### No Schema Changes
 - No Prisma schema changes needed
 - No `db:push` required
+
+---
+
+## Phase 13: Full Codebase Audit — 6 Bugs Found & Fixed
+
+### Task: Comprehensive code audit of all backend API routes and scheduling engine
+
+#### Methodology
+- Read all API route files (14 routes, 18+ handlers)
+- Read shared libraries (timezone.ts, auth-guard.ts, api.ts)
+- Read Prisma schema
+- Cross-referenced findings with subagent audit of non-core routes
+
+#### Bugs Found & Fixed
+
+**BUG 1 (HIGH) — Slots route shows slots as available that POST will reject**
+- File: `src/app/api/slots/route.ts`
+- Problem: The overlap check expands the slot by its own buffer but doesn't expand existing bookings by their buffers. A slot at 2:35pm appears "available" even when there's a booking ending 2:30pm with `bufferAfter=15` (blocking until 2:45pm). User clicks → POST rejects → confusing UX.
+- Fix: After fetching `existingBookings` (which includes `eventTypeId`), also fetch buffer settings for those event types. Build a map and expand each booking's range by its `bufferBefore`/`bufferAfter` when checking overlap.
+- Comment: `AUDIT-FIX-1`
+
+**BUG 2 (HIGH) — Batch route same buffer zone gap**
+- File: `src/app/api/slots/batch/route.ts`
+- Problem: Identical to BUG 1. `isBooked` checks raw slot times against raw booking times. Days appear to have available slots that actually don't because existing bookings' buffer zones are invisible.
+- Fix: Added `eventTypeId` to the existingBookings query select, fetched buffer settings, and expanded `bookedRanges` by each booking's buffer zones.
+- Comment: `AUDIT-FIX-2`
+
+**BUG 3 (HIGH) — Reschedule conflict check missing asymmetric buffer check**
+- File: `src/app/api/bookings/[id]/route.ts`
+- Problem: V5-BUG-3 added a conflict check that only expands by the rescheduled booking's own buffer. It doesn't check if the new time falls inside an existing booking's buffer zone — the exact same gap that V4-BUG-2 fixed for POST.
+- Fix: Added `nearbyBookings` asymmetric buffer check inside the reschedule transaction, identical to the POST handler's V4-BUG-2 check but with `id: { not: id }` to exclude the booking being rescheduled.
+- Comment: `AUDIT-FIX-3`
+
+**BUG 4 (HIGH) — Mass assignment in event-types PUT**
+- File: `src/app/api/event-types/route.ts`
+- Problem: `data: fieldsToUpdate` passes the entire request body (minus `id`) to Prisma. An attacker can set `userId` to reassign an event type to a different user.
+- Fix: Added explicit field whitelist (`allowedFields`) that only includes legitimate updatable fields. Constructed `safeFieldsToUpdate` from the whitelist and used it in the update call.
+- Comment: `AUDIT-FIX-4`
+
+**BUG 5 (MEDIUM) — Webhook URL not validated (SSRF risk)**
+- File: `src/app/api/webhooks/route.ts`
+- Problem: No URL format validation on webhook creation. An attacker can supply `file:///etc/passwd` or `http://169.254.169.254/` (cloud metadata endpoint).
+- Fix: Added `new URL()` parsing and protocol check — only `http:` and `https:` are allowed.
+- Comment: `AUDIT-FIX-5`
+
+**BUG 6 (MEDIUM) — Webhooks GET has no try/catch**
+- File: `src/app/api/webhooks/route.ts`
+- Problem: If the DB query throws, the error propagates as an unstructured Next.js 500 instead of a consistent JSON error response.
+- Fix: Wrapped the GET handler in try/catch like every other route.
+- Comment: `AUDIT-FIX-6`
+
+#### Additional Audit Findings (NOT fixed — out of scope / features not bugs)
+
+The subagent audit also found these issues which are noted but not addressed in this round:
+- No authentication/authorization on any non-booking routes (same as v1 TODO, not a regression)
+- Missing try/catch in branding, integrations routes (robustness, not functional bugs)
+- Non-atomic create+log in integrations (data consistency risk, not functional)
+- No time format validation in availability route (accepts "abc" as a time)
+- Custom CSS stored without sanitization (CSS injection risk)
+- Seed endpoint accessible as GET (should be POST or admin-protected)
+
+These are legitimate issues but not regressions or scheduling-engine bugs. They should be addressed in a dedicated security hardening pass.
+
+### Files Modified
+- `src/app/api/slots/route.ts` — BUG 1 (buffer-aware booking overlap)
+- `src/app/api/slots/batch/route.ts` — BUG 2 (buffer-aware booking ranges)
+- `src/app/api/bookings/[id]/route.ts` — BUG 3 (asymmetric buffer check in reschedule)
+- `src/app/api/event-types/route.ts` — BUG 4 (field whitelist in PUT)
+- `src/app/api/webhooks/route.ts` — BUGs 5 & 6 (URL validation + try/catch)
+
+### Lint Status
+- ✅ Lint passes (0 errors, 1 pre-existing warning — react-hook-form watch())
+
+### No Schema Changes
+- No Prisma schema changes needed
+- No `db:push` required

@@ -219,13 +219,22 @@ export async function PUT(request: NextRequest) {
       )
     }
 
+    // AUDIT-FIX-4: Whitelist updatable fields to prevent mass assignment (e.g. changing userId)
+    const allowedFields = ['title', 'slug', 'description', 'duration', 'color', 'location', 'locationUrl', 'minNotice', 'maxBookings', 'bufferBefore', 'bufferAfter', 'secret', 'active', 'position']
+    const safeFieldsToUpdate: Record<string, unknown> = {}
+    for (const key of allowedFields) {
+      if (key in fieldsToUpdate) {
+        safeFieldsToUpdate[key] = fieldsToUpdate[key]
+      }
+    }
+
     // If slug is being updated, check for uniqueness
-    if (fieldsToUpdate.slug && fieldsToUpdate.slug !== existing.slug) {
+    if (safeFieldsToUpdate.slug && safeFieldsToUpdate.slug !== existing.slug) {
       const slugConflict = await db.eventType.findUnique({
         where: {
           userId_slug: {
             userId: existing.userId,
-            slug: fieldsToUpdate.slug,
+            slug: safeFieldsToUpdate.slug as string,
           },
         },
       })
@@ -239,7 +248,7 @@ export async function PUT(request: NextRequest) {
 
     const eventType = await db.eventType.update({
       where: { id },
-      data: fieldsToUpdate,
+      data: safeFieldsToUpdate, // AUDIT-FIX-4: Use whitelisted fields only
       include: {
         _count: {
           select: { questions: true },

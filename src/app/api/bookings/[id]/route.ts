@@ -159,6 +159,35 @@ export async function PATCH(
           throw new Error('RESCHEDULE_CONFLICT')
         }
 
+        // AUDIT-FIX-3: Also check if new time lands inside any existing booking's buffer zone
+        // (same asymmetric check as POST booking creation — V4-BUG-2)
+        const nearbyBookings = await tx.booking.findMany({
+          where: {
+            hostId: existing.hostId,
+            status: { in: ['confirmed', 'pending'] },
+            id: { not: id },
+            startTime: { lt: new Date(rescheduleEnd.getTime() + 4 * 60 * 60 * 1000) },
+            endTime: { gt: new Date(rescheduleStart.getTime() - 4 * 60 * 60 * 1000) },
+          },
+          include: {
+            eventType: {
+              select: { bufferBefore: true, bufferAfter: true },
+            },
+          },
+        })
+
+        const bufferConflict = nearbyBookings.some((existingB) => {
+          const existingBufBefore = existingB.eventType.bufferBefore || 0
+          const existingBufAfter = existingB.eventType.bufferAfter || 0
+          const existingEffStart = new Date(new Date(existingB.startTime).getTime() - existingBufBefore * 60000)
+          const existingEffEnd = new Date(new Date(existingB.endTime).getTime() + existingBufAfter * 60000)
+          return rescheduleStart < existingEffEnd && rescheduleEnd > existingEffStart
+        })
+
+        if (bufferConflict) {
+          throw new Error('RESCHEDULE_CONFLICT')
+        }
+
         return tx.booking.update({
           where: { id },
           data: {
