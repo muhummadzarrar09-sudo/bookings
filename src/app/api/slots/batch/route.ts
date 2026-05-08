@@ -79,8 +79,7 @@ export async function GET(request: NextRequest) {
     // Get all existing bookings for the month in one query
     const existingBookings = await db.booking.findMany({
       where: {
-        eventTypeId,
-        hostId: userId,
+        hostId: userId,  // FIXED: V3-BUG-1 — Query ALL host bookings, not just this event type
         status: { not: 'cancelled' },
         startTime: {
           gte: monthStart,
@@ -99,6 +98,25 @@ export async function GET(request: NextRequest) {
       end: new Date(b.endTime).getTime(),
     }))
 
+    // FIXED: V3-BUG-2 — Fetch all schedule overrides for the month upfront
+    const monthOverrides = await db.scheduleOverride.findMany({
+      where: {
+        userId,
+        date: {
+          gte: monthStart.toISOString().split('T')[0],
+          lte: monthEnd.toISOString().split('T')[0],
+        },
+      },
+    })
+
+    // Index overrides by date for O(1) lookup inside the loop
+    const overridesByDate = new Map<string, typeof monthOverrides>()
+    for (const override of monthOverrides) {
+      const existing = overridesByDate.get(override.date) ?? []
+      existing.push(override)
+      overridesByDate.set(override.date, existing)
+    }
+
     // Iterate through each day of the month
     const results: DayAvailability[] = []
     // HARDENED: ISSUE-3C — Use UTC today to compare against UTC dates
@@ -108,6 +126,15 @@ export async function GET(request: NextRequest) {
     while (currentDate <= monthEnd) {
       const dateStr = currentDate.toISOString().split('T')[0]
       const dayOfWeek = currentDate.getUTCDay()
+
+      // FIXED: V3-BUG-2 — Check for full-day block override first
+      const dayOverrides = overridesByDate.get(dateStr) ?? []
+      const isFullDayBlock = dayOverrides.some(o => o.type === 'block' && o.startTime === null)
+      if (isFullDayBlock) {
+        results.push({ date: dateStr, hasSlots: false, slotCount: 0 })
+        currentDate.setUTCDate(currentDate.getUTCDate() + 1)
+        continue
+      }
 
       // Skip past dates
       const isPast = currentDate < todayUTC // HARDENED: ISSUE-3C
@@ -126,9 +153,14 @@ export async function GET(request: NextRequest) {
         continue
       }
 
-      // Generate slots and count available ones
+      // FIXED: V3-BUG-2 — Use date-specific override hours if present, otherwise use regular availability
+      const customHourOverrides = dayOverrides.filter(o => o.type === 'override' && o.startTime !== null && o.endTime !== null)
+      const effectiveWindows = customHourOverrides.length > 0
+        ? customHourOverrides.map(o => ({ startTime: o.startTime!, endTime: o.endTime! }))
+        : dayAvailability.map(a => ({ startTime: a.startTime, endTime: a.endTime }))
+
       let availableCount = 0
-      for (const window of dayAvailability) {
+      for (const window of effectiveWindows) {
         const [startHour, startMinute] = window.startTime.split(':').map(Number)
         const [endHour, endMinute] = window.endTime.split(':').map(Number)
 

@@ -2305,3 +2305,41 @@ Each catalog entry includes: provider, name, description, icon, colors, features
 
 ### Cron Job
 - Created Bookings WebDev Review cron job (job_id: 136643, every 15 minutes, fixed_rate)
+
+---
+
+## Phase 10: v3 Bug Fixes — Cross-Event-Type Conflicts, Schedule Overrides, Buffer Enforcement
+
+### Task: Fix 3 remaining backend bugs identified in v3 code review
+
+**BUG 1 — Batch route queries only this event type's bookings; cross-event-type conflicts invisible**
+- File: `src/app/api/slots/batch/route.ts`
+- Problem: `existingBookings` query filtered by `eventTypeId`, so bookings from other event types were invisible. Calendar month view would show 2pm as available even if the host had a different event type booked at 2pm.
+- Fix: Removed `eventTypeId` from the `where` clause, querying ALL host bookings (matching the main `slots/route.ts` behavior).
+- Comment: `// FIXED: V3-BUG-1`
+
+**BUG 2 — Batch route ignores schedule overrides; blocked/vacation days still show as available**
+- File: `src/app/api/slots/batch/route.ts`
+- Problem: No override logic in the batch route. Hosts who blocked vacation days still saw them as available on the calendar. The main `slots/route.ts` correctly checks overrides.
+- Fix: Three changes:
+  1. Added `monthOverrides` query before the day loop, indexed by date via `overridesByDate` Map for O(1) lookup
+  2. Added full-day block check (`type: 'block' && startTime === null`) — pushes `{ hasSlots: false }` and continues
+  3. Added custom-hours override substitution — when `type: 'override'` overrides exist for a date, they replace the regular availability windows
+- Comment: `// FIXED: V3-BUG-2`
+
+**BUG 3 — Booking POST conflict check ignores buffer times**
+- File: `src/app/api/bookings/route.ts`
+- Problem: Transaction conflict check used raw booking times only (`startTime < endTime`, `endTime > startTime`). Buffers (`bufferBefore`/`bufferAfter`) set in the event type editor were bypassed at insert time. A booking for 2:35pm would pass when the host had a 2:00–2:30pm booking with `bufferAfter=15`.
+- Fix: Expanded the conflict window by buffer times. Now checks: `existingStart < (newEnd + bufferAfter)` AND `existingEnd > (newStart - bufferBefore)`. This ensures the conflict check respects buffer zones atomically in the transaction.
+- Comment: `// FIXED: V3-BUG-3`
+
+### Files Modified
+- `src/app/api/slots/batch/route.ts` — Bugs 1 & 2 (removed eventTypeId filter, added override fetch/index/block/custom-hours logic)
+- `src/app/api/bookings/route.ts` — Bug 3 (expanded conflict window by bufferBefore/bufferAfter)
+
+### Lint Status
+- ✅ Lint passes (0 errors, 1 pre-existing warning — react-hook-form watch())
+
+### No Schema Changes
+- No Prisma schema changes needed — ScheduleOverride model already existed
+- No `db:push` required

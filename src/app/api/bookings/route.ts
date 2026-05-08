@@ -130,12 +130,21 @@ export async function POST(request: NextRequest) {
     // Create booking with optional answers in a transaction
     const booking = await db.$transaction(async (tx) => {
       // FIXED: BUG-4 — Conflict check inside the transaction to prevent double-booking
+      // FIXED: V3-BUG-3 — Expand conflict window by buffer times so bookings cannot land inside buffer zones
+      const bufferBefore = eventType.bufferBefore || 0
+      const bufferAfter = eventType.bufferAfter || 0
+      const newStart = new Date(startTime)
+      const newEnd = new Date(endTime)
+
       const conflict = await tx.booking.findFirst({
         where: {
           hostId,
           status: { in: ['confirmed', 'pending'] },
-          startTime: { lt: new Date(endTime) },
-          endTime: { gt: new Date(startTime) },
+          // Existing booking conflicts if it overlaps with the new slot INCLUDING buffer zones.
+          // An existing booking at [existingStart, existingEnd] conflicts if:
+          //   existingStart < (newEnd + bufferAfter) AND existingEnd > (newStart - bufferBefore)
+          startTime: { lt: new Date(newEnd.getTime() + bufferAfter * 60000) },
+          endTime: { gt: new Date(newStart.getTime() - bufferBefore * 60000) },
         },
       })
 
