@@ -48,8 +48,8 @@ export const updateEventType = (id: string, data: Partial<EventType>) =>
     body: JSON.stringify(data),
   });
 
-export const deleteEventType = (id: string) =>
-  fetchAPI<void>(`/event-types/${id}`, { method: 'DELETE' });
+export const deleteEventType = (id: string, userId: string) =>
+  fetchAPI<void>(`/event-types/${id}?userId=${encodeURIComponent(userId)}`, { method: 'DELETE' }); // SEC: ISSUE-5
 
 export const reorderEventTypes = (orders: Record<string, number>) =>
   fetchAPI<EventType[]>('/event-types', {
@@ -188,6 +188,7 @@ export const updateScheduleOverride = (
     startTime?: string;
     endTime?: string;
     reason?: string;
+    userId?: string; // SEC: ISSUE-5
   },
 ) =>
   fetchAPI<ScheduleOverride>(`/schedule-overrides/${id}`, {
@@ -195,8 +196,8 @@ export const updateScheduleOverride = (
     body: JSON.stringify(data),
   });
 
-export const deleteScheduleOverride = (id: string) =>
-  fetchAPI<void>(`/schedule-overrides/${id}`, { method: 'DELETE' });
+export const deleteScheduleOverride = (id: string, userId: string) =>
+  fetchAPI<void>(`/schedule-overrides/${id}?userId=${encodeURIComponent(userId)}`, { method: 'DELETE' }); // SEC: ISSUE-5
 
 // ── Branding ───────────────────────────────────────────────────────────────────
 
@@ -220,14 +221,14 @@ export const createWebhook = (data: { userId: string; url: string; events: strin
     body: JSON.stringify(data),
   });
 
-export const updateWebhook = (id: string, data: { url?: string; events?: string; secret?: string; active?: boolean }) =>
+export const updateWebhook = (id: string, data: { url?: string; events?: string; secret?: string; active?: boolean; userId?: string }) =>
   fetchAPI<WebhookEndpoint>(`/webhooks/${id}`, {
     method: 'PATCH',
-    body: JSON.stringify(data),
+    body: JSON.stringify(data), // SEC: ISSUE-5 — userId included in data for ownership check
   });
 
-export const deleteWebhook = (id: string) =>
-  fetchAPI<void>(`/webhooks/${id}`, { method: 'DELETE' });
+export const deleteWebhook = (id: string, userId: string) =>
+  fetchAPI<void>(`/webhooks/${id}?userId=${encodeURIComponent(userId)}`, { method: 'DELETE' }); // SEC: ISSUE-5
 
 // ── Seed ───────────────────────────────────────────────────────────────────────
 
@@ -260,14 +261,14 @@ export const createMeetingNote = (data: { bookingId: string; content: string; us
     body: JSON.stringify(data),
   });
 
-export const updateMeetingNote = (id: string, data: { content?: string; pinned?: boolean }) =>
+export const updateMeetingNote = (id: string, data: { content?: string; pinned?: boolean; userId?: string }) =>
   fetchAPI<MeetingNote>(`/meeting-notes/${id}`, {
     method: 'PATCH',
-    body: JSON.stringify(data),
+    body: JSON.stringify(data), // SEC: ISSUE-5 — userId included in data for ownership check
   });
 
-export const deleteMeetingNote = (id: string) =>
-  fetchAPI<void>(`/meeting-notes/${id}`, { method: 'DELETE' });
+export const deleteMeetingNote = (id: string, userId: string) =>
+  fetchAPI<void>(`/meeting-notes/${id}?userId=${encodeURIComponent(userId)}`, { method: 'DELETE' }); // SEC: ISSUE-5
 
 // ── Booking Stats ──────────────────────────────────────────────────────────────
 
@@ -305,6 +306,7 @@ export const updateIntegration = (
     config?: Record<string, unknown>;
     syncEnabled?: boolean;
     error?: string | null;
+    userId?: string; // SEC: ISSUE-5
   },
 ) =>
   fetchAPI<Integration>(`/integrations/${id}`, {
@@ -312,14 +314,14 @@ export const updateIntegration = (
     body: JSON.stringify(data),
   });
 
-export const disconnectIntegration = (id: string) =>
+export const disconnectIntegration = (id: string, userId?: string) =>
   fetchAPI<Integration>(`/integrations/${id}`, {
     method: 'PATCH',
-    body: JSON.stringify({ status: 'disconnected' }),
+    body: JSON.stringify({ status: 'disconnected', userId }), // SEC: ISSUE-5
   });
 
-export const deleteIntegration = (id: string) =>
-  fetchAPI<void>(`/integrations/${id}`, { method: 'DELETE' });
+export const deleteIntegration = (id: string, userId: string) =>
+  fetchAPI<void>(`/integrations/${id}?userId=${encodeURIComponent(userId)}`, { method: 'DELETE' }); // SEC: ISSUE-5
 
 export const testIntegration = (id: string) =>
   fetchAPI<{ success: boolean; message: string; latency?: number }>(`/integrations/${id}/test`, {

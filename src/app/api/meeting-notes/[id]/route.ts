@@ -27,6 +27,12 @@ export async function PATCH(
       )
     }
 
+    // SEC: ISSUE-5 — Verify caller owns this resource
+    // TODO: Replace with session-based auth once NextAuth is configured
+    if (!body.userId || existing.userId !== body.userId) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
     const data: { content?: string; pinned?: boolean } = {}
     if (content !== undefined) {
       if (typeof content !== 'string' || !content.trim()) {
@@ -67,7 +73,7 @@ export async function PATCH(
 
 // DELETE /api/meeting-notes/[id] — Delete a meeting note
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -79,6 +85,13 @@ export async function DELETE(
         { error: 'Meeting note not found' },
         { status: 404 }
       )
+    }
+
+    // SEC: ISSUE-5 — Verify caller owns this resource
+    // TODO: Replace with session-based auth once NextAuth is configured
+    const requesterId = request.nextUrl.searchParams.get('userId');
+    if (!requesterId || existing.userId !== requesterId) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
     await db.meetingNote.delete({ where: { id } })

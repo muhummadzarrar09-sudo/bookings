@@ -3,6 +3,14 @@ import { NextResponse } from 'next/server'
 
 export async function GET() {
   try {
+    // SEC: ISSUE-2 — Block seed endpoint in production to prevent data reset
+    if (process.env.NODE_ENV === 'production') {
+      return NextResponse.json(
+        { error: 'Seed endpoint is disabled in production' },
+        { status: 403 }
+      )
+    }
+
     // Fast path: if user already exists with event types, return immediately
     let user = await db.user.findUnique({
       where: { email: 'demo@bookings.com' },

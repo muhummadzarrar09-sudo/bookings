@@ -115,7 +115,7 @@ export function WebhooksPage() {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Parameters<typeof updateWebhook>[1] }) =>
-      updateWebhook(id, data),
+      updateWebhook(id, { ...data, userId: userId || undefined }), // SEC: ISSUE-5
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['webhooks', userId] });
       setDialogOpen(false);
@@ -129,7 +129,10 @@ export function WebhooksPage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: deleteWebhook,
+    mutationFn: (id: string) => {
+      if (!userId) { throw new Error('Not authenticated') } // SEC: ISSUE-5
+      return deleteWebhook(id, userId)
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['webhooks', userId] });
       setDeleteId(null);

@@ -108,7 +108,7 @@ export function MeetingNotesPanel({ bookingId, userId }: MeetingNotesPanelProps)
   const handleTogglePin = async (note: MeetingNote) => {
     setTogglingPinId(note.id);
     try {
-      const updated = await updateMeetingNote(note.id, { pinned: !note.pinned });
+      const updated = await updateMeetingNote(note.id, { pinned: !note.pinned, userId: userId || undefined }); // SEC: ISSUE-5
       setNotes((prev) =>
         prev.map((n) => (n.id === note.id ? updated : n))
       );
@@ -125,7 +125,8 @@ export function MeetingNotesPanel({ bookingId, userId }: MeetingNotesPanelProps)
     if (!deleteTarget) return;
     setDeleting(true);
     try {
-      await deleteMeetingNote(deleteTarget.id);
+      if (!userId) { toast.error('Not authenticated'); return } // SEC: ISSUE-5
+      await deleteMeetingNote(deleteTarget.id, userId);
       setNotes((prev) => prev.filter((n) => n.id !== deleteTarget.id));
       toast.success('Note deleted');
       setDeleteTarget(null);

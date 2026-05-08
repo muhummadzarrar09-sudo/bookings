@@ -103,7 +103,7 @@ export async function PATCH(
 
 // DELETE /api/event-types/[id]
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -116,6 +116,13 @@ export async function DELETE(
         { error: 'Event type not found' },
         { status: 404 }
       )
+    }
+
+    // SEC: ISSUE-5 — Verify caller owns this resource
+    // TODO: Replace with session-based auth once NextAuth is configured
+    const requesterId = request.nextUrl.searchParams.get('userId')
+    if (!requesterId || existing.userId !== requesterId) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     // Cascade delete will handle questions, answers, and bookings

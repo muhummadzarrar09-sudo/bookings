@@ -46,11 +46,17 @@ export async function GET(request: NextRequest) {
     // Build CSV rows
     const rows = bookings.map((b) => {
       const escapeCSV = (val: string) => {
-        // If value contains comma, quote, or newline, wrap in quotes and escape quotes
-        if (val.includes(',') || val.includes('"') || val.includes('\n')) {
-          return `"${val.replace(/"/g, '""')}"`
+        // SEC: ISSUE-1 — Neutralize CSV formula injection by prefixing dangerous chars with tab
+        const FORMULA_PREFIXES = ['=', '+', '-', '@', '\t', '\r']
+        let safe = val
+        if (FORMULA_PREFIXES.some(prefix => safe.startsWith(prefix))) {
+          safe = '\t' + safe // prepend tab to neutralize formula execution
         }
-        return val
+        // If value contains comma, quote, or newline, wrap in quotes and escape quotes
+        if (safe.includes(',') || safe.includes('"') || safe.includes('\n')) {
+          return `"${safe.replace(/"/g, '""')}"`
+        }
+        return safe
       }
 
       return [

@@ -37,6 +37,12 @@ export async function PATCH(
     return NextResponse.json({ error: 'Integration not found' }, { status: 404 });
   }
 
+  // SEC: ISSUE-5 — Verify caller owns this resource
+  // TODO: Replace with session-based auth once NextAuth is configured
+  if (!body.userId || integration.userId !== body.userId) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+
   const updateData: Record<string, unknown> = {};
 
   if (body.status !== undefined) {
@@ -91,7 +97,7 @@ export async function PATCH(
 
 // DELETE /api/integrations/[id] — Remove integration entirely
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
@@ -99,6 +105,13 @@ export async function DELETE(
   const integration = await db.integration.findUnique({ where: { id } });
   if (!integration) {
     return NextResponse.json({ error: 'Integration not found' }, { status: 404 });
+  }
+
+  // SEC: ISSUE-5 — Verify caller owns this resource
+  // TODO: Replace with session-based auth once NextAuth is configured
+  const requesterId = request.nextUrl.searchParams.get('userId');
+  if (!requesterId || integration.userId !== requesterId) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
   // Delete logs first

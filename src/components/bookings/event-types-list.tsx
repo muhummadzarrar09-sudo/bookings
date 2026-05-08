@@ -717,7 +717,10 @@ export function EventTypesList() {
 
   // Delete mutation
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => deleteEventType(id),
+    mutationFn: (id: string) => {
+      if (!userId) { throw new Error('Not authenticated') } // SEC: ISSUE-5
+      return deleteEventType(id, userId)
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['event-types'] });
       toast.success('Event type deleted');

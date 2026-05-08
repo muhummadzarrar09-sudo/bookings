@@ -602,7 +602,10 @@ export function IntegrationsPanel() {
   });
 
   const disconnectMutation = useMutation({
-    mutationFn: (id: string) => disconnectIntegration(id),
+    mutationFn: (id: string) => {
+      if (!userId) { throw new Error('Not authenticated') } // SEC: ISSUE-5
+      return disconnectIntegration(id, userId)
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['integrations', userId] });
       toast({ title: 'Integration disconnected', description: 'The integration has been disconnected.' });
@@ -615,7 +618,10 @@ export function IntegrationsPanel() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => deleteIntegration(id),
+    mutationFn: (id: string) => {
+      if (!userId) { throw new Error('Not authenticated') } // SEC: ISSUE-5
+      return deleteIntegration(id, userId)
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['integrations', userId] });
       toast({ title: 'Integration deleted', description: 'The integration has been permanently removed.' });
@@ -629,7 +635,7 @@ export function IntegrationsPanel() {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Parameters<typeof updateIntegration>[1] }) =>
-      updateIntegration(id, data),
+      updateIntegration(id, { ...data, userId: userId || undefined }), // SEC: ISSUE-5
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['integrations', userId] });
       toast({ title: 'Settings updated', description: 'Integration settings have been saved.' });

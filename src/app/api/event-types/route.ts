@@ -1,7 +1,24 @@
 import { db } from '@/lib/db'
+import { z } from 'zod' // SEC: ISSUE-4
 import { NextRequest, NextResponse } from 'next/server'
 // TODO: AUTH — Wire requireAuth() before production; currently disabled for demo
 // import { requireAuth } from '@/lib/auth-guard'
+
+const createEventTypeSchema = z.object({ // SEC: ISSUE-4
+  userId: z.string().min(1),
+  title: z.string().min(1).max(200),
+  slug: z.string()
+    .min(1).max(100)
+    .regex(/^[a-z0-9-]+$/, 'slug must contain only lowercase letters, numbers, and hyphens'),
+  description: z.string().max(2000).optional().nullable(),
+  duration: z.number().int().min(5).max(480).default(30), // 5 min to 8 hours
+  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional().nullable(),
+  location: z.string().max(500).optional().nullable(),
+  locationUrl: z.string().url().max(500).optional().nullable(),
+  minNotice: z.number().int().min(0).max(43200).optional(), // 0 to 30 days in minutes
+  maxBookings: z.number().int().min(1).max(1000).optional(),
+  secret: z.boolean().optional(),
+})
 
 // GET /api/event-types?userId=xxx
 export async function GET(request: NextRequest) {
@@ -54,26 +71,14 @@ export async function POST(request: NextRequest) {
   try {
     // TODO: AUTH — const authResult = await requireAuth(); if (authResult instanceof NextResponse) return authResult;
     const body = await request.json()
-    const {
-      userId,
-      title,
-      slug,
-      description,
-      duration,
-      color,
-      location,
-      locationUrl,
-      minNotice,
-      maxBookings,
-      secret,
-    } = body
-
-    if (!userId || !title || !slug) {
+    const parseResult = createEventTypeSchema.safeParse(body) // SEC: ISSUE-4
+    if (!parseResult.success) {
       return NextResponse.json(
-        { error: 'userId, title, and slug are required' },
+        { error: 'Invalid event type data', details: parseResult.error.flatten().fieldErrors },
         { status: 400 }
-      )
+      ) // SEC: ISSUE-4
     }
+    const { userId, title, slug, description, duration, color, location, locationUrl, minNotice, maxBookings, secret } = parseResult.data
 
     // Check for slug uniqueness within user's event types
     const existing = await db.eventType.findUnique({

@@ -672,6 +672,65 @@ Bookify is a Calendly clone built with Next.js 16, TypeScript, Tailwind CSS, sha
 
 ---
 
+## Phase 10: Security Hardening Pass
+
+### Task: Fix 5 Security Issues (ISSUE-1 through ISSUE-5)
+
+**ISSUE 1 — CSV injection in bookings/export/route.ts** — FIXED
+- Updated `escapeCSV` function to neutralize formula injection by prepending tab character to values starting with `=`, `+`, `-`, `@`, `\t`, `\r`
+- Dangerous prefix characters that Excel/Sheets would execute as formulas are now neutralized
+- `// SEC: ISSUE-1` comment added
+
+**ISSUE 2 — Seed endpoint unprotected in production** — FIXED
+- Added `NODE_ENV === 'production'` guard at top of GET handler in `src/app/api/seed/route.ts`
+- Returns 403 in production to prevent data reset DoS
+- `// SEC: ISSUE-2` comment added
+
+**ISSUE 3 — check-conflict passes raw strings to `new Date()`** — FIXED
+- Added Zod import and `conflictQuerySchema` to `src/app/api/bookings/check-conflict/route.ts`
+- Validates `userId`, `startTime` (datetime), `endTime` (datetime) with `.refine()` for endTime > startTime
+- Replaced manual `if (!userId || !startTime || !endTime)` check with `safeParse`
+- Uses `validUserId` in Prisma query instead of raw `userId`
+- `// SEC: ISSUE-3` comments added
+
+**ISSUE 4 — event-types POST has no type/range validation** — FIXED
+- Added `z` import from zod and `createEventTypeSchema` to `src/app/api/event-types/route.ts`
+- Schema validates: userId (min 1), title (1-200), slug (regex `/^[a-z0-9-]+$/`, 1-100), description (max 2000), duration (5-480), color (hex regex), location (max 500), locationUrl (url, max 500), minNotice (0-43200), maxBookings (1-1000), secret (boolean)
+- Replaced manual `if (!userId || !title || !slug)` with Zod `safeParse`
+- `// SEC: ISSUE-4` comments added
+
+**ISSUE 5 — IDOR on 5 [id] routes** — FIXED (all 5 routes)
+
+Backend ownership checks added:
+1. `src/app/api/integrations/[id]/route.ts` — PATCH: `body.userId` check; DELETE: query param `userId` check (renamed `_request` → `request`)
+2. `src/app/api/meeting-notes/[id]/route.ts` — PATCH: `body.userId` check; DELETE: query param `userId` check (renamed `_request` → `request`)
+3. `src/app/api/schedule-overrides/[id]/route.ts` — PATCH: `body.userId` check; DELETE: query param `userId` check (renamed `_request` → `request`)
+4. `src/app/api/webhooks/[id]/route.ts` — PATCH: `body.userId` check; DELETE: query param `userId` check (renamed `_request` → `request`)
+5. `src/app/api/event-types/[id]/route.ts` — DELETE only: query param `userId` check (renamed `_request` → `request`)
+
+Frontend api.ts helpers updated:
+- `deleteEventType` — added `userId` param, appended as query param
+- `deleteScheduleOverride` — added `userId` param, appended as query param
+- `deleteWebhook` — added `userId` param, appended as query param
+- `deleteMeetingNote` — added `userId` param, appended as query param
+- `deleteIntegration` — added `userId` param, appended as query param
+- `updateIntegration` — added `userId?` to data type
+- `disconnectIntegration` — added `userId?` param, included in body
+- `updateMeetingNote` — added `userId?` to data type
+- `updateScheduleOverride` — added `userId?` to data type
+- `updateWebhook` — added `userId?` to data type
+
+Frontend call-sites updated with userId + null guards:
+- `event-types-list.tsx` — deleteMutation: null guard + `deleteEventType(id, userId)`
+- `integrations-panel.tsx` — disconnectMutation: null guard + `disconnectIntegration(id, userId)`; deleteMutation: null guard + `deleteIntegration(id, userId)`; updateMutation: spreads `userId`
+- `schedule-overrides.tsx` — updateMutation: spreads `userId`; deleteMutation: null guard + `deleteScheduleOverride(id, userId)`
+- `webhooks-page.tsx` — updateMutation: spreads `userId`; deleteMutation: null guard + `deleteWebhook(id, userId)`
+- `meeting-notes-panel.tsx` — handleTogglePin: includes `userId` in data; handleDelete: null guard + `deleteMeetingNote(id, userId)`
+
+### Lint: PASS (0 errors, 1 pre-existing warning)
+
+---
+
 ## Phase 9: Buffer Times & Minimum Scheduling Notice UI Enhancement
 
 ### Task 5-b: Add Buffer Times & Minimum Scheduling Notice to Event Type Editor

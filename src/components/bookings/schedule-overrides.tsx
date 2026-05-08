@@ -453,7 +453,7 @@ export function ScheduleOverrides() {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Parameters<typeof updateScheduleOverride>[1] }) =>
-      updateScheduleOverride(id, data),
+      updateScheduleOverride(id, { ...data, userId: userId || undefined }), // SEC: ISSUE-5
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['schedule-overrides', userId] });
       toast({ title: 'Override updated', description: 'Schedule override has been updated.' });
@@ -467,7 +467,10 @@ export function ScheduleOverrides() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: deleteScheduleOverride,
+    mutationFn: (id: string) => {
+      if (!userId) { throw new Error('Not authenticated') } // SEC: ISSUE-5
+      return deleteScheduleOverride(id, userId)
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['schedule-overrides', userId] });
       toast({ title: 'Override deleted', description: 'Schedule override has been removed.' });

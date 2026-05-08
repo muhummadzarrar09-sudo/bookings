@@ -18,6 +18,12 @@ export async function PATCH(
       );
     }
 
+    // SEC: ISSUE-5 — Verify caller owns this resource
+    // TODO: Replace with session-based auth once NextAuth is configured
+    if (!body.userId || existing.userId !== body.userId) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
     const data: Record<string, unknown> = {};
     if (url !== undefined) data.url = url;
     if (events !== undefined) data.events = events;
@@ -39,7 +45,7 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -51,6 +57,13 @@ export async function DELETE(
         { error: 'Webhook endpoint not found' },
         { status: 404 }
       );
+    }
+
+    // SEC: ISSUE-5 — Verify caller owns this resource
+    // TODO: Replace with session-based auth once NextAuth is configured
+    const requesterId = request.nextUrl.searchParams.get('userId');
+    if (!requesterId || existing.userId !== requesterId) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
     await db.webhookEndpoint.delete({ where: { id } });
