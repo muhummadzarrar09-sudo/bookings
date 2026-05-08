@@ -14,7 +14,7 @@ const createEventTypeSchema = z.object({ // SEC: ISSUE-4
   duration: z.number().int().min(5).max(480).default(30), // 5 min to 8 hours
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional().nullable(),
   location: z.string().max(500).optional().nullable(),
-  locationUrl: z.string().url().max(500).optional().nullable(),
+  locationUrl: z.string().url().max(500).or(z.literal('')).optional().nullable(),
   minNotice: z.number().int().min(0).max(43200).optional(), // 0 to 30 days in minutes
   maxBookings: z.number().int().min(1).max(1000).optional(),
   secret: z.boolean().optional(),

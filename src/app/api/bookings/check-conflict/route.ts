@@ -2,21 +2,21 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod'; // SEC: ISSUE-3
 import { db } from '@/lib/db';
 
+const conflictQuerySchema = z.object({ // SEC: ISSUE-3
+  userId: z.string().min(1),
+  startTime: z.string().datetime(),
+  endTime: z.string().datetime(),
+}).refine(
+  (data) => new Date(data.endTime) > new Date(data.startTime),
+  { message: 'endTime must be after startTime', path: ['endTime'] }
+);
+
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const userId = searchParams.get('userId');
     const startTime = searchParams.get('startTime');
     const endTime = searchParams.get('endTime');
-
-    const conflictQuerySchema = z.object({ // SEC: ISSUE-3
-      userId: z.string().min(1),
-      startTime: z.string().datetime(),
-      endTime: z.string().datetime(),
-    }).refine(
-      (data) => new Date(data.endTime) > new Date(data.startTime),
-      { message: 'endTime must be after startTime', path: ['endTime'] }
-    );
 
     const parseResult = conflictQuerySchema.safeParse({ userId, startTime, endTime });
     if (!parseResult.success) {
