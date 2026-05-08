@@ -2,6 +2,29 @@ import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 // TODO: AUTH — Wire requireAuth() before production; currently disabled for demo
 // import { requireAuth } from '@/lib/auth-guard'
+import { z } from 'zod'
+
+// HARDENED: ISSUE-4 — Zod schema for booking creation validation
+const createBookingSchema = z.object({
+  eventTypeId: z.string().min(1),
+  hostId: z.string().min(1),
+  inviteeName: z.string().min(1).max(200),
+  inviteeEmail: z.string().email().max(320),
+  startTime: z.string().datetime(),
+  endTime: z.string().datetime(),
+  timezone: z.string().min(1).max(100).refine(
+    (tz) => {
+      try { Intl.DateTimeFormat(undefined, { timeZone: tz }); return true }
+      catch { return false }
+    },
+    { message: 'Invalid IANA timezone' }
+  ),
+  notes: z.string().max(5000).optional().nullable(),
+  answers: z.array(z.object({
+    questionId: z.string().min(1),
+    answer: z.string().max(2000),
+  })).optional(),
+})
 
 // GET /api/bookings?hostId=xxx&status=confirmed&eventTypeId=yyy&dateFrom=2024-01-01&dateTo=2024-12-31
 export async function GET(request: NextRequest) {
@@ -69,24 +92,16 @@ export async function POST(request: NextRequest) {
   try {
     // TODO: AUTH — const authResult = await requireAuth(); if (authResult instanceof NextResponse) return authResult;
     const body = await request.json()
-    const {
-      eventTypeId,
-      hostId,
-      inviteeName,
-      inviteeEmail,
-      startTime,
-      endTime,
-      timezone,
-      notes,
-      answers,
-    } = body
 
-    if (!eventTypeId || !hostId || !inviteeName || !inviteeEmail || !startTime || !endTime || !timezone) {
+    // HARDENED: ISSUE-4 — Validate and sanitize all inputs before touching the database
+    const parseResult = createBookingSchema.safeParse(body)
+    if (!parseResult.success) {
       return NextResponse.json(
-        { error: 'eventTypeId, hostId, inviteeName, inviteeEmail, startTime, endTime, and timezone are required' },
+        { error: 'Invalid request', details: parseResult.error.flatten().fieldErrors },
         { status: 400 }
       )
     }
+    const { eventTypeId, hostId, inviteeName, inviteeEmail, startTime, endTime, timezone, notes, answers } = parseResult.data
 
     // Verify event type exists
     const eventType = await db.eventType.findUnique({

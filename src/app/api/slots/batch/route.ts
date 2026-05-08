@@ -1,5 +1,7 @@
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
+// HARDENED: ISSUE-3C — Import shared timezone helper
+import { getTimezoneOffsetMs } from '@/lib/timezone'
 
 interface DayAvailability {
   date: string
@@ -47,7 +49,16 @@ export async function GET(request: NextRequest) {
       )
     }
 
+    // HARDENED: ISSUE-3C — Fetch host timezone for correct slot time computation
+    const hostUser = await db.user.findUnique({
+      where: { id: userId },
+      select: { timezone: true },
+    })
+    const hostTimezone = hostUser?.timezone || 'UTC'
+
     const duration = eventType.duration
+    const bufferBefore = eventType.bufferBefore || 0 // HARDENED: ISSUE-3A
+    const bufferAfter = eventType.bufferAfter || 0   // HARDENED: ISSUE-3A
 
     // Get all availability for this user
     const allAvailability = await db.availability.findMany({
@@ -90,8 +101,8 @@ export async function GET(request: NextRequest) {
 
     // Iterate through each day of the month
     const results: DayAvailability[] = []
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
+    // HARDENED: ISSUE-3C — Use UTC today to compare against UTC dates
+    const todayUTC = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate()))
 
     const currentDate = new Date(monthStart)
     while (currentDate <= monthEnd) {
@@ -99,7 +110,7 @@ export async function GET(request: NextRequest) {
       const dayOfWeek = currentDate.getUTCDay()
 
       // Skip past dates
-      const isPast = currentDate < today
+      const isPast = currentDate < todayUTC // HARDENED: ISSUE-3C
       if (isPast) {
         results.push({ date: dateStr, hasSlots: false, slotCount: 0 })
         currentDate.setUTCDate(currentDate.getUTCDate() + 1)
@@ -125,27 +136,35 @@ export async function GET(request: NextRequest) {
         const windowEndMinutes = endHour * 60 + endMinute
 
         let currentMinutes = windowStartMinutes
-        while (currentMinutes + duration <= windowEndMinutes) {
-          const slotStart = new Date(currentDate)
-          slotStart.setUTCHours(Math.floor(currentMinutes / 60), currentMinutes % 60, 0, 0)
+        // HARDENED: ISSUE-3A — Account for bufferBefore in loop condition
+        while (currentMinutes + bufferBefore + duration <= windowEndMinutes) {
+          const actualSlotStart = currentMinutes + bufferBefore
+          // HARDENED: ISSUE-3C — Build local datetime and convert via host timezone
+          const slotLocalStr = `${dateStr}T${String(Math.floor(actualSlotStart/60)).padStart(2,'0')}:${String(actualSlotStart%60).padStart(2,'0')}:00`
+          const offsetMs = getTimezoneOffsetMs(hostTimezone, new Date(slotLocalStr))
+          const slotStartTime = new Date(new Date(slotLocalStr).getTime() - offsetMs)
+          const slotStartMs = slotStartTime.getTime()
 
-          const endMinutes = currentMinutes + duration
-          const slotEnd = new Date(currentDate)
-          slotEnd.setUTCHours(Math.floor(endMinutes / 60), endMinutes % 60, 0, 0)
-
-          // Check if this slot overlaps with any booking
-          const slotStartMs = slotStart.getTime()
-          const slotEndMs = slotEnd.getTime()
+          const endMin = actualSlotStart + duration
+          const slotEndLocalStr = `${dateStr}T${String(Math.floor(endMin/60)).padStart(2,'0')}:${String(endMin%60).padStart(2,'0')}:00`
+          const endOffsetMs = getTimezoneOffsetMs(hostTimezone, new Date(slotEndLocalStr))
+          const slotEndTime = new Date(new Date(slotEndLocalStr).getTime() - endOffsetMs)
+          const slotEndMs = slotEndTime.getTime()
 
           const isBooked = bookedRanges.some(
             (range) => slotStartMs < range.end && slotEndMs > range.start
           )
 
-          if (!isBooked) {
+          // HARDENED: ISSUE-3B — Enforce minNotice so past/too-soon slots don't appear available
+          const minNoticeMs = (eventType.minNotice || 0) * 60 * 1000
+          const isPastNotice = slotStartMs < Date.now() + minNoticeMs
+
+          if (!isBooked && !isPastNotice) {
             availableCount++
           }
 
-          currentMinutes += duration
+          // HARDENED: ISSUE-3A — Advance by full slot footprint
+          currentMinutes += bufferBefore + duration + bufferAfter
         }
       }
 

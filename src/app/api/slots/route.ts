@@ -7,12 +7,8 @@ interface TimeSlot {
   available: boolean
 }
 
-// FIXED: BUG-5 — Helper to get UTC offset in ms for a given timezone at a given date
-function getTimezoneOffsetMs(timezone: string, date: Date): number {
-  const utcDate = new Date(date.toLocaleString('en-US', { timeZone: 'UTC' }))
-  const tzDate = new Date(date.toLocaleString('en-US', { timeZone: timezone }))
-  return utcDate.getTime() - tzDate.getTime()
-}
+// HARDENED: ISSUE-1 — Import shared timezone helper (uses Intl.formatToParts, not fragile toLocaleString)
+import { getTimezoneOffsetMs } from '@/lib/timezone'
 
 // GET /api/slots?eventTypeId=xxx&date=YYYY-MM-DD&userId=yyy
 export async function GET(request: NextRequest) {
@@ -167,8 +163,10 @@ export async function GET(request: NextRequest) {
     })
 
     // Check existing bookings and exclude booked slots (including buffer time overlap)
-    const dayStart = new Date(dateStr + 'T00:00:00')
-    const dayEnd = new Date(dateStr + 'T23:59:59')
+    // HARDENED: ISSUE-2 — Explicit UTC day bounds, exclusive upper bound avoids 23:59:59 off-by-one
+    const [y, m, d] = dateStr.split('-').map(Number)
+    const dayStart = new Date(Date.UTC(y, m - 1, d, 0, 0, 0))
+    const dayEnd = new Date(Date.UTC(y, m - 1, d + 1, 0, 0, 0))
 
     const existingBookings = await db.booking.findMany({
       where: {
@@ -176,7 +174,7 @@ export async function GET(request: NextRequest) {
         status: { not: 'cancelled' },
         startTime: {
           gte: dayStart,
-          lte: dayEnd,
+          lt: dayEnd, // HARDENED: ISSUE-2 — exclusive upper bound
         },
       },
       select: {
