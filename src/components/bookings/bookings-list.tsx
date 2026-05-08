@@ -591,7 +591,7 @@ export default function BookingsList() {
     let cancelled = 0;
     for (const b of toCancel) {
       try {
-        await cancelBooking(b.id, 'Cancelled via bulk action');
+        await cancelBooking(b.id, userId, 'Cancelled via bulk action'); // FIXED: V5-BUG-1
         cancelled++;
       } catch {
         // skip

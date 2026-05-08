@@ -104,20 +104,20 @@ export const createBooking = (data: {
     body: JSON.stringify(data),
   });
 
-export const cancelBooking = (id: string, cancellationReason?: string) =>
+export const cancelBooking = (id: string, userId: string, cancellationReason?: string) => // FIXED: V5-BUG-1
   fetchAPI<Booking>(`/bookings/${id}`, {
     method: 'PATCH',
-    body: JSON.stringify({ status: 'cancelled', cancellationReason }),
+    body: JSON.stringify({ status: 'cancelled', cancellationReason, userId }), // FIXED: V5-BUG-1
   });
 
-export const rescheduleBooking = (id: string, data: { startTime: string; endTime: string; timezone?: string }) =>
+export const rescheduleBooking = (id: string, userId: string, data: { startTime: string; endTime: string; timezone?: string }) => // FIXED: V5-BUG-1
   fetchAPI<Booking>(`/bookings/${id}`, {
     method: 'PATCH',
-    body: JSON.stringify(data),
+    body: JSON.stringify({ ...data, userId }), // FIXED: V5-BUG-1
   });
 
-export const deleteBooking = (id: string) =>
-  fetchAPI<void>(`/bookings/${id}`, { method: 'DELETE' });
+export const deleteBooking = (id: string, userId: string) => // FIXED: V5-BUG-2
+  fetchAPI<void>(`/bookings/${id}?userId=${encodeURIComponent(userId)}`, { method: 'DELETE' }); // FIXED: V5-BUG-2
 
 // ── Booking Notes ──────────────────────────────────────────────────────────────
 

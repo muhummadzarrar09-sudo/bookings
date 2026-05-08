@@ -2378,3 +2378,52 @@ Each catalog entry includes: provider, name, description, icon, colors, features
 ### No Schema Changes
 - No Prisma schema changes needed
 - No `db:push` required
+
+---
+
+## Phase 12: v5 Bug Fixes — Ownership Regressions, Reschedule Conflict Check, Reschedule Validation
+
+### Task: Fix 4 issues — 2 regressions from v4 ownership check, 2 gaps in PATCH reschedule path
+
+**BUG 1 — REGRESSION: PATCH ownership check breaks all cancel/reschedule from UI**
+- Files: `src/lib/api.ts`, `src/components/bookings/booking-detail.tsx`, `src/components/bookings/reschedule-dialog.tsx`, `src/components/bookings/bookings-list.tsx`
+- Problem: V4-BUG-3 added `body.userId` check to PATCH handler, but `cancelBooking` and `rescheduleBooking` in `api.ts` never sent `userId` in the request body. Every cancel and reschedule from the UI returned 403.
+- Fix Part A: Updated `cancelBooking` to accept `(id, userId, cancellationReason?)` and `rescheduleBooking` to accept `(id, userId, data)`. Both now include `userId` in the PATCH body.
+- Fix Part B: Updated 3 call-sites:
+  - `booking-detail.tsx`: `cancelBooking(selectedBookingId, userId, cancelReason.trim() || undefined)`
+  - `reschedule-dialog.tsx`: `rescheduleBooking(booking.id, userId, { ... })`
+  - `bookings-list.tsx`: `cancelBooking(b.id, userId, 'Cancelled via bulk action')`
+- Comment: `// FIXED: V5-BUG-1`
+
+**BUG 2 — REGRESSION: DELETE ownership check breaks deleteBooking**
+- File: `src/lib/api.ts`
+- Problem: `deleteBooking` called `DELETE /api/bookings/${id}` with no `userId` query param. DELETE handler reads `request.nextUrl.searchParams.get('userId')` — gets null — returns 403.
+- Fix Part A: Updated `deleteBooking` to accept `(id, userId)` and pass `userId` as query param: `/bookings/${id}?userId=${encodeURIComponent(userId)}`
+- Fix Part B: No UI call-sites found for `deleteBooking` — no component-level changes needed.
+- Comment: `// FIXED: V5-BUG-2`
+
+**BUG 3 — PATCH reschedule has no conflict check; concurrent reschedules can double-book**
+- File: `src/app/api/bookings/[id]/route.ts`
+- Problem: The `isReschedule` path called `db.booking.update()` directly with no overlap check. Two concurrent reschedules to the same time would both succeed.
+- Fix: Restructured the PATCH handler so the reschedule path returns early with its own `db.$transaction` block. The transaction fetches the event type's buffer settings, checks for conflicts with OTHER bookings (excluding the booking being rescheduled via `id: { not: id }`), and throws `RESCHEDULE_CONFLICT` on overlap. Added a 409 error handler in the catch block. The status-only update path continues to use `db.booking.update()` directly.
+- Comment: `// FIXED: V5-BUG-3`
+
+**BUG 4 — PATCH reschedule has no input validation on startTime/endTime**
+- File: `src/app/api/bookings/[id]/route.ts`
+- Problem: PATCH accepted `startTime`/`endTime` from raw request body with no format validation. Malformed or inverted datetimes could be stored.
+- Fix: Added `z` import from `zod` and `rescheduleSchema` with `z.string().datetime()` for startTime/endTime, optional timezone with IANA validation, and `.refine()` for `endTime > startTime`. Validation runs inside PATCH handler after `isReschedule` check, before status validation and ownership check.
+- Comment: `// FIXED: V5-BUG-4`
+
+### Files Modified
+- `src/lib/api.ts` — Bugs 1 & 2 (added userId param to cancelBooking, rescheduleBooking, deleteBooking)
+- `src/components/bookings/booking-detail.tsx` — Bug 1 (added userId arg to cancelBooking call)
+- `src/components/bookings/reschedule-dialog.tsx` — Bug 1 (added userId arg to rescheduleBooking call)
+- `src/components/bookings/bookings-list.tsx` — Bug 1 (added userId arg to cancelBooking call)
+- `src/app/api/bookings/[id]/route.ts` — Bugs 3 & 4 (reschedule Zod schema, reschedule conflict check + transaction, RESCHEDULE_CONFLICT error handler)
+
+### Lint Status
+- ✅ Lint passes (0 errors, 1 pre-existing warning — react-hook-form watch())
+
+### No Schema Changes
+- No Prisma schema changes needed
+- No `db:push` required

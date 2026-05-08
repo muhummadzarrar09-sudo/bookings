@@ -287,7 +287,7 @@ export default function BookingDetail() {
     if (!selectedBookingId) return;
     setCancelling(true);
     try {
-      const updated = await cancelBooking(selectedBookingId, cancelReason.trim() || undefined);
+      const updated = await cancelBooking(selectedBookingId, userId, cancelReason.trim() || undefined); // FIXED: V5-BUG-1
       setPreviousStatus(booking?.status || null);
       setBooking(updated);
       setCancelDialogOpen(false);

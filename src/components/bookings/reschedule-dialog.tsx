@@ -370,7 +370,7 @@ export function RescheduleDialog({
 
     setRescheduling(true);
     try {
-      const updated = await rescheduleBooking(booking.id, {
+      const updated = await rescheduleBooking(booking.id, userId, { // FIXED: V5-BUG-1
         startTime: selectedSlot.startTime,
         endTime: selectedSlot.endTime,
         timezone: booking.timezone,
