@@ -283,8 +283,10 @@ export const getBookingStats = (userId: string, period?: string) => {
 export const getIntegrations = (userId: string) =>
   fetchAPI<Integration[]>(`/integrations?userId=${userId}`);
 
-export const getIntegration = (id: string) =>
-  fetchAPI<Integration>(`/integrations/${id}`);
+export const getIntegration = (id: string, userId?: string) => {
+  const query = userId ? `?userId=${encodeURIComponent(userId)}` : ''
+  return fetchAPI<Integration>(`/integrations/${id}${query}`)
+}
 
 export const connectIntegration = (data: {
   userId: string;
@@ -328,7 +330,7 @@ export const testIntegration = (id: string) =>
     method: 'POST',
   });
 
-export const syncIntegration = (id: string) =>
-  fetchAPI<{ success: boolean; message: string; syncedAt: string; integration: Integration }>(`/integrations/${id}/sync`, {
+export const syncIntegration = (id: string, userId: string) =>
+  fetchAPI<{ success: boolean; message: string; syncedAt: string; integration: Integration }>(`/integrations/${id}/sync?userId=${encodeURIComponent(userId)}`, {
     method: 'POST',
   });

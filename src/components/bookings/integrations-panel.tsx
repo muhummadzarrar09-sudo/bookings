@@ -668,7 +668,10 @@ export function IntegrationsPanel() {
   });
 
   const syncMutation = useMutation({
-    mutationFn: (id: string) => syncIntegration(id),
+    mutationFn: (id: string) => {
+      if (!userId) { throw new Error('Not authenticated') } // SEC: ISSUE-5
+      return syncIntegration(id, userId)
+    },
     onMutate: (id) => {
       setSyncingId(id);
     },

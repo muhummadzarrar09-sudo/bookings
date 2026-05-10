@@ -3,7 +3,7 @@ import { db } from '@/lib/db';
 
 // GET /api/integrations/[id]
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
@@ -19,6 +19,11 @@ export async function GET(
 
   if (!integration) {
     return NextResponse.json({ error: 'Integration not found' }, { status: 404 });
+  }
+
+  const requesterId = request.nextUrl.searchParams.get('userId');
+  if (!requesterId || integration.userId !== requesterId) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
   return NextResponse.json(integration);
